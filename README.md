@@ -256,6 +256,36 @@ The first start puts a few clips into the list that show how everything works. I
 shortcut, Copyard says so and takes a similar one until it is free. Not everything works on every system:
 [this table](docs/architecture.md#what-differs-between-systems) shows the differences.
 
+## Compared with other clipboard managers
+
+| | Copyard 0.1 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Systems | Windows, macOS, Linux | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
+| Learns which folder a clip belongs in | **Yes** | No | No | No | No | No |
+| Folders inside folders | **Yes** | **Yes** | **Yes** | No | No | No |
+| Search by meaning, offline | **Yes**, as an option | No | No | No | No | No |
+| Search forgives typing mistakes | **Yes** | No | No | **Yes**, as an option | No | No |
+| Search finds the words in pictures | Windows, macOS | No | No | **Yes** | No | With an extension |
+| Collect copies, paste them in order | **Yes** | No | With a script | No | No | No |
+| Paste one part of a clip, such as a phone number | **Yes** | Copy from preview | Copy from preview | No | Copy from preview | **Yes** |
+| Change the text, such as to capitals | **Yes** | **Yes** | With a script | No | No | Partly |
+| Hides passwords and keys it recognises | **Yes** | Own patterns only | With a script | Own patterns only | **Yes** | **Yes** |
+| Skips what password managers mark | **Yes** | Older mark only | **Yes** | **Yes** | No | **Yes** |
+| Screenshots with arrows, text and blur | Windows, Linux (X11) | No | No | No | No | With an extension |
+| MCP server for AI assistants | **Yes** | No | No | No | No | No |
+| Search and add clips in a terminal | **Yes** | Only paste one | **Yes** | No | No | No |
+| Scripts or plug-ins of your own | No | **Yes** | **Yes** | Apple Shortcuts | No | No |
+| Sync between computers | No | Local network | Shared folder | No | No | **Yes** |
+| Languages of the app | 1 | 29 | 35 | 33 | 2 | 2 |
+| Installers signed for the system | No | **Yes** | No | **Yes** | No | No |
+
+Checked on 26 December 2026 in the source code and the documents of these versions. “No” means that the app
+itself does not bring it. If something is wrong or out of date, please
+[open an issue](https://github.com/umutkocak/copyard/issues/new/choose).
+
+Copyard is new, while people have relied on Ditto, CopyQ and Maccy for years. If you need sync, scripts of your
+own or an app in your language, one of the others is the better choice today.
+
 ## Coming from another app
 
 - **Ditto, EcoPaste or KwikPaste:** your old clips can come along. Open **Import and export** in the settings, or
