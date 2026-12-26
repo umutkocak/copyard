@@ -17,7 +17,7 @@ thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # The same version GPUI uses, so it is only built once.
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "ApplicationModel_DataTransfer",
     "Foundation",
     "Foundation_Numerics",
@@ -71,7 +71,7 @@ windows-future = "0.3"
 windows-numerics = "0.3"
 
 [target.'cfg(windows)'.dev-dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "ApplicationModel_DataTransfer",
     "Win32_System_Console",
     "Win32_System_StationsAndDesktops",
