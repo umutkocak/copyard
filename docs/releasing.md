@@ -75,7 +75,8 @@ Copyard has no signing certificates, so systems treat it as a program from an un
   again after each update whether Copyard may paste.
 - **Linux** does not check who made the packages.
 
-The release notes tell people this in plain words. The text is in `packaging/release-footer.md`.
+The release notes tell people this in plain words. The text is in `packaging/release-footer.md`. The table
+with the downloads above the changes is in `packaging/release-header.md`.
 
 Ways to change it:
 
