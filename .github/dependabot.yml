@@ -17,6 +17,10 @@ updates:
       - dependency-name: gpui
       - dependency-name: "gpui-*"
       - dependency-name: "gpui_*"
+      # GPUI uses these too. With another version Copyard would contain them twice.
+      - dependency-name: windows
+      - dependency-name: "windows-*"
+      - dependency-name: x11rb
 
   - package-ecosystem: github-actions
     # For this ecosystem "/" means .github/workflows. The setup action uses no other actions.
