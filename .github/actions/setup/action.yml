@@ -41,8 +41,10 @@ runs:
       shell: bash
       env:
         TARGETS: ${{ inputs.targets }}
-      # Without a name, rustup installs what rust-toolchain.toml asks for.
+      # The runner images come with a stable Rust, but not always with the newest. Without a
+      # name, rustup then adds what else rust-toolchain.toml asks for.
       run: |
+        rustup update --no-self-update stable
         rustup toolchain install --no-self-update
         for target in $TARGETS; do
           rustup target add "$target"

@@ -67,7 +67,7 @@ pub fn settle() {
     sys::screen::settle();
 }
 
-/// The folder where the system keeps its own screenshots.
+/// The folder where the system keeps its own screenshots. It may not exist yet.
 pub fn folder() -> Result<PathBuf> {
     sys::screen::folder()
 }

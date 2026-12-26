@@ -17,10 +17,26 @@ updates:
       - dependency-name: gpui
       - dependency-name: "gpui-*"
       - dependency-name: "gpui_*"
-      # GPUI uses these too. With another version Copyard would contain them twice.
-      - dependency-name: windows
-      - dependency-name: "windows-*"
+      # GPUI uses these too. With another version Copyard would contain them twice. All of them
+      # are at 0.x, where the second number changes when a version does not fit the last one.
+      - dependency-name: ashpd
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: block2
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: dispatch2
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: image
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "objc2*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: raw-window-handle
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: resvg
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "windows*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: x11rb
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     # For this ecosystem "/" means .github/workflows. The setup action uses no other actions.

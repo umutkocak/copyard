@@ -1,6 +1,6 @@
 //! Settings for pictures of the screen: where they are saved, and the keys for them.
 
-use std::path::PathBuf;
+use std::{fs, path::PathBuf};
 
 use copyard_platform::screen;
 use gpui::{
@@ -84,8 +84,13 @@ impl Screenshots {
         let shown = folder.as_ref().map_or("No folder yet".into(), |folder| folder.display().to_string());
         let is_own = self.model.read(cx).settings().screenshots.folder.is_some();
         let open = folder.map(|folder| {
-            IconButton::new("open-folder", Icon::Open, "Open the folder")
-                .on_click(move |_, _, cx| cx.open_with_system(&folder))
+            IconButton::new("open-folder", Icon::Open, "Open the folder").on_click(move |_, _, cx| {
+                // Before the first picture there may be no such folder.
+                if let Err(error) = fs::create_dir_all(&folder) {
+                    log::warn!("the folder for screenshots cannot be made: {error}");
+                }
+                cx.open_with_system(&folder);
+            })
         });
         let reset = is_own.then(|| {
             Button::new("usual-folder", "Use the usual one")

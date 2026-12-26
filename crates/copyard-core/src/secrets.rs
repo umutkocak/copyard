@@ -235,7 +235,7 @@ fn passes_luhn(digits: &str) -> bool {
             _ => digit * 2 / 10 + digit * 2 % 10,
         })
         .sum();
-    sum % 10 == 0
+    sum.is_multiple_of(10)
 }
 
 /// Whether a word looks thrown together, whatever it is for.

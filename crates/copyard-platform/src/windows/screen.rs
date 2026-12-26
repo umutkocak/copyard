@@ -18,7 +18,7 @@ use windows::{
                 DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor,
                 MDT_EFFECTIVE_DPI, SetThreadDpiAwarenessContext,
             },
-            Shell::{FOLDERID_Screenshots, KF_FLAG_DEFAULT, SHGetKnownFolderPath},
+            Shell::{FOLDERID_Screenshots, KF_FLAG_DONT_VERIFY, SHGetKnownFolderPath},
             WindowsAndMessaging::{
                 EnumWindows, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetWindowDisplayAffinity,
                 GetWindowLongPtrW, IsIconic, IsWindowVisible, WDA_EXCLUDEFROMCAPTURE, WS_EX_TRANSPARENT,
@@ -248,9 +248,10 @@ pub fn settle() {
     }
 }
 
+/// It may not exist yet: Windows only makes it for the first screenshot it saves itself.
 pub fn folder() -> Result<PathBuf> {
     unsafe {
-        let path = SHGetKnownFolderPath(&FOLDERID_Screenshots, KF_FLAG_DEFAULT, None)?;
+        let path = SHGetKnownFolderPath(&FOLDERID_Screenshots, KF_FLAG_DONT_VERIFY, None)?;
         let folder = OsString::from_wide(path.as_wide());
         CoTaskMemFree(Some(path.0.cast_const().cast()));
         Ok(PathBuf::from(folder))
