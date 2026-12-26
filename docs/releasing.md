@@ -6,8 +6,7 @@ it is published.
 
 ## Steps
 
-1. **Choose the number.** Copyard follows [Semantic Versioning](https://semver.org). A version like
-   `0.2.0-rc.1` becomes a pre-release.
+1. **Choose the number**, as described [below](#which-number-comes-next).
 2. **Change the version** in `Cargo.toml`, under `[workspace.package]`, and run
    `cargo update --workspace` so that `Cargo.lock` follows.
 3. **Finish the changelog.** In `CHANGELOG.md`, rename "Unreleased" to the version and the date, such
@@ -32,6 +31,30 @@ it is published.
 
 If something is wrong with the draft, delete it and the tag, fix the problem and tag again. Once a
 release is public, leave its files alone and make a new version instead.
+
+## Which number comes next
+
+Copyard follows [Semantic Versioning](https://semver.org). What people build on, and what therefore
+decides about the number, is this: the commands of `copyard` in a terminal and what they print, the
+tools of the MCP server, the names in `settings.json`, and the file that an export writes.
+
+| What has changed since 0.1.4 | Next version |
+| --- | --- |
+| Fixes, more speed, a better look, a small addition | 0.1.5 |
+| New features that are worth telling people about, or a change that breaks something people build on | 0.2.0 |
+| What will be 0.2.0, for people who want to try it first | 0.2.0-rc.1 |
+
+Version 1.0.0 is the promise to keep what people build on. From then on, only a new first number may
+break it, new features raise the second number, and fixes raise the third.
+
+Not every change is a release:
+
+- **Features are collected.** They wait under "Unreleased" until they make a version that people are glad
+  to install. One feature alone is seldom a reason for a new minor version.
+- **Fixes do not wait** if they stop people from working or put their clips at risk. Small ones go
+  together into one patch.
+- **What nobody notices in the app** goes out with the next release: tests, documents, CI, and most
+  updates of crates. The web page needs no release at all.
 
 ## The packages
 

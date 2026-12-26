@@ -9,6 +9,8 @@
 
 
 <!--
+The title becomes the commit message: `fix: keep the panel on the screen`, `feat: …`, `docs: …`
+
 CI checks the formatting, the lints and the tests on Windows, macOS and Linux.
 CONTRIBUTING.md explains how a pull request is reviewed.
 -->
