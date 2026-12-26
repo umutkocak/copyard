@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="206" height="48" viewBox="0 0 206 48" role="img" aria-label="Download for Linux">
+  <defs>
+    <linearGradient id="denim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#2F66DE"/>
+      <stop offset="1" stop-color="#2145AC"/>
+    </linearGradient>
+  </defs>
+  <rect width="206" height="48" rx="12" fill="url(#denim)"/>
+  <rect x="4.5" y="4.5" width="197" height="39" rx="8" fill="none" stroke="#FFC04D" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4.5"/>
+  <path d="M28 14.5v12.5m-5.5-5.5 5.5 5.5 5.5-5.5M21.5 32.5h13" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="117" y="29.5" fill="#FFF" text-anchor="middle" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="16" font-weight="600">Download for Linux</text>
+</svg>

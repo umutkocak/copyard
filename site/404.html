@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This pocket is empty | Copyard</title>
+<meta name="robots" content="noindex">
+<!-- GitHub shows this page for every address that does not exist, however deep it is. -->
+<base href="/copyard/">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="stylesheet" href="style.css">
+<script src="pocket.js" defer></script>
+<style>
+  body { display: grid; min-height: 100vh; grid-template-rows: auto 1fr; overflow: hidden; }
+  main { position: relative; padding: clamp(40px, 9vh, 96px) var(--edge) 0; }
+  h1 { font-size: clamp(38px, 7.3vw, 124px); line-height: .86; }
+  main p { max-width: 44ch; margin: 26px 0 28px; }
+  .empty { position: absolute; left: 50%; top: max(50vh, 380px); translate: -50% 0; }
+  .empty .hem { position: static; margin: 0; }
+  .empty .pocket { display: block; height: 900px; padding: 0; }
+  .empty .seams path { opacity: 1; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./"><img src="media/copyard.svg" alt="" width="44" height="44">Copyard</a>
+  <nav aria-label="Page">
+    <a href="./#download">Download</a>
+    <a href="./#questions">Questions</a>
+    <a href="https://github.com/umutkocak/copyard">GitHub</a>
+  </nav>
+</header>
+<main>
+  <h1>This pocket<br>is empty</h1>
+  <p>There is no page at this address. The one you want may have moved to the start page.</p>
+  <a class="button" href="./">Go to the start page</a>
+  <div class="empty" aria-hidden="true"><div class="hem"></div><div class="pocket" data-pocket></div></div>
+</main>
+</body>
+</html>

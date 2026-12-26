@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Copyard
+GenericName=Clipboard Manager
+Comment=Keep, find and paste what you copied, and take screenshots
+Exec=copyard
+Icon=io.github.umutkocak.copyard
+Terminal=false
+StartupNotify=false
+StartupWMClass=io.github.umutkocak.copyard
+Categories=Utility;
+Keywords=clipboard;copy;paste;clip;history;screenshot;

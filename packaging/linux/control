@@ -1,0 +1,14 @@
+Package: copyard
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Copyard contributors
+Installed-Size: @INSTALLED_SIZE@
+Depends: @LIBRARIES@, libwayland-client0
+Recommends: libegl1, libvulkan1, mesa-vulkan-drivers | vulkan-icd, xdg-desktop-portal
+Section: utils
+Priority: optional
+Homepage: https://github.com/umutkocak/copyard
+Description: Clipboard manager and screenshot tool
+ Copyard keeps what you copy, so you can search it, sort it into folders and paste it
+ again. It takes screenshots, works in a terminal and has an MCP server for AI
+ assistants. Your clips stay on this computer.

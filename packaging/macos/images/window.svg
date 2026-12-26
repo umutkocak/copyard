@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="460" viewBox="0 0 660 460">
+  <!-- The window that opens with the disk image is the pocket of the logo. The Finder writes the names
+       below the icons in black or in white, so the denim there is halfway between the two. Only the
+       first 415 points can be counted on, the rest is for windows that are higher. The letters are in
+       Inter. The Finder needs a picture of points: twice this size, with 144 dots per inch. -->
+  <defs>
+    <linearGradient id="denim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A7FEE"/>
+      <stop offset=".58" stop-color="#3E6FDD"/>
+      <stop offset="1" stop-color="#2950BA"/>
+    </linearGradient>
+    <linearGradient id="hem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#86AEFF"/>
+      <stop offset="1" stop-color="#6596F8"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".5" cy=".4" r=".6">
+      <stop offset="0" stop-color="#fff" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="twill" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <rect width="2" height="5" fill="#fff" opacity=".04"/>
+    </pattern>
+    <path id="pocket" d="M34 78 H626 Q634 78 633.7 86 L625 336 Q624 354 606 358 L346 396 Q330 398 314 396 L54 358 Q36 354 35 336 L26.3 86 Q26 78 34 78 Z"/>
+    <path id="way" d="M264 189 Q328 161 391 186"/>
+    <path id="tip" d="M380 170 L396 188 L373 195"/>
+  </defs>
+  <rect width="660" height="460" fill="url(#denim)"/>
+  <rect width="660" height="460" fill="url(#light)"/>
+  <rect width="660" height="460" fill="url(#twill)"/>
+  <rect width="660" height="54" fill="url(#hem)"/>
+  <rect y="54" width="660" height="2.5" fill="#1B3B98" opacity=".3"/>
+  <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Each seam throws a thin shadow. -->
+    <g stroke="#17337F" stroke-opacity=".34" transform="translate(0 1.6)">
+      <use href="#pocket" stroke-dasharray="9.6 7.62"/>
+      <use href="#way" stroke-dasharray="9.6 7.6"/>
+      <use href="#tip"/>
+    </g>
+    <g stroke="#FFD27A">
+      <use href="#pocket" stroke-dasharray="9.6 7.62"/>
+      <use href="#way" stroke-dasharray="9.6 7.6"/>
+      <use href="#tip"/>
+    </g>
+  </g>
+  <g font-family="Inter" text-anchor="middle">
+    <text x="330" y="33" font-size="15" font-weight="600" fill="#10245F">Drag Copyard into Applications</text>
+    <g font-size="11.5" font-weight="500" fill="#fff">
+      <text x="330" y="331">macOS will not open Copyard the first time. Go to System Settings,</text>
+      <text x="330" y="347">Privacy &amp; Security, and click “Open Anyway”.</text>
+    </g>
+  </g>
+</svg>

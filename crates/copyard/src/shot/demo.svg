@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="Segoe UI, Inter, sans-serif">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#F7C9A0"/><stop offset="0.35" stop-color="#E98E8A"/><stop offset="0.7" stop-color="#8E6CA8"/><stop offset="1" stop-color="#3F4C86"/></linearGradient>
+<linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6C5A9C"/><stop offset="1" stop-color="#33407A"/></linearGradient>
+<linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B4684"/><stop offset="1" stop-color="#1D2650"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5CC1D6"/><stop offset="1" stop-color="#2B6FB5"/></linearGradient>
+<filter id="soft" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#0B1030" flood-opacity="0.38"/></filter>
+</defs>
+<rect width="1280" height="800" fill="url(#sky)"/>
+<circle cx="980" cy="190" r="62" fill="#FFE9C7" opacity="0.9"/>
+<path d="M0 470 Q160 380 330 450 T700 430 T1010 470 T1280 410 V800 H0Z" fill="url(#hill)" opacity="0.75"/>
+<path d="M0 600 Q210 500 430 590 T860 570 T1280 560 V800 H0Z" fill="url(#near)"/>
+
+<g filter="url(#soft)"><rect x="590" y="90" width="560" height="430" rx="8" fill="#1B1E26"/></g>
+<rect x="590" y="90" width="560" height="34" rx="8" fill="#242833"/><rect x="590" y="112" width="560" height="12" fill="#242833"/>
+<text x="606" y="112" font-size="12" fill="#B9C0CC">boarding.rs</text><text x="700" y="112" font-size="12" fill="#707A8C">seats.rs</text>
+<path d="M1060 107h10M1088 102h9v9h-9zM1118 102l9 9M1127 102l-9 9" stroke="#9AA3B2" fill="none"/>
+<g font-family="Cascadia Mono, Consolas, monospace" font-size="13" fill="#D5DAE3" xml:space="preserve">
+<text x="640" y="152"><tspan fill="#C792EA">pub fn</tspan> <tspan fill="#82AAFF">board</tspan>(pass: &amp;Pass) -&gt; Result&lt;Seat&gt; {</text>
+<text x="640" y="174">    <tspan fill="#C792EA">let</tspan> flight = schedule.find(pass.flight)?;</text>
+<text x="640" y="196">    <tspan fill="#C792EA">if</tspan> flight.gate_closed() {</text>
+<text x="640" y="218">        <tspan fill="#C792EA">return</tspan> Err(Error::<tspan fill="#FFCB6B">TooLate</tspan>);</text>
+<text x="640" y="240">    }</text>
+<text x="640" y="262">    <tspan fill="#637083">// Window seats first, they are the best.</tspan></text>
+<text x="640" y="284">    flight.seats.iter()</text>
+<text x="640" y="306">        .filter(|seat| seat.is_free())</text>
+<text x="640" y="328">        .max_by_key(|seat| seat.view())</text>
+<text x="640" y="350">        .copied()</text>
+<text x="640" y="372">        .ok_or(Error::<tspan fill="#FFCB6B">Full</tspan>)</text>
+<text x="640" y="394">}</text>
+</g>
+<g font-family="Cascadia Mono, Consolas, monospace" font-size="13" fill="#4D5666" text-anchor="end"><text x="624" y="152">12</text><text x="624" y="174">13</text><text x="624" y="196">14</text><text x="624" y="218">15</text><text x="624" y="240">16</text><text x="624" y="262">17</text><text x="624" y="284">18</text><text x="624" y="306">19</text><text x="624" y="328">20</text><text x="624" y="350">21</text><text x="624" y="372">22</text><text x="624" y="394">23</text></g>
+
+<g filter="url(#soft)"><rect x="120" y="150" width="620" height="470" rx="8" fill="#FFFFFF"/></g>
+<rect x="120" y="150" width="620" height="38" rx="8" fill="#EEF1F6"/><rect x="120" y="176" width="620" height="12" fill="#EEF1F6"/>
+<rect x="132" y="157" width="180" height="31" rx="7" fill="#FFFFFF"/><text x="146" y="177" font-size="12" fill="#23282F">Your trip to Lisbon</text>
+<path d="M650 169h10M678 164h9v9h-9zM708 164l9 9M717 164l-9 9" stroke="#5A6472" fill="none"/>
+<rect x="120" y="188" width="620" height="1" fill="#E3E7EE"/>
+<text x="150" y="236" font-size="26" font-weight="600" fill="#171B21">Lisbon, 14 to 21 March</text>
+<text x="150" y="262" font-size="14" fill="#5B6573">Two people, one bag each. Everything is paid.</text>
+<rect x="150" y="286" width="270" height="150" rx="10" fill="url(#sea)"/><path d="M150 398q60-46 120-14t150-20v62a10 10 0 0 1-10 10H160a10 10 0 0 1-10-10z" fill="#F3E3C3"/><circle cx="366" cy="326" r="17" fill="#FFF3D6"/>
+<g font-size="14"><text x="444" y="306" fill="#5B6573">Booking code</text><text x="444" y="330" font-size="20" font-weight="600" fill="#171B21">K7Q2MX</text>
+<text x="444" y="364" fill="#5B6573">Paid with</text><text x="444" y="386" fill="#171B21">4539 1488 0343 6467</text>
+<text x="444" y="414" fill="#5B6573">Sent to</text><text x="444" y="434" fill="#171B21">mara.lindt@example.com</text></g>
+<rect x="150" y="460" width="560" height="1" fill="#E3E7EE"/>
+<g font-size="14" fill="#171B21"><text x="150" y="490" font-weight="600">Out</text><text x="200" y="490">Sat 14 March</text><text x="330" y="490">07:35 Hamburg</text><text x="480" y="490">10:55 Lisbon</text><text x="640" y="490" fill="#5B6573">Seat 14A</text>
+<text x="150" y="518" font-weight="600">Back</text><text x="200" y="518">Sat 21 March</text><text x="330" y="518">12:10 Lisbon</text><text x="480" y="518">17:20 Hamburg</text><text x="640" y="518" fill="#5B6573">Seat 9F</text></g>
+<rect x="150" y="548" width="132" height="38" rx="8" fill="#1F6FEB"/><text x="216" y="572" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">Check in</text>
+<rect x="294" y="548" width="150" height="38" rx="8" fill="#EEF1F6"/><text x="369" y="572" font-size="14" fill="#23282F" text-anchor="middle">Change the seats</text>
+
+<g filter="url(#soft)"><rect x="820" y="400" width="330" height="270" rx="8" fill="#FFF7DA"/></g>
+<rect x="820" y="400" width="330" height="32" rx="8" fill="#FBE9A9"/><rect x="820" y="420" width="330" height="12" fill="#FBE9A9"/>
+<text x="834" y="421" font-size="12" fill="#5D4B12">Packing list</text><path d="M1120 411l9 9M1129 411l-9 9" stroke="#7B6623" fill="none"/>
+<g font-size="15" fill="#3C3315"><text x="844" y="466">Passports</text><text x="844" y="494">Chargers, the small one too</text><text x="844" y="522">Sun cream</text><text x="844" y="550">Book for the plane</text><text x="844" y="578">Jumper for the evenings</text><text x="844" y="606">Umbrella, just in case</text></g>
+
+<rect y="752" width="1280" height="48" fill="#E9EDF6" opacity="0.92"/>
+<g transform="translate(520 764)"><rect width="24" height="24" rx="5" fill="#2B78E4"/><rect x="40" width="24" height="24" rx="5" fill="#F0B429"/><rect x="80" width="24" height="24" rx="5" fill="#25282F"/><rect x="120" width="24" height="24" rx="5" fill="#24A06B"/><rect x="160" width="24" height="24" rx="5" fill="#D94F70"/><rect x="200" width="24" height="24" rx="5" fill="#7B61D9"/></g>
+<text x="1258" y="773" font-size="12" fill="#23282F" text-anchor="end">02:14</text><text x="1258" y="789" font-size="12" fill="#23282F" text-anchor="end">26/12/2026</text>
+</svg>

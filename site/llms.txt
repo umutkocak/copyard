@@ -1,0 +1,44 @@
+# Copyard
+
+> Copyard is a free, open-source clipboard manager and screenshot tool for Windows, macOS and Linux. It
+> keeps a history of what you copy on your own computer, suggests folders with a small local AI, finds clips
+> by what you remember of them, and can be used from a terminal and by AI assistants over MCP.
+
+- Licence: Apache-2.0. No account, no cloud, no telemetry.
+- Written in Rust. The windows are drawn on the graphics card with GPUI, without a web view.
+- Systems: Windows 10 and 11, macOS 13 or later, Linux on x86-64.
+- The local AI is a small learner that compares the app, the web site and the words of a new clip with the
+  clips that were filed by hand. It is not a large language model. An optional list of word meanings (10 MB)
+  adds a search by meaning in English and Turkish.
+- Screenshots work on Windows, and on Linux with X11. Copyard does not sync and does not record videos.
+
+## Use it
+
+- [Download](https://github.com/umutkocak/copyard/releases/latest): installer (.exe), .msi and portable .zip for Windows, .dmg for macOS, AppImage, .deb, .rpm and .tar.gz for Linux
+- [What it does, with pictures](https://github.com/umutkocak/copyard#readme)
+- [What is new](https://github.com/umutkocak/copyard/blob/main/CHANGELOG.md)
+- [What it stores, and where](https://github.com/umutkocak/copyard/blob/main/docs/privacy.md)
+
+## For AI assistants
+
+`copyard mcp` is a server for the Model Context Protocol (stdio) with the tools `search_clips`, `read_clip`,
+`list_folders` and `save_clip`. It is off until the user allows it, the user chooses the folders, and it
+never gives out passwords or keys.
+
+- Claude Code: `copyard mcp --setup claude-code`
+- Claude Desktop: `copyard mcp --setup claude-desktop`
+- Codex: `copyard mcp --setup codex`
+- Cursor: `copyard mcp --setup cursor`
+
+## In a terminal
+
+- `copyard search links from yesterday`
+- `copyard search in:work type:link --json`
+- `git diff | copyard add`
+- `copyard copy 42`
+
+## Take part
+
+- [Source code](https://github.com/umutkocak/copyard)
+- [How to contribute](https://github.com/umutkocak/copyard/blob/main/CONTRIBUTING.md)
+- [How it is built](https://github.com/umutkocak/copyard/blob/main/docs/architecture.md)

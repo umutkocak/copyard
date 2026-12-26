@@ -1,0 +1,51 @@
+name: Set up the build
+description: Adds what Copyard needs to a fresh GitHub runner. CONTRIBUTING.md lists the same for your own computer.
+
+inputs:
+  targets:
+    description: Extra Rust targets to install, separated by spaces.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Linux packages
+      if: runner.os == 'Linux'
+      shell: bash
+      # The Vulkan loader, Mesa's software driver and Xvfb are only needed by the tests.
+      run: |
+        sudo apt-get -o Acquire::Retries=5 update
+        sudo apt-get -o Acquire::Retries=5 install --yes --no-install-recommends \
+          build-essential \
+          libfontconfig-dev \
+          libwayland-dev \
+          libxcb1-dev \
+          libxkbcommon-dev \
+          libxkbcommon-x11-dev \
+          pkg-config \
+          libvulkan1 \
+          mesa-vulkan-drivers \
+          xauth \
+          xvfb
+
+    - name: Check the Metal compiler
+      if: runner.os == 'macOS'
+      shell: bash
+      # Xcode ships the compiler for GPUI's shaders as a separate download, and some runner
+      # images came without it.
+      run: |
+        xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+        xcrun --sdk macosx metal --version
+
+    - name: Install the Rust toolchain
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+      # Without a name, rustup installs what rust-toolchain.toml asks for.
+      run: |
+        rustup toolchain install --no-self-update
+        for target in $TARGETS; do
+          rustup target add "$target"
+        done
+        rustc --version --verbose
+        cargo --version

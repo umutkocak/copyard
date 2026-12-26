@@ -1,0 +1,28 @@
+# Settings for cargo-about, which collects the license texts that go into every package.
+# When a crate offers a choice, the first match in this list wins. deny.toml has to allow
+# the same licenses.
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+targets = [
+    "x86_64-pc-windows-msvc",
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+]
+# Only what ends up in the program.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# Copyard itself is not listed as somebody else's work.
+[private]
+ignore = true

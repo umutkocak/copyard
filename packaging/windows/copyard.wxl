@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the pages of the package say. Everything that is not here stays as WiX has it. -->
+<WixLocalization Culture="en-us" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="WelcomeDlgTitle" Overridable="yes">{\WixUI_Font_Bigger}Copyard for all users</String>
+  <String Id="WelcomeDlgDescription" Overridable="yes">This package installs Copyard for everybody who uses this computer, and it needs an administrator. If you only want Copyard for yourself, get the file that ends with “setup.exe” instead.</String>
+  <String Id="VerifyReadyDlgInstallText" Overridable="yes">Copyard is ready to be installed. The command “copyard” will work in every terminal that you open afterwards.</String>
+  <String Id="ExitDialogTitle" Overridable="yes">{\WixUI_Font_Bigger}Copyard is installed</String>
+  <String Id="ExitDialogDescription" Overridable="yes">You find it in the start menu. While Copyard runs, Ctrl+Shift+V shows what you copied.</String>
+</WixLocalization>

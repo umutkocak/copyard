@@ -1,0 +1,74 @@
+name: Bug report
+description: Something does not work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everyone can read this page. Do not paste private clips, passwords or screenshots of your history. Make up a harmless example that shows the same problem.
+
+        Did you find a way to get at somebody's clips? Please [report it privately](https://github.com/umutkocak/copyard/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      placeholder: |
+        1. Copy a table in ...
+        2. Open the panel
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Copyard version
+      description: The name of the file you downloaded contains it. If you built Copyard yourself, give the commit.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: System details
+      description: The version of the system. On Linux also the desktop, and whether it runs on Wayland or X11.
+      placeholder: "Windows 11 25H2, macOS 15.5 on an M2, or Fedora 43 with KDE Plasma on Wayland"
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: How did you install it?
+      options:
+        - Windows installer
+        - Windows portable zip
+        - macOS disk image
+        - Linux .deb
+        - Linux AppImage
+        - Linux .tar.gz
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: >-
+        For example the app you copied from, or a screenshot. Check first that nothing private is
+        in it.

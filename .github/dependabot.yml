@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    # Most broken or malicious releases are found within days. Security updates do not wait.
+    cooldown:
+      default-days: 7
+    groups:
+      crates:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # GPUI is updated by hand: third_party/ holds a changed copy of one of its crates, and
+      # both have to be the same version.
+      - dependency-name: gpui
+      - dependency-name: "gpui-*"
+      - dependency-name: "gpui_*"
+
+  - package-ecosystem: github-actions
+    # For this ecosystem "/" means .github/workflows. The setup action uses no other actions.
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

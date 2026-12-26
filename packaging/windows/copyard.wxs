@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyard for all users of a computer, as a package of Windows Installer. Whoever looks after many
+  computers can install it without a question:
+
+    msiexec /i Copyard-windows-x64.msi /quiet
+
+  ADDLOCAL=Copyard leaves out the command "copyard" in terminals, and INSTALLFOLDER chooses another
+  folder. People who want Copyard only for themselves are better off with the installer from
+  copyard.iss. package.ps1 makes both.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?define Repository = "https://github.com/umutkocak/copyard" ?>
+
+  <!-- The code of the upgrades stays the same in every version. -->
+  <Product Id="*" UpgradeCode="B9335132-0FA8-4D26-BD47-2C1C896B4FB9" Name="Copyard"
+           Version="$(var.Version)" Manufacturer="Umut Koçak" Language="1033" Codepage="1252">
+    <Package InstallerVersion="500" InstallScope="perMachine" Compressed="yes"
+             Description="Clipboard manager and screenshot tool" Manufacturer="Umut Koçak" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <!-- To Windows Installer, "1.0.0-rc.1" and "1.0.0" are the same version. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="There already is a newer version of Copyard on this computer." />
+    <!-- Copyard ends when it is asked to. This is for what else holds a file, such as "copyard mcp",
+         which AI assistants keep running. -->
+    <Property Id="MSIRMSHUTDOWN" Value="1" />
+
+    <!-- A shortcut wants an icon with the ending of the file it belongs to. -->
+    <Icon Id="Pocket.exe" SourceFile="$(var.Root)\crates\copyard\assets\app\copyard.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Pocket.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="$(var.Repository)" />
+    <Property Id="ARPURLUPDATEINFO" Value="$(var.Repository)/releases" />
+    <Property Id="ARPHELPLINK" Value="$(var.Repository)/issues" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="Copyard">
+          <Component Id="Program" Guid="*">
+            <File Id="Program" Name="copyard.exe" Source="$(var.Binary)" KeyPath="yes">
+              <Shortcut Id="Start" Directory="ProgramMenuFolder" Name="Copyard" Icon="Pocket.exe"
+                        WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+            </File>
+          </Component>
+          <Component Id="Terminal" Guid="*">
+            <File Id="Terminal" Name="copyard.com" Source="$(var.Console)" KeyPath="yes" />
+          </Component>
+          <Component Id="Path" Guid="6E343708-DD6E-4AA5-A676-73EC09955543">
+            <CreateFolder />
+            <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set"
+                         System="yes" />
+          </Component>
+          <Component Id="License" Guid="*">
+            <File Id="License" Name="LICENSE.txt" Source="$(var.License)" KeyPath="yes" />
+          </Component>
+          <Component Id="Licenses" Guid="*">
+            <File Id="Licenses" Name="THIRD-PARTY-LICENSES.txt" Source="$(var.Licenses)" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Copyard" Title="Copyard" Level="1" Absent="disallow">
+      <ComponentRef Id="Program" />
+      <ComponentRef Id="Terminal" />
+      <ComponentRef Id="License" />
+      <ComponentRef Id="Licenses" />
+    </Feature>
+    <Feature Id="Path" Title="The command “copyard” in terminals" Level="1">
+      <ComponentRef Id="Path" />
+    </Feature>
+
+    <!-- What somebody sees who opens the package: a welcome, the progress, and an offer to start. -->
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.Side)" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.Top)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Copyard" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#Program]" />
+    <CustomAction Id="Open" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" />
+    <UI>
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="WixUI_Mode" Value="Minimal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="ExitDialog" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MaintenanceWelcomeDlg" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="1">NOT Installed</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2">Installed</Publish>
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="Open" Order="1">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999">1</Publish>
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Product>
+</Wix>

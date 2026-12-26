@@ -1,0 +1,163 @@
+# How Copyard works inside
+
+Copyard is one program. Its code is split into three crates, so that most of it can be tested
+without a window and without a real clipboard.
+
+| Crate | What it does | What it must not do |
+| --- | --- | --- |
+| `copyard-core` | Knows what a clip is. Stores, searches, recognizes and changes clips, and suggests folders for them. | Draw anything or call the operating system. |
+| `copyard-platform` | Talks to the operating system: clipboard, shortcuts, pasting, tray, text recognition, starting at login. | Decide what happens with a clip. |
+| `copyard` | The app: windows, and the code that connects the other two. | Contain code for one system that belongs in `copyard-platform`. |
+
+`copyard-platform` has the same functions on every system. The modules in `src/` say what can be
+done, and `windows/`, `macos/` and `linux/` do it.
+
+The interface is drawn with GPUI, which is pinned to an exact version. `third_party/` contains copies
+of two of its crates with small changes, so all of them have to be updated together.
+
+## From a copy to the list
+
+```mermaid
+flowchart LR
+    apps[Other apps] -->|copy| watcher[Clipboard watcher]
+    watcher -->|formats and source app| worker[Clip thread]
+    worker -->|write| store[(Database and image files)]
+    worker -->|what changed| ui[Interface]
+    store -->|read only| ui
+    ui -->|changes| worker
+    ui -->|write the clip, then paste| apps
+```
+
+1. The **watcher** notices that something was copied. Windows and Linux report it. macOS does not, so
+   Copyard looks there a few times a second. The watcher checks the private marks and the ignore list
+   first, and reads only the formats that are turned on.
+2. The **clip thread** stores the copy. It works out what kind of content it is, whether the same
+   content is already there, and whether it looks like a secret. An image gets a small preview.
+3. The **interface** hears that something changed and reads the rows it shows.
+
+Pasting goes the other way. The app writes every stored format to the clipboard, brings back the
+window that was in front before, and presses the paste keys for you. The watcher ignores what Copyard
+writes itself.
+
+A clip can also be dragged out of the panel. The panel steps aside, and the program under the pointer is
+offered the same formats. A folder is offered a file instead, which is written only when it asks for
+it. If a program takes no drops, Copyard pastes the clip there.
+
+## Threads
+
+| Thread | What it does |
+| --- | --- |
+| Interface | Draws and handles input. It never waits for the disk to be written or for another app. When the panel opens, it gives the first pictures a few milliseconds to be ready. When Copyard quits, it gives the clip thread a few seconds to finish. |
+| Clip thread | The only one that writes to the database, one change after the other. |
+| Threads of `copyard-platform` | Watch the clipboard and wait for shortcuts, the tray and a second start of the app. They call back from their own thread, and the app passes the news on. On macOS the tray has to live on the interface thread. |
+| Background tasks | Everything slow: writing to the clipboard, pasting, finding text in images, looking for copied files. |
+
+There are two connections to the database: one that writes, on the clip thread, and one that only
+reads, for the lists. SQLite's WAL mode lets both work at the same time.
+
+## What is on the disk
+
+Clips are in one SQLite database. Large content, such as images, is in files next to it. A damaged
+database is put aside, and the panel says so. [privacy.md](privacy.md) says where the folder is and
+what is in it.
+
+The settings are a JSON file that you can read and edit. Backup, sync and virus programs hold files
+for a moment, so Copyard tries again when it cannot read or replace this one, and says so in the
+settings if a change takes longer to save. It never writes over settings that it could not read. It
+begins with the defaults then, deletes no clips, and takes over the file as soon as it can be read. If
+you change a setting before that, the old file is put aside as `settings.old.json`. A broken file is
+put aside as `settings.broken.json`.
+
+## Suggesting folders
+
+What the app shows as folders is called groups in the code.
+
+Rules come first. If a new clip matches a rule you wrote, it goes into the folder of that rule.
+
+If no rule matches, Copyard compares the clip with the ones you put into folders by hand: the app,
+the web site and the words they have in common. The result is a suggestion. Copyard follows it
+without asking only if you turned that on. Clips that look like a secret are left out of all this.
+
+## Finding by meaning
+
+An optional file of word vectors tells Copyard which words are close to each other, in English and
+Turkish. It is made by `tools/word-vectors` and has 10 MB. With it, a search that finds nothing goes on
+to clips about the same thing, and folders are suggested by meaning, too. Both work without it, only
+less far.
+
+Searching takes one or two milliseconds and happens on a background task. What it finds is a guess, so
+the panel shows it under a heading that says so, and only when no clip has the words themselves.
+
+## New versions
+
+Copyard asks for the list of releases on GitHub when someone presses “Check for updates”, and once a
+day if they turned that on. It compares the tags with its own version. The answer stays in the folder
+`updates`, so the next start knows about a new version without asking again.
+
+A copy that the Windows installer put there can update itself. Copyard downloads the new installer,
+compares it with the checksum that GitHub gives for the file, and starts it without questions. Then
+Copyard quits, and the installer starts the new version. Every other copy only opens the page of the
+release, because a package manager or the user put it where it is.
+
+All downloads go through the `curl` of the system. It brings the certificates and the proxy settings of
+the computer with it, and Copyard needs no network code of its own.
+
+## The terminal and assistants
+
+`copyard search invoice` and its relatives run without the interface. They open the database for
+reading, print, and end, whether Copyard is running or not. What has to reach the running Copyard,
+such as `copyard copy 12`, goes to it as a message, on the same way as a second start.
+
+On Windows a program is made either for the console or for windows. `copyard.exe` is made for windows,
+so a console does not wait for it. The small program `copyard-cli.exe` is made for the console and is
+installed as `copyard.com` next to it. A console finds that one first when someone types `copyard`.
+Orders for the panel are passed on to `copyard.exe`.
+
+`copyard mcp` speaks the Model Context Protocol over its input and output. An assistant starts it, and
+it reads the settings again for every request, so turning assistants off works at once. What an
+assistant may see is decided in one place, `Access` in the core.
+
+## The guide
+
+The guide in the settings is drawn, not filmed. Every chapter in `settings/guide` is a function that turns
+a moment into a drawing. So its pictures are sharp at any size, have the colors of the theme and the
+shortcuts of the user, and need no files. They play twice and then stand still, because nothing should
+move for long beside somebody who reads. The moving pictures in the README come from the same functions.
+
+## What differs between systems
+
+| | Windows | macOS | Linux with X11 | Linux with Wayland |
+| --- | --- | --- | --- | --- |
+| Pastes for you | yes, but you press Ctrl+V in windows that run as administrator | after you allow it in System Settings | yes | no, you press Ctrl+V |
+| Global shortcuts | yes | yes | yes | if the desktop offers them to apps |
+| Knows which app a clip came from, and can ignore apps | yes | yes | yes | no |
+| Takes screenshots | yes | no | yes | no |
+| Reads the text in images | yes | yes | no | no |
+| Leaves the panel out of shared screens | yes | no | no | no |
+| Drags a clip out of the panel | yes | no | no | no |
+| Types a clip out letter by letter | yes | no | no | no |
+| Icon with a menu | yes | yes | yes, on GNOME with an extension | yes, on GNOME with an extension |
+
+What a system cannot do is not offered there: no button, no shortcut, no page in the settings. The
+parts of `copyard-platform` say so themselves with `is_available`.
+
+Wayland keeps apps apart from each other on purpose. Where a global shortcut does not work, people
+can add one in the settings of their desktop that runs `copyard`: a second start only opens the
+panel of the first.
+
+On Wayland an app cannot say where its window goes, what it stays above, or where the pointer is. A
+panel that opens next to the pointer needs all three. So Copyard shows its windows through X11 there
+too, which every large Wayland desktop still offers to apps. Only the clipboard and the shortcuts go
+through Wayland and the desktop portal. Without an X11 display Copyard says so and does not start.
+
+On an X11 desktop without a compositor nothing shines through a window, so the space around the panes
+would be black. Copyard cuts its windows to the shape of the panes there and draws a fine line in place
+of the shadow.
+
+## Rules that hold everywhere
+
+- The content of a clip never goes into a log, an error message or the network.
+- Nothing goes online unless the user asked for it. [privacy.md](privacy.md#what-goes-over-the-network)
+  names every case.
+- The kind of a clip, such as text, link or image, is stored as a number. These numbers never change
+  their meaning.

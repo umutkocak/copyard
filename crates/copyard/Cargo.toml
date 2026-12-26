@@ -1,0 +1,56 @@
+[package]
+name = "copyard"
+description = "Clipboard manager and screenshot tool with local AI, an MCP server and a terminal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+default-run = "copyard"
+
+[[bin]]
+name = "copyard"
+path = "src/main.rs"
+
+# For terminals on Windows, see the file. Its tests are the ones of `copyard`.
+[[bin]]
+name = "copyard-cli"
+path = "src/cli.rs"
+test = false
+
+[features]
+# Draws the interface into PNG files without showing a window: `copyard --snapshots <dir>`.
+snapshots = ["gpui/test-support", "gpui_platform/test-support"]
+# Compiles the shaders when the app starts, so that a Mac can build it without Xcode's Metal
+# toolchain. It starts later that way, so the releases do without.
+runtime-shaders = ["gpui_platform/runtime_shaders"]
+
+[dependencies]
+anyhow.workspace = true
+copyard-core.workspace = true
+copyard-platform.workspace = true
+futures = "0.3"
+gpui.workspace = true
+gpui-base.workspace = true
+gpui_platform.workspace = true
+image.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+smallvec = "1"
+thiserror.workspace = true
+# GPUI needs the same version.
+unicode-width = "0.2"
+
+[dev-dependencies]
+rusqlite.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+libc = "0.2"
+
+[build-dependencies]
+embed-resource = "3"
+
+[lints]
+workspace = true

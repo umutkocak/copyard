@@ -1,0 +1,14 @@
+Copyard is licensed under the Apache License 2.0, see LICENSE. It contains the work of others,
+listed here with their licenses: first the Rust crates, then other files such as icons.
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+
+{{#each used_by}}
+  {{crate.name}} {{crate.version}}{{#if crate.repository}}  {{{crate.repository}}}{{/if}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{{text}}}
+{{/each}}

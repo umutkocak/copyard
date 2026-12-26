@@ -1,0 +1,69 @@
+# Changelog
+
+This file lists the changes that people who use Copyard will notice. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow
+[Semantic Versioning](https://semver.org).
+
+## [Unreleased]
+
+The first version.
+
+### Added
+
+- A history of what you copy: text with its formatting, images and files. It stays on your computer.
+- A panel that opens over any app with Ctrl+Shift+V, or Cmd+Shift+V on a Mac. Choose a clip, and
+  Copyard pastes it into the app you came from.
+- Two views of the panel: folders, clips and details side by side, or a small menu with one line for
+  each clip.
+- The panel can stay open next to your work. A clip goes into the window you used last, and the
+  shortcut brings the panel back to the front.
+- Links, email addresses, phone numbers, colors and code are recognized as what they are.
+- Search ignores accents and capital letters. It understands filters such as `type:image`,
+  `app:chrome`, `in:work`, `is:pinned` and `since:7d`.
+- Search understands words such as “links from yesterday”, in English and in Turkish, and shows close
+  words when nothing has the word you typed. The list follows while you are still typing the sentence.
+  A terminal understands it too.
+- On Windows and macOS, search also finds an image by the text in it.
+- Search by meaning, with a list of words that you can download in the settings: “car” also finds clips
+  about a vehicle, and “wedding” finds “düğün”.
+- The page a copy came from. A clip names the site, search finds what you copied there, and one click
+  opens the page again. Sign-in data in the address is left out.
+- Pins and folders. Rules put new clips into a folder, and Copyard suggests folders by comparing a
+  new clip with the ones you filed before.
+- Undo after you delete, move or pin clips, and after you delete a folder.
+- Copyard tells you when files you copied were moved or deleted, or when their drive cannot be
+  reached.
+- A damaged history is never thrown away. Copyard keeps it, begins a new one and shows you where the
+  old one is.
+- Text actions, for example to change the case, sort lines, format JSON or remove tracking codes from
+  links.
+- A stack: collect several copies, then paste them one after the other.
+- Type a clip key by key with Ctrl+Shift+Enter, for password fields and remote desktops that refuse a
+  paste. The clipboard stays as it is. (Windows only)
+- Fill in a form from one copy. Choose a clip with several lines, table cells or values, press
+  Ctrl+Enter, and every Ctrl+V pastes the next one. Copyard can press Tab or Enter after each. On a
+  Mac the keys are Cmd+Enter and Cmd+V.
+- Drag clips out of the panel into any app. In a folder a clip becomes a file, and an app that takes no
+  drops gets it pasted. (Windows)
+- What password managers mark as private is not recorded. Text that looks like a password is hidden
+  in lists, and you can choose apps that Copyard ignores.
+- Screenshots of a part of the screen, with arrows, text, numbers and blurred places, and a way to
+  copy the words on the screen. (Not on macOS yet)
+- Keep a clip or a screenshot on the screen, above everything else. Drag it where you need it, turn
+  the wheel for its size, and hold Shift to let more of what is behind it shine through.
+- Show your screen in a video call without showing your clips. One switch leaves the panel out of shared
+  screens, recordings and screenshots. (Windows only)
+- Import from Ditto, EcoPaste, KwikPaste, the history of Windows and folders with files. Export of
+  everything into one ZIP file.
+- Commands for the terminal, such as `copyard search invoice` or `copyard list --json`.
+- AI assistants such as Claude, Codex and Cursor can search your clips if you allow it. You choose
+  the folders they see, and the settings list what they did.
+- How fast Copyard is on your computer: the settings show how long the panel takes to open, and how
+  much memory it uses.
+- A guide shows what Copyard can do, one short drawing at a time, with a button to try each thing. It is
+  in the settings, in the menu of the panel, and behind `copyard guide`.
+- “Check for updates” in the settings, and a check once a day if you turn it on. On Windows, a copy that
+  was installed updates itself with one click.
+- Packages for Windows, macOS and Linux.
+
+[Unreleased]: https://github.com/umutkocak/copyard/commits/main

@@ -1,0 +1,23 @@
+Copyard for Linux
+
+Install it for your user, from inside this folder:
+
+    mkdir -p ~/.local
+    cp -r bin share ~/.local/
+
+Then start Copyard from the application menu. To start it from a terminal with
+"copyard", ~/.local/bin has to be in your PATH.
+
+Copyard needs a Vulkan or OpenGL driver and the libraries fontconfig, libxcb,
+libxkbcommon and libxkbcommon-x11.
+
+Remove it again:
+
+    rm -f ~/.config/autostart/copyard.desktop
+    rm ~/.local/bin/copyard
+    rm ~/.local/share/applications/io.github.umutkocak.copyard.desktop
+    rm ~/.local/share/icons/hicolor/256x256/apps/io.github.umutkocak.copyard.png
+    rm -r ~/.local/share/doc/copyard
+
+Your clips and settings stay in ~/.local/share/copyard, or in $XDG_DATA_HOME/copyard if
+you set that variable. Delete the folder to erase them.

@@ -1,0 +1,62 @@
+# Rules for the crates Copyard is built from. CI checks them with `cargo deny check`.
+
+[graph]
+# The systems releases are built for. Crates for other systems are never compiled.
+targets = [
+    "x86_64-pc-windows-msvc",
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+]
+all-features = true
+
+[advisories]
+# A crate that arrives through GPUI and lost its maintainer cannot be replaced from here,
+# so that check covers direct dependencies only. Vulnerable, unsound and yanked crates
+# count wherever they are.
+unmaintained = "workspace"
+unsound = "all"
+yanked = "deny"
+
+[licenses]
+# Licenses that allow shipping Copyard under Apache-2.0.
+allow = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+# MPL-2.0 covers the files of a crate, not the programs that use it. These three are used
+# unchanged. cbindgen only runs during a build on macOS, and dwrote is never compiled.
+exceptions = [
+    { crate = "cbindgen", allow = ["MPL-2.0"] },
+    { crate = "dwrote", allow = ["MPL-2.0"] },
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+]
+
+[bans]
+# GPUI brings two versions of many small crates, which cannot be changed from here. The
+# crates below are large or must agree on shared types, so there may only be one of each.
+multiple-versions = "allow"
+deny = [
+    { crate = "gpui", deny-multiple-versions = true },
+    { crate = "gpui-base", deny-multiple-versions = true },
+    { crate = "gpui_platform", deny-multiple-versions = true },
+    { crate = "image", deny-multiple-versions = true },
+    { crate = "libsqlite3-sys", deny-multiple-versions = true },
+    { crate = "wgpu", deny-multiple-versions = true },
+    { crate = "windows", deny-multiple-versions = true },
+    { crate = "x11rb", deny-multiple-versions = true },
+]
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

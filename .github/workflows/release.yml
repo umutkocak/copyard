@@ -1,0 +1,253 @@
+name: Release
+
+# A version tag builds every package and puts them into a draft release. Started by hand, the
+# same builds run without a release, to try them out. See docs/releasing.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
+# The jobs name exact runner versions, so that a release does not change because GitHub moved a
+# "latest" label. They use no build cache: every release is compiled from scratch. Scripts are
+# started with "bash", because a commit made on Windows can lose their executable bit.
+jobs:
+  prepare:
+    name: Version, notes and licenses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: rustup toolchain install --no-self-update
+      - name: Read the version
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 |
+            jq --raw-output '.packages[] | select(.name == "copyard").version')
+          if [[ $GITHUB_REF_TYPE == tag && $GITHUB_REF_NAME != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version."
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: Write the release notes
+        if: github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release
+          bash packaging/release-notes.sh "$VERSION" >release/notes.md
+      - name: Install cargo-about
+        env:
+          URL: https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/cargo-about-0.9.3-x86_64-unknown-linux-musl.tar.gz
+          SHA256: 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
+        run: |
+          mkdir "$RUNNER_TEMP/cargo-about"
+          cd "$RUNNER_TEMP/cargo-about"
+          curl --fail --location --silent --show-error --retry 3 --output archive.tar.gz "$URL"
+          echo "$SHA256  archive.tar.gz" | sha256sum --check
+          tar --extract --gzip --strip-components=1 --file archive.tar.gz
+      - name: Collect the licenses
+        run: |
+          mkdir -p release
+          cargo fetch --locked
+          bash packaging/licenses/collect.sh "$RUNNER_TEMP/cargo-about/cargo-about" \
+            release/THIRD-PARTY-LICENSES.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    needs: prepare
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Build
+        env:
+          # Puts the C runtime into the program. Not every PC has it, and installing it needs
+          # administrator rights.
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --package copyard --locked
+      - name: Install Inno Setup
+        env:
+          URL: https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+          SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+        run: |
+          $setup = "$env:RUNNER_TEMP/innosetup.exe"
+          curl.exe --fail --location --silent --show-error --retry 3 --output $setup $env:URL
+          if ((Get-FileHash $setup).Hash -ne $env:SHA256) { throw 'Inno Setup has another checksum.' }
+          Start-Process -Wait $setup "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /DIR=`"$env:RUNNER_TEMP/inno`""
+      - name: Get WiX
+        env:
+          URL: https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip
+          SHA256: 6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31
+        run: |
+          $zip = "$env:RUNNER_TEMP/wix.zip"
+          curl.exe --fail --location --silent --show-error --retry 3 --output $zip $env:URL
+          if ((Get-FileHash $zip).Hash -ne $env:SHA256) { throw 'WiX has another checksum.' }
+          Expand-Archive $zip "$env:RUNNER_TEMP/wix"
+      - name: Pack
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: >
+          packaging/windows/package.ps1 -Version $env:VERSION
+          -Binary target/release/copyard.exe
+          -Licenses release/THIRD-PARTY-LICENSES.txt
+          -Output dist
+          -InnoSetup "$env:RUNNER_TEMP/inno/ISCC.exe"
+          -Wix "$env:RUNNER_TEMP/wix"
+      - name: Try the packages
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: packaging/windows/try.ps1 -Version $env:VERSION -Packages dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-windows
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  macos:
+    name: macOS
+    needs: prepare
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # GPUI needs macOS 12, and Copyard's help texts describe the System Settings of 13.
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          targets: aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Build for Apple silicon
+        run: cargo build --release --package copyard --locked --target aarch64-apple-darwin
+      - name: Build for Intel
+        run: cargo build --release --package copyard --locked --target x86_64-apple-darwin
+      - name: Pack
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          bash packaging/macos/package.sh "$VERSION" \
+            target/aarch64-apple-darwin/release/copyard \
+            target/x86_64-apple-darwin/release/copyard \
+            release/THIRD-PARTY-LICENSES.txt dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-macos
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  linux:
+    name: Linux
+    needs: prepare
+    # The packages need the glibc of this system or a newer one, so it has to be an old one.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get install --yes --no-install-recommends \
+            desktop-file-utils dpkg-dev patchelf rpm squashfs-tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Build
+        run: cargo build --release --package copyard --locked
+      - name: Pack
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          bash packaging/linux/package.sh "$VERSION" target/release/copyard \
+            release/THIRD-PARTY-LICENSES.txt dist
+      - name: Try the packages
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: bash packaging/linux/try.sh "$VERSION" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-linux
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  # Only this job can write to the repository, and it runs no code from other projects except
+  # GitHub's own actions.
+  publish:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: [prepare, windows, macos, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # creates the release
+      id-token: write # proves to the signing service which workflow asks
+      attestations: write # stores the attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - name: Write the checksums
+        working-directory: dist
+        run: |
+          sha256sum -- * >../SHA256SUMS
+          mv ../SHA256SUMS .
+          cat SHA256SUMS
+      - name: Attest where the files were built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          options=(--draft --verify-tag --title "Copyard $VERSION" --notes-file release/notes.md)
+          if [[ $VERSION == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "v$VERSION" "${options[@]}" dist/*

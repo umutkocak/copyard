@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copyard: open-source clipboard manager with local AI and MCP</title>
+<meta name="description" content="Free clipboard manager and screenshot tool for Windows, macOS and Linux. Local AI suggests folders, Claude and Codex search your clips over MCP. No account.">
+<link rel="canonical" href="https://umutkocak.github.io/copyard/">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="media/copyard-small.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="media/copyard-256.png">
+<meta name="theme-color" content="#E9EFF9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1524" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://umutkocak.github.io/copyard/">
+<meta property="og:site_name" content="Copyard">
+<meta property="og:title" content="Copyard, a pocket for everything you copy">
+<meta property="og:description" content="Free, open-source clipboard manager and screenshot tool with local AI, an MCP server and a terminal. For Windows, macOS and Linux.">
+<meta property="og:image" content="https://umutkocak.github.io/copyard/media/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The panel of Copyard in a denim pocket">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/headline.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="icons.js" defer></script>
+<script src="panel.js" defer></script>
+<script src="pocket.js" defer></script>
+<script src="page.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Copyard",
+  "description": "Clipboard manager and screenshot tool with local AI, an MCP server and a terminal.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11, macOS 13 or later, Linux",
+  "url": "https://umutkocak.github.io/copyard/",
+  "downloadUrl": "https://github.com/umutkocak/copyard/releases/latest",
+  "releaseNotes": "https://github.com/umutkocak/copyard/releases",
+  "screenshot": "https://umutkocak.github.io/copyard/media/films/tour-light-still.webp",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "Umut Koçak", "url": "https://github.com/umutkocak" },
+  "sameAs": "https://github.com/umutkocak/copyard"
+}
+</script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./"><img src="media/copyard.svg" alt="" width="44" height="44">Copyard</a>
+  <nav aria-label="Page">
+    <a href="#download">Download</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/umutkocak/copyard">GitHub</a>
+  </nav>
+</header>
+
+<main>
+<div class="scene">
+  <section class="hero">
+    <h1>A pocket for <br>everything you copy</h1>
+    <div class="lead">
+      <p>Copyard is a free, open-source clipboard manager and screenshot tool with local AI, an MCP server and a terminal. It keeps what you copy on your own computer, and finds it when you describe it.</p>
+      <p class="get"><a class="button" href="#download" data-get>Download</a> <a href="#download">All downloads</a></p>
+    </div>
+  </section>
+  <div class="stage">
+    <i class="card amber"></i><i class="card coral"></i>
+    <div id="panel" class="panel" data-ui>
+      <noscript><picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/tour-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/tour-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/tour-dark.webp">
+          <img src="media/films/tour-light.webp" width="1078" height="716" loading="lazy" decoding="async" alt="The panel of Copyard. One click moves a copied recipe into the folder Copyard suggests. Then someone types “links from yesterday”, and the list shows two links.">
+        </picture></noscript>
+    </div>
+  </div>
+  <div class="hem"><p>Copy any words on this page. They land in here.</p></div>
+</div>
+
+<section class="pocket" id="find" data-pocket>
+  <div class="find-words">
+    <h2>Say what you remember</h2>
+    <p>You seldom know the words of something you copied last week. You know that it was a link, that it came from the browser, or that it was yesterday. Type that, and the list follows while you type.</p>
+    <p class="tries">Try it in the panel: <button data-say="links from yesterday">links from yesterday</button> <button data-say="code in snippets">code in snippets</button> <button data-say="pictures from design">pictures from design</button></p>
+  </div>
+  <figure class="patch ask">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/ask-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/ask-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/ask-dark.webp">
+          <img src="media/films/ask-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="“links from yesterday” leaves two links in the list, and “pictures from Chrome” the only image from Chrome.">
+        </picture>
+    <figcaption><h3>In your own words</h3><p>Copyard understands English and Turkish, and typing mistakes do not get in the way. If you like it exact, <code>type:image in:work since:7d</code> works too.</p></figcaption>
+  </figure>
+  <figure class="patch meaning">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/meaning-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/meaning-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/meaning-dark.webp">
+          <img src="media/films/meaning-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="No clip has the word “vacation”, but the search finds one that says “Holiday in Lisbon”.">
+        </picture>
+    <figcaption><h3>By what it means</h3><p>“vacation” finds the note about a holiday. This works offline, with a list of words that you can get in the settings (10 MB).</p></figcaption>
+  </figure>
+  <figure class="patch around">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/around-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/around-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/around-dark.webp">
+          <img src="media/films/around-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="Alt+Enter on a clip shows what was copied in the minutes before and after it.">
+        </picture>
+    <figcaption><h3>By what was next to it</h3><p><kbd>Alt</kbd>+<kbd>Enter</kbd> shows what else you copied around the same time. The words inside copied pictures are found as well, on Windows and macOS.</p></figcaption>
+  </figure>
+</section>
+
+<section class="folders" id="folders">
+  <div class="top">
+    <h2>Folders that learn from you</h2>
+    <p>A small AI on your own computer compares the app, the web site and the words of a new clip with the clips you filed yourself. It is no chatbot and no large language model, and nothing leaves your computer for it.</p>
+  </div>
+  <ol class="fields">
+    <li><p>First you copy something.</p><div class="slip" data-ui><img class="app" src="media/apps/browser.png" alt="" width="30" height="30"><div><b>Tram 28 from Martim Moniz</b><span class="facts-line"><span>Text</span></span></div><time>now</time></div></li>
+    <li><p>Copyard suggests a folder.</p><div class="slip" data-ui><img class="app" src="media/apps/browser.png" alt="" width="30" height="30"><div><b>Tram 28 from Martim Moniz</b><span class="facts-line"><span>Text</span><span class="suggest"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.4 12.8a1.04 1.04 0 0 0 1.59-.51l.45-1.37a2.3 2.3 0 0 1 1.47-1.48l1.4-.45A1.04 1.04 0 0 0 12.25 7l-1.37-.45A2.3 2.3 0 0 1 9.4 5.08L8.95 3.7a1 1 0 0 0-.82-.68 1.04 1.04 0 0 0-1.15.7l-.46 1.4a2.3 2.3 0 0 1-1.44 1.45L3.7 7a1.04 1.04 0 0 0 .02 1.97l1.37.45a2.3 2.3 0 0 1 1.48 1.48l.46 1.4q.1.3.38.5m.08-7.4.53-1.38.44 1.37a3.3 3.3 0 0 0 2.12 2.12l1.4.53-1.38.45a3.3 3.3 0 0 0-2.11 2.11l-.53 1.38-.45-1.38a3.3 3.3 0 0 0-2.1-2.12L4 7.96 5.4 7.5a3.4 3.4 0 0 0 2.08-2.12m6.06 11.45a.8.8 0 0 0 1.22-.4l.25-.76a1.1 1.1 0 0 1 .68-.68l.77-.25a.8.8 0 0 0-.02-1.52l-.77-.25a1.1 1.1 0 0 1-.68-.68l-.25-.77a.8.8 0 0 0-1.52.01l-.24.76a1.1 1.1 0 0 1-.67.68l-.77.25a.8.8 0 0 0 0 1.52l.77.25a1.1 1.1 0 0 1 .68.68l.25.77q.09.25.3.4m-.92-2.8-.18-.05.19-.06a2.1 2.1 0 0 0 1.3-1.32l.06-.18.05.18a2 2 0 0 0 1.32 1.32l.2.06-.18.06a2 2 0 0 0-1.32 1.32l-.06.18-.06-.18a2 2 0 0 0-1.32-1.32"/></svg>Lisbon</span></span></div><time>now</time></div></li>
+    <li><p>One click files it there.</p><div class="slip" data-ui><img class="app" src="media/apps/browser.png" alt="" width="30" height="30"><div><b>Tram 28 from Martim Moniz</b><span class="facts-line"><span>Text</span><span class="in"><i class="dot"></i>Lisbon</span></span></div><time>1 min</time></div></li>
+    <li><p>And the next one is easier.</p><div class="slip" data-ui><img class="app" src="media/apps/notes.png" alt="" width="30" height="30"><div><b>Custard tarts, best before ten</b><span class="facts-line"><span>Text</span><span class="suggest"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.4 12.8a1.04 1.04 0 0 0 1.59-.51l.45-1.37a2.3 2.3 0 0 1 1.47-1.48l1.4-.45A1.04 1.04 0 0 0 12.25 7l-1.37-.45A2.3 2.3 0 0 1 9.4 5.08L8.95 3.7a1 1 0 0 0-.82-.68 1.04 1.04 0 0 0-1.15.7l-.46 1.4a2.3 2.3 0 0 1-1.44 1.45L3.7 7a1.04 1.04 0 0 0 .02 1.97l1.37.45a2.3 2.3 0 0 1 1.48 1.48l.46 1.4q.1.3.38.5m.08-7.4.53-1.38.44 1.37a3.3 3.3 0 0 0 2.12 2.12l1.4.53-1.38.45a3.3 3.3 0 0 0-2.11 2.11l-.53 1.38-.45-1.38a3.3 3.3 0 0 0-2.1-2.12L4 7.96 5.4 7.5a3.4 3.4 0 0 0 2.08-2.12m6.06 11.45a.8.8 0 0 0 1.22-.4l.25-.76a1.1 1.1 0 0 1 .68-.68l.77-.25a.8.8 0 0 0-.02-1.52l-.77-.25a1.1 1.1 0 0 1-.68-.68l-.25-.77a.8.8 0 0 0-1.52.01l-.24.76a1.1 1.1 0 0 1-.67.68l-.77.25a.8.8 0 0 0 0 1.52l.77.25a1.1 1.1 0 0 1 .68.68l.25.77q.09.25.3.4m-.92-2.8-.18-.05.19-.06a2.1 2.1 0 0 0 1.3-1.32l.06-.18.05.18a2 2 0 0 0 1.32 1.32l.2.06-.18.06a2 2 0 0 0-1.32 1.32l-.06.18-.06-.18a2 2 0 0 0-1.32-1.32"/></svg>Lisbon</span></span></div><time>now</time></div><div class="slip" data-ui><img class="app" src="media/apps/browser.png" alt="" width="30" height="30"><div><b>Tram 28 from Martim Moniz</b><span class="facts-line"><span>Text</span><span class="in"><i class="dot"></i>Lisbon</span></span></div><time>4 min</time></div><div class="slip" data-ui><img class="app" src="media/apps/browser.png" alt="" width="30" height="30"><div><b>Hotel Miradouro, breakfast until 10:30</b><span class="facts-line"><span>Text</span><span class="in"><i class="dot"></i>Lisbon</span></span></div><time>9 min</time></div></li>
+  </ol>
+  <div class="beside">
+    <figure>
+      <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/island-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/island-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/island-dark.webp">
+          <img src="media/films/island-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="After a copy, a small sign at the top of the screen offers the folder Lisbon, and one click puts the clip there. Later the sign shows which clip is pasted next.">
+        </picture>
+    </figure>
+    <div>
+      <h3>It asks while you work</h3>
+      <p>The offer also comes in a small sign at the top of the screen. You accept it with one click, and your hands stay where they are.</p>
+      <h3>Or it does not ask at all</h3>
+      <p>Rules sort everything from an app, from a site or with a certain word. Folders can hold folders, and what you moved, pinned or deleted can be taken back.</p>
+    </div>
+  </div>
+</section>
+
+<section class="paste-ways" id="paste">
+  <h2>Paste it your way</h2>
+  <div class="ways" data-tabs>
+    <div class="names" role="tablist" aria-label="Ways to paste" aria-orientation="vertical">
+      <button role="tab" id="way-form" aria-controls="form">Fill in a form</button>
+      <button role="tab" id="way-stack" aria-controls="stack">Collect, then paste</button>
+      <button role="tab" id="way-change" aria-controls="change">Change it on the way</button>
+      <button role="tab" id="way-typing" aria-controls="typing">Let it type</button>
+      <button role="tab" id="way-menu" aria-controls="menu">Keep it small</button>
+    </div>
+    <div class="shown" data-pocket>
+      <figure role="tabpanel" id="form" aria-labelledby="way-form">
+        <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/form-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/form-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/form-dark.webp">
+          <img src="media/films/form-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="One clip with a name, an email address and a phone number fills in a form. Every Ctrl+V pastes the next line into the next field.">
+        </picture>
+        <figcaption>Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> on a clip with several lines or cells, and every <kbd>Ctrl</kbd>+<kbd>V</kbd> pastes the next one.</figcaption>
+      </figure>
+      <figure role="tabpanel" id="stack" aria-labelledby="way-stack">
+        <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/stack-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/stack-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/stack-dark.webp">
+          <img src="media/films/stack-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="Three lines are copied one after another. Then Ctrl+V pastes them into a note in the same order.">
+        </picture>
+        <figcaption>Copy several things without going back and forth, and paste them in the same order.</figcaption>
+      </figure>
+      <figure role="tabpanel" id="change" aria-labelledby="way-change">
+        <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/change-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/change-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/change-dark.webp">
+          <img src="media/films/change-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="A menu with ways to paste. In upper case, an address with colors and a link becomes plain capital letters.">
+        </picture>
+        <figcaption>Without formatting, in capital letters, with sorted lines, as tidy JSON, or a link without its tracking codes.</figcaption>
+      </figure>
+      <figure role="tabpanel" id="typing" aria-labelledby="way-typing">
+        <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/typing-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/typing-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/typing-dark.webp">
+          <img src="media/films/typing-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="A remote desktop does not take a paste. Copyard types the account number into it, letter by letter.">
+        </picture>
+        <figcaption>Where a paste is refused, Copyard types the clip for you, letter by letter (Windows).</figcaption>
+      </figure>
+      <figure role="tabpanel" id="menu" aria-labelledby="way-menu">
+        <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/menu-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/menu-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/menu-dark.webp">
+          <img src="media/films/menu-light.webp" width="1176" height="903" loading="lazy" decoding="async" alt="The small menu of Copyard: nine clips with numbers, below them the folders. A copied picture is shown large, then the folder Work opens beside the menu.">
+        </picture>
+        <figcaption>Beside the wide panel there is a menu that opens at the pointer. A number pastes a clip, and <kbd>Ctrl</kbd>+<kbd>B</kbd> changes between the two.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="shots" id="screenshots">
+  <div class="top">
+    <h2>Screenshots, and the words in them</h2>
+    <p>Choose a window or a part of the screen. Draw arrows, frames, text and numbers on it, and blur what nobody should see. Then copy it or save it. This works on Windows, and on Linux with X11.</p>
+  </div>
+  <figure class="large">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/screenshot-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/screenshot-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/screenshot-dark.webp">
+          <img src="media/films/screenshot-light.webp" width="1200" height="750" loading="lazy" decoding="async" alt="Someone chooses a part of the screen, blurs a card number, draws an arrow to a booking code and writes “Needed at the gate” next to it.">
+        </picture>
+  </figure>
+  <figure class="words">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/words-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/words-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/words-dark.webp">
+          <img src="media/films/words-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="Someone draws a frame around a street sign in a video, and Copyard reads the words on it.">
+        </picture>
+    <figcaption><h3>Copy words you cannot select</h3><p>Draw a frame around them, in a video, a photo or a scanned page, and Copyard reads them (OCR, on Windows).</p></figcaption>
+  </figure>
+  <figure class="keep">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/keep-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/keep-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/keep-dark.webp">
+          <img src="media/films/keep-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="A copied booking code stays above the other windows as a small card while someone types it into a form.">
+        </picture>
+    <figcaption><h3>Keep it in sight</h3><p>A screenshot or a clip can stay on the screen, above all windows, while you work with it.</p></figcaption>
+  </figure>
+</section>
+
+<section class="assistants" id="assistants">
+  <div class="top">
+    <h2>An MCP server for Claude and Codex</h2>
+    <p>Copyard speaks the <a href="https://modelcontextprotocol.io">Model Context Protocol</a>, so Claude, Codex, Cursor and other assistants can look something up in your clips or save a new one. Ask for “the address I copied on Monday”.</p>
+  </div>
+  <figure>
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/assistants-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/assistants-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/assistants-dark.webp">
+          <img src="media/films/assistants-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="An assistant is asked “When do we land, and where do I sit?”. It looks into the folder Lisbon, the only one it may read, and answers.">
+        </picture>
+  </figure>
+  <div class="connect" data-tabs>
+    <h3>Connect one</h3>
+    <div class="names" role="tablist" aria-label="Assistants">
+      <button role="tab" id="for-claude-code" aria-controls="claude-code">Claude Code</button>
+      <button role="tab" id="for-claude" aria-controls="claude">Claude Desktop</button>
+      <button role="tab" id="for-codex" aria-controls="codex">Codex</button>
+      <button role="tab" id="for-cursor" aria-controls="cursor">Cursor</button>
+    </div>
+    <div class="shown">
+      <div role="tabpanel" id="claude-code" aria-labelledby="for-claude-code"><pre><code>copyard mcp --setup claude-code</code></pre></div>
+      <div role="tabpanel" id="claude" aria-labelledby="for-claude"><pre><code>copyard mcp --setup claude-desktop</code></pre></div>
+      <div role="tabpanel" id="codex" aria-labelledby="for-codex"><pre><code>copyard mcp --setup codex</code></pre></div>
+      <div role="tabpanel" id="cursor" aria-labelledby="for-cursor"><pre><code>copyard mcp --setup cursor</code></pre></div>
+    </div>
+    <p>This prints the lines that connect it. The settings have them too.</p>
+  </div>
+  <ul class="limits">
+    <li><h3>You decide what they see</h3><p>It is off until you allow it, and you choose the folders.</p></li>
+    <li><h3>Never a password</h3><p>They get no passwords, no keys and no clips from apps you left out.</p></li>
+    <li><h3>You see what they read</h3><p>The settings list every search. Keep in mind that an assistant usually sends what it reads to the company that runs it.</p></li>
+  </ul>
+</section>
+
+<section class="terminal" id="terminal">
+  <div>
+    <h2>A clipboard history for the terminal</h2>
+    <p>Every command prints plain text for you, or JSON for a script. <code>copyard help</code> explains them all.</p>
+    <pre><code>copyard search links from yesterday</code></pre>
+    <pre><code>copyard search in:work type:link --json</code></pre>
+    <pre><code>git diff | copyard add</code></pre>
+    <pre><code>copyard copy 42</code></pre>
+  </div>
+  <figure>
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/terminal-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/terminal-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/terminal-dark.webp">
+          <img src="media/films/terminal-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="In a terminal, “copyard search lisbon” lists three clips, and “copyard copy 18” puts one of them back on the clipboard.">
+        </picture>
+  </figure>
+</section>
+
+<section class="private" id="private">
+  <h2>What you copy stays with you</h2>
+  <figure class="passwords">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/passwords-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/passwords-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/passwords-dark.webp">
+          <img src="media/films/passwords-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="A copied password turns into dots in the list. A day later it is gone, and the other clips are still there.">
+        </picture>
+    <figcaption><h3>Passwords do not stay</h3><p>What a password manager marks as private is not recorded. Text that looks like a password is hidden, and erased a day after you last used it.</p></figcaption>
+  </figure>
+  <figure class="unseen">
+    <picture class="film">
+          <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/films/unseen-dark-still.webp">
+          <source media="(prefers-reduced-motion: reduce)" srcset="media/films/unseen-light-still.webp">
+          <source media="(prefers-color-scheme: dark)" srcset="media/films/unseen-dark.webp">
+          <img src="media/films/unseen-light.webp" width="860" height="382" loading="lazy" decoding="async" alt="Two screens during a video call. The panel of Copyard opens on yours, and the others do not see it.">
+        </picture>
+    <figcaption><h3>Others do not see it</h3><p>One switch hides the panel from the others when you share your screen (Windows).</p></figcaption>
+  </figure>
+  <ul>
+    <li>There is no account, no cloud and no telemetry.</li>
+    <li>Copyard goes online only when you ask it to look for a new version or to get the list of words.</li>
+    <li>You can leave out apps, and pause the recording.</li>
+    <li><a href="https://github.com/umutkocak/copyard/blob/main/docs/privacy.md">What Copyard stores, and where</a></li>
+  </ul>
+</section>
+
+<section class="speed" id="speed">
+  <h2>Open in 12 milliseconds</h2>
+  <p class="says">A 60 Hz screen needs 16.7 milliseconds for one picture. Copyard is written in Rust and draws its windows on the graphics card, without a web view.</p>
+  <dl class="bars">
+    <div><dt>The panel opens</dt><dd style="--ms: 12">12 ms</dd></div>
+    <div><dt>The panel opens with 100,000 clips</dt><dd style="--ms: 13">11 to 14 ms</dd></div>
+    <div class="other"><dt>One picture on a 60 Hz screen</dt><dd style="--ms: 16.7">16.7 ms</dd></div>
+    <div><dt>The panel opens after a long rest</dt><dd style="--ms: 19.5">19 to 20 ms</dd></div>
+  </dl>
+  <p class="note">Measured on 26 December 2026 with a release build on Windows 11, a Ryzen 9 7900X3D, a Radeon RX 7800 XT and a 4K monitor, from the moment Copyard hears of the shortcut until the panel is shown. While it waits, Copyard keeps about 60 MB of memory. <a href="https://github.com/umutkocak/copyard#speed">How this was measured</a></p>
+</section>
+
+<section class="download" id="download">
+  <div class="top">
+    <h2>Download Copyard</h2>
+    <p>Free, for Windows, macOS and Linux. Every <a href="https://github.com/umutkocak/copyard/releases">release</a> lists what is new and has the checksums of its files.</p>
+  </div>
+  <div class="care">
+    <div class="system windows">
+      <h3>Windows</h3><p>10 and 11</p>
+      <ul>
+        <li><a class="button" href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64-setup.exe">Installer (.exe)</a> <span>For most people. It needs no administrator rights.</span></li>
+        <li><a href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64.msi">Package (.msi)</a> <span>For all users of a computer, or for many computers.</span></li>
+        <li><a href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64-portable.zip">Portable (.zip)</a> <span>Runs from any folder and can keep its clips there.</span></li>
+      </ul>
+    </div>
+    <div class="system macos">
+      <h3>macOS</h3><p>13 or later</p>
+      <ul>
+        <li><a class="button" href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-macos-universal.dmg">Disk image (.dmg)</a> <span>For Apple silicon and Intel.</span></li>
+      </ul>
+    </div>
+    <div class="system linux">
+      <h3>Linux</h3><p>x86-64</p>
+      <ul>
+        <li><a class="button" href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.AppImage">AppImage</a> <span>One file for most distributions.</span></li>
+        <li><a href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.deb">Package (.deb)</a> <span>Debian, Ubuntu, Mint and others.</span></li>
+        <li><a href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.rpm">Package (.rpm)</a> <span>Fedora, openSUSE and others.</span></li>
+        <li><a href="https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.tar.gz">Archive (.tar.gz)</a> <span>The bare files.</span></li>
+      </ul>
+    </div>
+    <details class="warning">
+      <summary>Your system will warn you. Here is why, and what to do.</summary>
+      <p>Copyard is not signed yet, because the certificates cost money that a new project does not have. So the systems say that they do not know who made it.</p>
+      <dl>
+        <div><dt>Windows</dt><dd>When “Windows protected your PC” appears, choose <b>More info</b> and then <b>Run anyway</b>.</dd></div>
+        <div><dt>macOS</dt><dd>Open Copyard once and click <b>Done</b> in the warning. Then open <b>System Settings</b>, <b>Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>.</dd></div>
+        <div><dt>Linux</dt><dd>Mark the AppImage as executable, in its properties or with <code>chmod +x</code>.</dd></div>
+      </dl>
+      <p>With the <a href="https://cli.github.com">GitHub CLI</a> you can check that a file comes from this project and was not changed on its way:</p>
+      <pre><code>gh attestation verify Copyard-windows-x64-setup.exe --repo umutkocak/copyard</code></pre>
+    </details>
+  </div>
+</section>
+
+<section class="moving" id="moving">
+  <h2>Coming from Ditto, Maccy or Flameshot</h2>
+  <dl>
+    <div><dt>Ditto, EcoPaste, KwikPaste</dt><dd>Your old clips can come along. Open <b>Import and export</b> in the settings, or run <code>copyard import ditto</code>.</dd></div>
+    <div><dt>The clipboard history of Windows</dt><dd>The same page brings in what <kbd>Win</kbd>+<kbd>V</kbd> still remembers.</dd></div>
+    <div><dt>Flameshot, ShareX, Greenshot</dt><dd>Copyard can take their place when you mark and share parts of the screen. It does not record videos and does not take pictures of whole scrolling pages.</dd></div>
+    <div><dt>Maccy, CopyQ, ClipClip</dt><dd>There is no import for them yet.</dd></div>
+  </dl>
+</section>
+
+<section class="questions" id="questions" itemscope itemtype="https://schema.org/FAQPage">
+  <h2>Questions</h2>
+  <div class="tiles">
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">Is Copyard free?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Yes. There is no paid version, and the code is open under the Apache License 2.0.</p></div>
+    </details>
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">Does the AI send my clips somewhere?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">No. The folder suggestions, the search by meaning and the reading of pictures all happen on your computer, and they work without the internet. Only an assistant that you connect yourself takes clips out of Copyard.</p></div>
+    </details>
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">Which AI is it?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Two small things. One learns from the clips you file, as a spam filter learns from your mail. The other is a list that knows which words are close to each other, in English and Turkish.</p></div>
+    </details>
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">Can it sync my clips between computers?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">No. You can export all clips into a ZIP file and import them on another computer.</p></div>
+    </details>
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">Does everything work on every system?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Not yet. Screenshots work on Windows and on Linux with X11. Hiding the panel in a shared screen, dragging clips into other apps and typing them out need Windows. <a href="https://github.com/umutkocak/copyard/blob/main/docs/architecture.md#what-differs-between-systems">A table</a> shows the differences.</p></div>
+    </details>
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">Does it work with Wayland?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Mostly. Copyard shows its history there, but Wayland does not let apps press keys for you, so you paste a chosen clip with Ctrl+V.</p></div>
+    </details>
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">Which shortcut opens it?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Ctrl+Shift+V, or ⌘⇧V on a Mac. If another app already uses it, Copyard says so and takes a similar one until it is free. You can change it in the settings.</p></div>
+    </details>
+    <details name="question" itemscope itemprop="mainEntity" itemtype="https://schema.org/Question">
+      <summary><span itemprop="name">How do I take part?</span></summary>
+      <div itemscope itemprop="acceptedAnswer" itemtype="https://schema.org/Answer"><p itemprop="text">Bugs, ideas and pull requests are welcome on <a href="https://github.com/umutkocak/copyard">GitHub</a>. If you use a Mac or Linux, a day with Copyard and a report of what breaks helps more than most code.</p></div>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <svg class="name" viewBox="0 0 1000 262" aria-hidden="true"><text x="500" y="196" text-anchor="middle">Copyard</text></svg>
+  <div class="ends">
+    <p>Made by <a href="https://github.com/umutkocak">Umut Koçak</a> and everyone who <a href="https://github.com/umutkocak/copyard/graphs/contributors">takes part</a>. Free software under the <a href="https://github.com/umutkocak/copyard/blob/main/LICENSE">Apache License 2.0</a>.</p>
+    <nav aria-label="Project">
+      <a href="https://github.com/umutkocak/copyard">Source code</a>
+      <a href="https://github.com/umutkocak/copyard/releases">Releases</a>
+      <a href="https://github.com/umutkocak/copyard/blob/main/CHANGELOG.md">What is new</a>
+      <a href="https://github.com/umutkocak/copyard/blob/main/docs/privacy.md">Privacy</a>
+      <a href="https://github.com/umutkocak/copyard/issues">Report a problem</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="island" id="island" role="status" aria-live="polite"></div>
+</body>
+</html>

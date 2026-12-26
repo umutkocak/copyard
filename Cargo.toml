@@ -1,0 +1,53 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["third_party"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+license = "Apache-2.0"
+repository = "https://github.com/umutkocak/copyard"
+publish = false
+
+[workspace.dependencies]
+copyard-core = { path = "crates/copyard-core" }
+copyard-platform = { path = "crates/copyard-platform" }
+
+anyhow = "1"
+blake3 = "1.8"
+gpui = "=0.3.0"
+gpui-base = "=1.1.0"
+# Without `wayland`, because Copyard shows its windows through X11 there too. See docs/architecture.md.
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
+log = "0.4"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
+
+[patch.crates-io]
+# Small changes, explained in the README of each.
+gpui_platform_windows = { path = "third_party/gpui_platform_windows" }
+gpui_renderer_d3d11 = { path = "third_party/gpui_renderer_d3d11" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+panic = "abort"
+strip = true
