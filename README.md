@@ -50,10 +50,10 @@ without a web view.
   </picture>
 </p>
 
-- **Say what you remember:** “links from yesterday”, “screenshots from Chrome last week”, “dünkü linkler”.
-  Copyard understands English and Turkish, and the list follows while you type.
-- **Search by meaning:** “vacation” finds the note about a holiday, and “wedding” finds “düğün”. This works
-  offline with a list of words that you can get in the settings (10 MB).
+- **Say what you remember:** “links from yesterday”, “screenshots from Chrome last week”, “code from 3 days
+  ago”. Copyard understands English and Turkish, and the list follows while you type.
+- **Search by meaning:** “vacation” finds the note about a holiday, and “car” finds one about a vehicle. This
+  works offline with a list of words that you can get in the settings (10 MB).
 - **Search in pictures:** the text in an image is found too, on Windows and macOS.
 - Accents, capital letters and typing mistakes do not get in the way.
 - <kbd>Alt</kbd>+<kbd>Enter</kbd> shows what else you copied around the same time.

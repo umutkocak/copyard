@@ -19,7 +19,7 @@ const MIN_LETTERS: usize = 4;
 /// From this length on two mistakes are forgiven.
 const LONG: usize = 8;
 
-/// From this length on the start of a longer word counts too: `fatrua` finds `faturalar`.
+/// From this length on the start of a longer word counts too: `invocie` finds `invoices`.
 const WITH_ENDINGS: usize = 5;
 
 /// Nobody types longer words, they are pasted.

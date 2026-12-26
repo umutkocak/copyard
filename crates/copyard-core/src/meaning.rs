@@ -1,4 +1,4 @@
-//! What the words of a search could mean: "link yesterday", "dünkü ekran görüntüsü".
+//! What the words of a search could mean: "link yesterday", "screenshots from last week".
 //!
 //! Nothing here changes a search. The interface offers what was understood, and shows it by
 //! itself only when the words are found nowhere.
@@ -131,7 +131,7 @@ fn taken(words: &[Word], found: &[Found]) -> Vec<bool> {
 struct Word<'a> {
     typed: &'a str,
     folded: String,
-    /// The word, and what is left of it without endings like "s" or "lerdeki".
+    /// The word, and what is left of it without endings like "s".
     stems: Vec<String>,
 }
 
@@ -140,13 +140,13 @@ impl Word<'_> {
         let folded =
             fold_without_marks(typed.trim_matches(['"', '“', '”', ',', ';', '.', '?', '!', '(', ')']));
         let mut stems = vec![folded.clone()];
-        // "today's" and "Slack'ten" say themselves where the ending begins.
+        // "today's" and "Slack's" say themselves where the ending begins.
         if let Some((stem, _)) = folded.split_once(['\'', '’'])
             && !stem.is_empty()
         {
             stems.push(stem.to_owned());
         }
-        // Up to two endings, as in "linkler" and "den".
+        // Up to two endings, because Turkish puts one behind the other.
         let mut done = 0;
         for _ in 0..2 {
             let known = std::mem::replace(&mut done, stems.len());

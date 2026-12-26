@@ -1,9 +1,9 @@
 //! Picks the words of a text that are worth comparing.
 //!
 //! Words meet through hashed keys: the whole word, its first six and its first four
-//! letters. Turkish puts its grammar at the end of a word, so `faturası` and `faturalar`
-//! still meet at `fatura`; English plurals gain too. Keys are made from folded text, so
-//! words typed without Turkish letters match as well.
+//! letters. So `invoice` and `invoices` meet, and it helps even more in Turkish, which puts its
+//! grammar at the end of a word. Keys are made from folded text, so words typed without
+//! Turkish letters match as well.
 
 use std::{collections::HashSet, sync::LazyLock};
 
@@ -243,7 +243,7 @@ pub(super) fn hash(state: u64, c: char) -> u64 {
     (state ^ u64::from(u32::from(c))).wrapping_mul(0x0100_0000_01b3)
 }
 
-/// `stem` keeps the word "fatura" apart from the first six letters of "faturalar".
+/// `stem` keeps the word "report" apart from the first six letters of "reporting".
 pub(super) fn key(state: u64, stem: usize) -> u32 {
     ((state ^ stem as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 32) as u32
 }

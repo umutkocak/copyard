@@ -15,7 +15,7 @@ pub(super) enum Label {
     Number,
     Total,
     Date,
-    /// "saat", "um".
+    /// A word that only stands before a time, such as "um" in German.
     Time,
     /// "at", "until": a time or anything else.
     At,

@@ -162,7 +162,7 @@ fn unix_path(text: &str) -> Option<usize> {
 // Codes
 
 /// What to type in, next to the word that names it: `Your code is 482913`,
-/// `482913 doğrulama kodunuz`.
+/// `482913 is your code`.
 pub(super) fn code(text: &str, labels: &Labels) -> Option<usize> {
     let length = code_like(text)?;
     let has_letter = !text.starts_with("G-") && text[..length].contains(char::is_alphabetic);
@@ -189,8 +189,8 @@ fn code_like(text: &str) -> Option<usize> {
         .then_some(token.len())
 }
 
-/// ` is your Example code`, ` doğrulama kodunuz`. What `has_letter` can be the name of
-/// anything, so it has to be somebody's code.
+/// ` is your Example code`. What `has_letter` can be the name of anything, so it has to be
+/// somebody's code.
 fn is_named_after(rest: &str, has_letter: bool) -> bool {
     let line = window(rest, 90).split(['\n', '.', '!', ';']).next().unwrap_or_default();
     let words = line.split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).take(7);
@@ -198,7 +198,8 @@ fn is_named_after(rest: &str, has_letter: bool) -> bool {
     let Some((first, others)) = words.split_first() else {
         return false;
     };
-    // `UTF-8 code units` and `Rust 2018 code` have none, but `482913 kodu` has.
+    // `UTF-8 code units` and `Rust 2018 code` name no code. In Turkish the word right after the
+    // number can, and its ending tells.
     if ["kod", "sifre", "parola"].iter().any(|name| first.starts_with(name)) {
         return is_code_word(first);
     }
@@ -318,7 +319,7 @@ fn year_and_number(text: &str) -> Option<usize> {
     (is_reference && ends(&text[end..])).then_some(end)
 }
 
-/// `84512 numaralı sipariş`.
+/// A number that is followed by a word for "numbered", as Turkish says it of orders.
 fn numbered(text: &str) -> Option<usize> {
     let count = digits(text);
     let (next, _) = word(&text[count + spaces(&text[count..])..]);

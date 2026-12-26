@@ -25,7 +25,7 @@ use crate::{
 /// `neighbor` is a list that lies next to the program.
 pub fn section(model: &Entity<Model>, neighbor: Option<&Path>, theme: &Theme, cx: &App) -> Section {
     Section::new("What words mean")
-        .note("With a small list of words, “car” also finds clips about a vehicle, and “wedding” finds “düğün”.")
+        .note("With a small list of words, “car” also finds clips about a vehicle, and “vacation” those about a holiday.")
         .line(line(model, neighbor, theme, cx))
 }
 

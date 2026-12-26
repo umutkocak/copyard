@@ -1,4 +1,4 @@
-//! Times in words: "yesterday morning", "3 gün önce", "last week", "12 dec".
+//! Times in words: "yesterday morning", "3 days ago", "last week", "12 dec".
 
 use super::{
     Word, longest,

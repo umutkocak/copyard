@@ -62,7 +62,7 @@ pub(super) struct Language {
     pub ago_first: &'static [&'static str],
     /// Small words that belong to what comes after them, as in "from yesterday".
     pub before: &'static [&'static str],
-    /// Small words that belong to what comes before them, as in "slack ten".
+    /// Small words that belong to what comes before them. Turkish has them where English says "from".
     pub after: &'static [&'static str],
     pub endings: &'static [&'static str],
 }

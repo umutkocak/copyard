@@ -25,7 +25,7 @@ The first version.
   A terminal understands it too.
 - On Windows and macOS, search also finds an image by the text in it.
 - Search by meaning, with a list of words that you can download in the settings: “car” also finds clips
-  about a vehicle, and “wedding” finds “düğün”.
+  about a vehicle, and “vacation” those about a holiday.
 - The page a copy came from. A clip names the site, search finds what you copied there, and one click
   opens the page again. Sign-in data in the address is left out.
 - Pins and folders. Rules put new clips into a folder, and Copyard suggests folders by comparing a

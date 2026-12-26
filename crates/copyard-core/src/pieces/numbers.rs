@@ -192,7 +192,7 @@ fn currency(text: &str) -> Option<usize> {
     (known || CURRENCIES.contains(&&text[..length])).then_some(length)
 }
 
-/// `₺950`, `$1.2M`, `1.250,00 TL`, `EUR 45`, `1,5 milyon TL`. Nobody needs a button for a
+/// `₺950`, `$1.2M`, `1.250,00 TL`, `EUR 45`, `1.5 million USD`. Nobody needs a button for a
 /// single digit, and `$1` is rather a place in a script.
 pub(super) fn amount(text: &str) -> Option<usize> {
     let before = currency(text);

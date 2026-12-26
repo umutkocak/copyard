@@ -6,7 +6,7 @@ use super::{
     spaces, word,
 };
 
-/// `15.01.2027`, `2027-01-15`, `15 Ocak 2027`, `15 January`.
+/// `15.01.2027`, `2027-01-15`, `15 January 2027`, `15 January`.
 pub(super) fn date(text: &str, labels: &Labels) -> Option<usize> {
     numeric(text, labels).or_else(|| day_first(text))
 }
@@ -63,8 +63,8 @@ fn is_log_time(rest: &str) -> bool {
     matches!(time, [_, _, b':', _, _, b':', second, ..] if second.is_ascii_digit())
 }
 
-/// `15 Ocak 2027`, `15. Januar`, `15th of January 2027`, `15 de enero de 2027`,
-/// `15-17 Ocak`.
+/// `15 January 2027`, `15. Januar`, `15th of January 2027`, `15 de enero de 2027`,
+/// `15-17 January`.
 fn day_first(text: &str) -> Option<usize> {
     let mut at = day(text)?;
     let dash = run_of_dash(&text[at..]);
