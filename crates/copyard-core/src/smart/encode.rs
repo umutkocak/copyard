@@ -24,7 +24,7 @@ impl WordVectors {
         let dims = pieces.first().map_or(0, |piece| piece.vector.len());
         let fits = |piece: &Piece| (1..=255).contains(&piece.text.len()) && piece.vector.len() == dims;
         let largest = pieces.iter().map(|piece| peak(piece.vector)).fold(0.0, f32::max);
-        if dims % 2 != 0 || largest == 0.0 || !pieces.iter().all(fits) {
+        if !dims.is_multiple_of(2) || largest == 0.0 || !pieces.iter().all(fits) {
             return Err(VectorsError::Format);
         }
 
