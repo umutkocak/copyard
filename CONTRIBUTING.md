@@ -136,8 +136,11 @@ problems and where crates come from.
 4. CI has to pass. On your first pull request here it only starts after the maintainer allows it.
 5. The maintainer reads every change and may ask for others. There is one maintainer, so this can
    take some days. If you hear nothing for a while, write a comment.
-6. The pull request becomes one commit on `main`, and its title becomes the commit message. Write
-   the title as a short sentence that says what changes.
+6. The pull request becomes one commit on `main`, and its title becomes the commit message. Titles
+   follow [Conventional Commits](https://www.conventionalcommits.org): a type, a colon and what
+   changes, such as `fix: keep the panel on the screen`. The usual types here are `feat` for
+   something new, `fix`, `perf`, `docs`, `refactor`, `test`, `build`, `ci` and `chore`. If a change
+   breaks something people build on, put a `!` before the colon.
 
 Your contribution is licensed under the [Apache License 2.0](LICENSE), like the rest of Copyard.
 Section 5 of the license says so, and there is nothing to sign. Only send work that you are allowed
