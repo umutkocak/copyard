@@ -6,6 +6,8 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 The first version.
 
 ### Added
@@ -66,4 +68,5 @@ The first version.
   was installed updates itself with one click.
 - Packages for Windows, macOS and Linux.
 
-[Unreleased]: https://github.com/umutkocak/copyard/commits/main
+[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.1.0...main
+[0.1.0]: https://github.com/umutkocak/copyard/releases/tag/v0.1.0
