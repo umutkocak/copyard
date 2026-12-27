@@ -376,7 +376,7 @@ monitör vardı. Süre, Copyard'ın kısayolu aldığı andan panelin içindeki 
 | Copyard'ın başlaması | 0,2 sn |
 
 Paneli kapattıktan birkaç saniye sonra Copyard belleği geri verir, bu yüzden bir aradan sonraki ilk açılış biraz daha
-uzun sürer. Beklerken kendine 60-75 MB bellek ayırır ve on saniyede en çok 16 ms işlemci süresi kullanır. Kendi
+uzun sürer. Beklerken RAM'de yaklaşık 2 MB yer tutar, kendine yaklaşık 50 MB ayırır ve on saniyede en çok 16 ms işlemci süresi kullanır. Kendi
 bilgisayarınızın değerlerini ayarlarda, “Hakkında” sayfasında görebilirsiniz.
 
 ## Sorular

@@ -27,6 +27,8 @@ Copyard speaks seven languages, makes its groups by itself and keeps itself up t
 - The island looks like the notch of a MacBook and grows out of the top edge of the screen. On a MacBook it sits
   in the notch, with the app at the left of the camera and the pocket at the right. The floating one of before is
   a choice in the settings.
+- Copyard keeps a third less memory while it waits: about 50 MB instead of 76 MB on the computer it was measured
+  on, of which about 2 MB are in RAM.
 - “Start with Windows” and the switches for new versions are together on the first page of the settings.
 
 ## [0.1.0] - 2026-12-27

@@ -370,7 +370,7 @@ everything in it.
 | Copyard starts | 0.2 s |
 
 A few seconds after you close the panel, Copyard gives memory back, so the first opening after a rest takes a
-little longer. While it waits it keeps 60 to 75 MB for itself and uses at most 16 ms of processor time in ten
+little longer. While it waits, about 2 MB of it are in RAM, it has reserved about 50 MB, and it uses at most 16 ms of processor time in ten
 seconds. The settings show the numbers of your own computer under “About”.
 
 ## Questions

@@ -380,7 +380,7 @@ darin zu sehen ist.
 | Copyard startet | 0,2 s |
 
 Ein paar Sekunden, nachdem du das Panel geschlossen hast, gibt Copyard Speicher zurück. Deshalb dauert das erste Öffnen
-nach einer Pause etwas länger. Während es wartet, behält es 60 bis 75 MB für sich und braucht höchstens 16 ms
+nach einer Pause etwas länger. Während es wartet, liegen etwa 2 MB davon im RAM, reserviert sind etwa 50 MB, und es braucht höchstens 16 ms
 Prozessorzeit in zehn Sekunden. Die Einstellungen zeigen unter „Info“ die Zahlen deines eigenen Computers.
 
 ## Fragen

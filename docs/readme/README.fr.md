@@ -380,7 +380,7 @@ avec tout son contenu.
 | Copyard démarre | 0,2 s |
 
 Quelques secondes après la fermeture du panneau, Copyard rend de la mémoire ; la première ouverture après une pause prend
-donc un peu plus de temps. Pendant qu’il attend, il garde 60 à 75 Mo pour lui et utilise au plus 16 ms de temps processeur
+donc un peu plus de temps. Pendant qu’il attend, il occupe environ 2 Mo de RAM, en réserve environ 50 et utilise au plus 16 ms de temps processeur
 en dix secondes. Les paramètres montrent les chiffres de votre propre ordinateur sous « À propos ».
 
 ## Questions
