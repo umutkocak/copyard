@@ -25,7 +25,7 @@ pub fn paste_into(target: &Target) -> Result<()> {
     }
     autoreleasepool(|_| {
         let code = run_on_main(|mtm| keyboard::code(Key::Char('V'), true, mtm));
-        let code = code.ok_or(Error::Unsupported("this keyboard has no V key"))?;
+        let code = code.ok_or(Error::Unsupported(copyard_core::mark!("this keyboard has no V key")))?;
         if !target.activate() {
             return Err(Error::TargetGone);
         }
@@ -47,7 +47,7 @@ pub fn press(target: &Target, key: Key) -> Result<()> {
     }
     autoreleasepool(|_| {
         let code = run_on_main(|mtm| keyboard::code(key, false, mtm));
-        let code = code.ok_or(Error::Unsupported("this keyboard has no such key"))?;
+        let code = code.ok_or(Error::Unsupported(copyard_core::mark!("this keyboard has no such key")))?;
         if !target.activate() {
             return Err(Error::TargetGone);
         }
@@ -95,9 +95,9 @@ pub fn permission_page() -> &'static str {
 /// macOS 27 has renamed the page, and 27.3 has given apps that press keys a page of their own.
 fn page_in(major: isize, minor: isize) -> &'static str {
     match (major, minor) {
-        (..27, _) => "Accessibility",
-        (27, ..3) => "Device Control and Data Access",
-        _ => "System & App Protection Override",
+        (..27, _) => copyard_core::mark!("Accessibility"),
+        (27, ..3) => copyard_core::mark!("Device Control and Data Access"),
+        _ => copyard_core::mark!("System & App Protection Override"),
     }
 }
 

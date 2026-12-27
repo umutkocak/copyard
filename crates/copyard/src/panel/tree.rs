@@ -1,6 +1,6 @@
 //! The left pane of the hybrid view: days, pins, folders and apps.
 
-use copyard_core::{AppId, Group, GroupId, time};
+use copyard_core::{AppId, Group, GroupId, lang::text, t, time, topics::Topic};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Div, FontWeight, Hsla, InteractiveElement, IntoElement,
     MouseButton, MouseDownEvent, ParentElement, Pixels, Point, SharedString, Stateful,
@@ -10,9 +10,9 @@ use gpui::{
 use super::{Panel, drag::DraggedFolder, spot::Spot};
 use crate::{
     clip::{
-        parts::{app_icon, pocket_icon},
+        parts::{app_icon, pocket_icon, topic_look},
         when::{self, Local},
-        words::thousands,
+        words::{count, thousands},
     },
     groups,
     request::{Purpose, Request, SettingsPage},
@@ -51,6 +51,10 @@ impl Panel {
             branches.push(branch(spot, 0, self.front_count));
         }
         add_folders(None, 0, model.groups(), &settings.folded, &mut branches);
+        if settings.topics {
+            let topics = shown_topics(model.topics());
+            branches.extend(topics.map(|(topic, count)| branch(Spot::Topic(topic), 0, count)));
+        }
         branches
     }
 
@@ -72,8 +76,13 @@ impl Panel {
             Some(here) => (here as isize + by).rem_euclid(spots.len() as isize) as usize,
             None => 0,
         };
-        // The title of the folders is a child of the scrolling part too.
-        self.tree.scroll_to_item(1 + next + usize::from(matches!(spots[next], Spot::Folder(_))));
+        // The titles of the folders and the groups are children of the scrolling part too.
+        let titles = match spots[next] {
+            Spot::Topic(_) => 2,
+            Spot::Folder(_) => 1,
+            _ => 0,
+        };
+        self.tree.scroll_to_item(1 + next + titles);
         self.set_spot(spots[next], cx);
     }
 
@@ -100,14 +109,18 @@ impl Panel {
 
     pub(super) fn tree_pane(&self, theme: &Theme, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let branches = self.branches(cx);
-        let first_folder = branches.iter().position(|branch| matches!(branch.spot, Spot::Folder(_)));
-        let title_at = first_folder.unwrap_or(branches.len());
+        let first = |is_one: fn(&Spot) -> bool| branches.iter().position(|branch| is_one(&branch.spot));
+        let topics_at = first(|spot| matches!(spot, Spot::Topic(_))).unwrap_or(branches.len());
+        let folders_at = first(|spot| matches!(spot, Spot::Folder(_))).unwrap_or(topics_at);
         let mut rows: Vec<AnyElement> = branches
             .into_iter()
             .enumerate()
             .map(|(index, branch)| self.branch(index, branch, theme, window, cx).into_any_element())
             .collect();
-        rows.insert(title_at, self.folders_title(theme, cx).into_any_element());
+        if shown_topics(self.model.read(cx).topics()).next().is_some() {
+            rows.insert(topics_at, self.topics_title(theme, cx).into_any_element());
+        }
+        rows.insert(folders_at, self.folders_title(theme, cx).into_any_element());
         column()
             .size_full()
             .child(
@@ -171,6 +184,14 @@ impl Panel {
             )
             .on_click(cx.listener(move |this, _, _, cx| this.set_spot(spot, cx)));
         let line = self.takes_drops(line, spot, cx);
+        if let Spot::Topic(topic) = spot {
+            return line.on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    this.show_topic_menu(topic, event.position, window, cx);
+                }),
+            );
+        }
         let Spot::Folder(group) = spot else { return line };
         self.draggable_folder(line, group, name, cx).on_mouse_down(
             MouseButton::Right,
@@ -193,7 +214,7 @@ impl Panel {
         let Some(open) = open else { return slot };
         let icon = if open { Icon::ChevronDown } else { Icon::ChevronRight };
         slot.role(gpui::Role::Button)
-            .aria_label(if open { "Hide what is inside" } else { "Show what is inside" })
+            .aria_label(if open { t!("Hide what is inside") } else { t!("Show what is inside") })
             .rounded(px(5.))
             .text_color(theme.ink3)
             .hover(|style| style.bg(theme.field).text_color(theme.ink))
@@ -208,8 +229,8 @@ impl Panel {
     pub(super) fn place_name(&self, spot: Spot, cx: &App) -> SharedString {
         let name = spot.name(self.model.read(cx));
         match spot {
-            Spot::App(_) => format!("From {name}").into(),
-            Spot::For(_) => format!("For {name}").into(),
+            Spot::App(_) => t!("From {app}", app = name).into(),
+            Spot::For(_) => t!("For {app}", app = name).into(),
             _ => name,
         }
     }
@@ -222,9 +243,9 @@ impl Panel {
                 let day = self.feed.item(index).map_or(0, |item| item.day);
                 when::day_name(day, Local::new(time::now()).day).into()
             }),
-            _ if index == 0 => Some("Usually pasted here".into()),
+            _ if index == 0 => Some(t!("Usually pasted here").into()),
             usual if index == usual => {
-                Some(format!("Copied from {}", self.spot.name(self.model.read(cx))).into())
+                Some(t!("Copied from {app}", app = self.spot.name(self.model.read(cx))).into())
             }
             _ => None,
         }
@@ -255,6 +276,10 @@ impl Panel {
                     .child(self.folder_is_here(group))
                     .into_any_element()
             }
+            Spot::Topic(topic) => {
+                let (icon, color) = topic_look(topic);
+                icon.size(px(size)).text_color(tint.unwrap_or(theme.group(color))).into_any_element()
+            }
             Spot::Today | Spot::Yesterday | Spot::Week => return None,
         };
         Some(icon)
@@ -262,7 +287,7 @@ impl Panel {
 
     fn folders_title(&self, theme: &Theme, cx: &mut Context<Self>) -> Stateful<Div> {
         let wash = theme.accent_wash;
-        title("Folders", theme)
+        title(t!("Folders"), theme)
             .id("folders")
             .rounded(px(9.))
             // Dropped on the title, a folder leaves the one it is in.
@@ -270,11 +295,47 @@ impl Panel {
             .on_drop(
                 cx.listener(|this, dragged: &DraggedFolder, _, cx| this.move_folder(dragged.0, None, cx)),
             )
-            .child(IconButton::new("new-folder", Icon::AddSmall, "New folder").size(24.).on_click(
+            .child(IconButton::new("new-folder", Icon::AddSmall, t!("New folder")).size(24.).on_click(
                 cx.listener(|this, event: &ClickEvent, window, cx| {
                     this.show_new_folder(event.position(), window, cx);
                 }),
             ))
+    }
+
+    /// Above the groups that make themselves. A click hides them or shows them again.
+    fn topics_title(&self, theme: &Theme, cx: &mut Context<Self>) -> Stateful<Div> {
+        let open = self.model.read(cx).settings().panel.topics;
+        let (icon, about) = match open {
+            true => (Icon::ChevronDown, t!("Hide what is inside")),
+            false => (Icon::ChevronRight, t!("Show what is inside")),
+        };
+        let button = IconButton::new("fold-groups", icon, about)
+            .about(t!("Copyard puts clips into groups by itself, by what they are about. This happens on your computer."))
+            .size(24.);
+        title(t!("Groups"), theme).id("groups").child(button.on_click(cx.listener(|this, _, _, cx| {
+            this.model.update(cx, |model, cx| {
+                model.note_settings(|settings| settings.panel.topics = !settings.panel.topics, cx);
+            });
+        })))
+    }
+
+    fn show_topic_menu(
+        &mut self,
+        topic: Topic,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let panel = cx.entity();
+        let make = Item::new(t!("Make a folder of it"), move |_, cx| {
+            panel.update(cx, |panel, cx| {
+                let clips = panel.model.update(cx, |model, cx| model.add_group_from(topic, cx));
+                let (clips, folder) = (count(clips as u32, "clip"), text(topic.label()));
+                panel.tell(t!("Moved {clips} to {folder}", clips, folder), true, cx);
+            });
+        });
+        let menu = Menu::build().item(make.icon(Icon::FolderAdd)).open(window, cx);
+        Overlay::show(menu, at, self, cx);
     }
 
     /// The apps most clips come from.
@@ -284,7 +345,7 @@ impl Panel {
         let shown: Vec<(AppId, SharedString)> = apps
             .iter()
             .take(if more { APPS - 1 } else { APPS })
-            .map(|app| (app.id, format!("From {}", app.name).into()))
+            .map(|app| (app.id, t!("From {app}", app = app.name).into()))
             .collect();
         if shown.is_empty() {
             return None;
@@ -313,7 +374,7 @@ impl Panel {
         });
         let icons: Vec<_> = icons.collect();
         let more = more.then(|| {
-            IconButton::new("more-apps", Icon::More, "More apps").size(28.).on_click(cx.listener(
+            IconButton::new("more-apps", Icon::More, t!("More apps")).size(28.).on_click(cx.listener(
                 |this, event: &ClickEvent, window, cx| this.show_apps(event.position(), window, cx),
             ))
         });
@@ -321,7 +382,7 @@ impl Panel {
             column()
                 .flex_none()
                 .pb(px(8.))
-                .child(title("Apps", theme))
+                .child(title(t!("Apps"), theme))
                 .child(row().px(px(6.)).gap(px(1.6)).children(icons).children(more)),
         )
     }
@@ -347,7 +408,7 @@ impl Panel {
                 item.picture(picture).checked(self.spot == Spot::App(app))
             })
             .collect();
-        let menu = Menu::build().filter("Show clips from").width(px(230.)).items(items).open(window, cx);
+        let menu = Menu::build().filter(t!("Show clips from")).width(px(230.)).items(items).open(window, cx);
         Overlay::show(menu, at, self, cx);
     }
 
@@ -358,18 +419,18 @@ impl Panel {
         let (shot_keys, stack_keys) = (shortcuts.screenshot.clone(), shortcuts.toggle_stack.clone());
         let has_news = model.updates().newer.is_some();
         let (settings, page) = match has_news {
-            true => ("Settings: a new version is out", SettingsPage::About),
-            false => ("Settings", SettingsPage::General),
+            true => (t!("Settings: a new version is out"), SettingsPage::About),
+            false => (t!("Settings"), SettingsPage::General),
         };
         let pause = match paused {
-            true => IconButton::new("pause", Icon::Play, "Record again").active(true),
-            false => IconButton::new("pause", Icon::Pause, "Pause recording")
-                .about("What you copy after that is not kept."),
+            true => IconButton::new("pause", Icon::Play, t!("Record again")).active(true),
+            false => IconButton::new("pause", Icon::Pause, t!("Pause recording"))
+                .about(t!("What you copy after that is not kept.")),
         };
         let stack = match stacking {
-            true => IconButton::new("stack", Icon::Stack, "End the stack").active(true),
-            false => IconButton::new("stack", Icon::Stack, "Collect a stack")
-                .about("Copy several things, then paste them one after another."),
+            true => IconButton::new("stack", Icon::Stack, t!("End the stack")).active(true),
+            false => IconButton::new("stack", Icon::Stack, t!("Collect a stack"))
+                .about(t!("Copy several things, then paste them one after another.")),
         };
         row()
             .flex_none()
@@ -392,7 +453,7 @@ impl Panel {
             .child(stack.keys(stack_keys).on_click(cx.listener(|this, _, _, cx| this.toggle_stack(cx))))
             .when(Purpose::Picture.is_available(), |bar| {
                 bar.child(
-                    IconButton::new("screenshot", Icon::Screenshot, "Take a screenshot")
+                    IconButton::new("screenshot", Icon::Screenshot, t!("Take a screenshot"))
                         .keys(shot_keys)
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(Request::Screenshot(Purpose::Picture)))),
                 )
@@ -400,12 +461,18 @@ impl Panel {
             .child(pause.on_click(cx.listener(|this, _, _, cx| this.toggle_pause(cx))))
             .child(div().flex_1())
             .child(
-                IconButton::new("view", Icon::Sidebar, "Compact view")
-                    .about("A short menu at the pointer.")
+                IconButton::new("view", Icon::Sidebar, t!("Compact view"))
+                    .about(t!("A short menu at the pointer."))
                     .keys("secondary-b")
                     .on_click(cx.listener(|this, _, window, cx| this.switch_view(window, cx))),
             )
     }
+}
+
+/// The groups that are worth a row: one clip is no group, and too many are no overview.
+fn shown_topics(topics: impl Iterator<Item = (Topic, u32)>) -> impl Iterator<Item = (Topic, u32)> {
+    const ROWS: usize = 8;
+    topics.filter(|(_, clips)| *clips > 1).take(ROWS)
 }
 
 fn title(text: &'static str, theme: &Theme) -> Div {

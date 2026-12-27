@@ -1,5 +1,6 @@
 //! Turns pressed keys into a shortcut, or into the reason why they cannot be one.
 
+use copyard_core::{lang::text, mark, t};
 use copyard_platform::{
     hotkey::{Key, Shortcut},
     recorder::{self, Modifiers, Press},
@@ -18,11 +19,11 @@ pub enum Outcome {
 }
 
 const SHIFT_IS_NOT_ENOUGH: &str = if cfg!(target_os = "macos") {
-    "Hold ⌃, ⌥ or ⌘ with it"
+    mark!("Hold ⌃, ⌥ or ⌘ with it")
 } else if cfg!(windows) {
-    "Hold Ctrl, Alt or Win with it"
+    mark!("Hold Ctrl, Alt or Win with it")
 } else {
-    "Hold Ctrl, Alt or Super with it"
+    mark!("Hold Ctrl, Alt or Super with it")
 };
 
 /// Shortcuts every app knows, and what they do there.
@@ -41,7 +42,7 @@ const TAKEN: [(&str, &str); 5] = if cfg!(target_os = "macos") {
 pub fn outcome(press: Press) -> Outcome {
     let shortcut = match press {
         Press::Held(held) => return Outcome::Holding(held),
-        Press::Other => return Outcome::Refused("This key cannot be part of a shortcut.".into()),
+        Press::Other => return Outcome::Refused(t!("This key cannot be part of a shortcut.").into()),
         Press::Key(shortcut) => shortcut,
     };
     let alone = !(shortcut.ctrl || shortcut.alt || shortcut.shift || shortcut.meta);
@@ -57,13 +58,26 @@ fn refusal(shortcut: &Shortcut) -> Option<String> {
     let name = || label(shortcut);
     let may_stand_alone = matches!(shortcut.key, Key::Function(_) | Key::PrintScreen);
     if !(may_stand_alone || shortcut.ctrl || shortcut.alt || shortcut.meta) {
-        return Some(format!("{SHIFT_IS_NOT_ENOUGH}. You need {} for typing.", name()));
+        let typing = t!("You need {keys} for typing.", keys = name());
+        return Some(format!("{}. {typing}", text(SHIFT_IS_NOT_ENOUGH)));
     }
     if let Some((_, deed)) = TAKEN.iter().find(|(keys, _)| keys.parse() == Ok(*shortcut)) {
-        return Some(format!("{} {deed} in every app.", name()));
+        return Some(taken(name(), deed));
     }
     let character = recorder::typed_by(shortcut)?;
-    Some(format!("{} types {character} on your keyboard.", name()))
+    Some(t!("{keys} types {character} on your keyboard.", keys = name(), character))
+}
+
+/// What the keys do in every app, for a deed from [`TAKEN`].
+fn taken(keys: String, deed: &str) -> String {
+    match deed {
+        "copies" => t!("{keys} copies in every app.", keys),
+        "pastes" => t!("{keys} pastes in every app.", keys),
+        "cuts" => t!("{keys} cuts in every app.", keys),
+        "undoes" => t!("{keys} undoes in every app.", keys),
+        "quits" => t!("{keys} quits in every app.", keys),
+        _ => t!("{keys} closes windows in every app.", keys),
+    }
 }
 
 /// The keys of a shortcut as one text: `Ctrl+Shift+V`.

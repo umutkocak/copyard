@@ -6,6 +6,31 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+Copyard speaks seven languages, makes its groups by itself and keeps itself up to date.
+
+### Added
+
+- Groups that make themselves. From the first copy on, Copyard sees what a clip is about and lists the groups
+  in the panel: AI prompts, code, shopping, money, travel, recipes, work and more. You do nothing for it, and it
+  happens on your computer. A right click makes a folder of a group.
+- The app and the Windows installer speak English, German, Spanish, French, Brazilian Portuguese, Turkish and
+  Simplified Chinese. Copyard begins with the language of your system, and you can choose another one in the
+  settings.
+- Automatic updates on Windows. The installer asks for them, and there is a switch in the settings. Copyard
+  updates itself while you do not use it.
+- Liquid Glass. On macOS 26 and later it is the glass of the system. On Windows, Copyard bends the light at the
+  edges of the panel itself; turn it on in the settings under “Appearance”.
+- Your clips can come along from CopyQ and Maccy.
+
+### Changed
+
+- The island looks like the notch of a MacBook and grows out of the top edge of the screen. On a MacBook it sits
+  in the notch, with the app at the left of the camera and the pocket at the right. The floating one of before is
+  a choice in the settings.
+- Copyard keeps a third less memory while it waits: about 50 MB instead of 76 MB on the computer it was measured
+  on, of which about 2 MB are in RAM.
+- “Start with Windows” and the switches for new versions are together on the first page of the settings.
+
 ## [0.1.0] - 2026-12-27
 
 The first version.

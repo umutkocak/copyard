@@ -1,6 +1,6 @@
 //! A small floating form with one text field, for names and notes.
 
-use copyard_core::GroupColor;
+use copyard_core::{GroupColor, t};
 use gpui::{
     App, AppContext, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
     InteractiveElement, IntoElement, KeyBinding, ParentElement, Render, SharedString,
@@ -66,7 +66,7 @@ impl Form {
     pub fn build(title: impl Into<SharedString>) -> Builder {
         Builder {
             title: title.into(),
-            save: "Save".into(),
+            save: t!("Save").into(),
             placeholder: SharedString::default(),
             text: SharedString::default(),
             color: None,
@@ -176,6 +176,21 @@ impl Builder {
     }
 }
 
+/// What a screen reader says for a colour.
+fn color_name(color: GroupColor) -> &'static str {
+    match color {
+        GroupColor::Slate => t!("Slate"),
+        GroupColor::Red => t!("Red"),
+        GroupColor::Orange => t!("Orange"),
+        GroupColor::Amber => t!("Amber"),
+        GroupColor::Green => t!("Green"),
+        GroupColor::Teal => t!("Teal"),
+        GroupColor::Blue => t!("Blue"),
+        GroupColor::Violet => t!("Violet"),
+        GroupColor::Pink => t!("Pink"),
+    }
+}
+
 impl Render for Form {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.theme();
@@ -184,7 +199,7 @@ impl Render for Form {
             row()
                 .id(color as usize)
                 .role(gpui::Role::RadioButton)
-                .aria_label(format!("{color:?}"))
+                .aria_label(color_name(color))
                 .justify_center()
                 .size(px(24.))
                 .rounded_full()
@@ -238,7 +253,7 @@ impl Render for Form {
                     .justify_end()
                     .gap(px(8.))
                     .child(
-                        Button::new("cancel", "Cancel")
+                        Button::new("cancel", t!("Cancel"))
                             .quiet()
                             .on_click(cx.listener(|form, _, window, cx| form.cancel(window, cx))),
                     )

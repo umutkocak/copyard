@@ -2,6 +2,7 @@
 
 use std::{fs, path::PathBuf};
 
+use copyard_core::{lang::text, mark, t};
 use copyard_platform::screen;
 use gpui::{
     App, AsyncApp, Context, Div, Entity, IntoElement, ParentElement, PathPromptOptions, Render, Styled,
@@ -22,21 +23,21 @@ use crate::{
 const WORDS: &str = "secondary-t";
 /// What the keys do while a part of the screen is chosen.
 const KEYS: [(&str, &str); 7] = [
-    ("enter", "Copy the picture"),
-    ("secondary-s", "Save it as a file as well"),
-    (WORDS, "Copy only the words in it"),
-    ("secondary-p", "Keep it on the screen, above everything"),
-    ("secondary-a", "Take the whole screen"),
-    ("c", "Copy the colour under the pointer"),
-    ("tab", "Go to the next window"),
+    ("enter", mark!("Copy the picture")),
+    ("secondary-s", mark!("Save it as a file as well")),
+    (WORDS, mark!("Copy only the words in it")),
+    ("secondary-p", mark!("Keep it on the screen, above everything")),
+    ("secondary-a", mark!("Take the whole screen")),
+    ("c", mark!("Copy the colour under the pointer")),
+    ("tab", mark!("Go to the next window")),
 ];
 
-/// What the pointer does with a picture or a clip that stays on the screen.
-const ON_SCREEN: [(&str, &str); 4] = [
-    ("Drag", "Put it somewhere else"),
-    ("Wheel", "Make it larger or smaller"),
-    ("shift-Wheel", "Let more of what is behind it shine through"),
-    ("Double click", "Put it away"),
+/// What the pointer does with a picture or a clip that stays on the screen, alone or with a key.
+const ON_SCREEN: [(Option<&str>, &str, &str); 4] = [
+    (None, mark!("Drag"), mark!("Put it somewhere else")),
+    (None, mark!("Wheel"), mark!("Make it larger or smaller")),
+    (Some("shift"), mark!("Wheel"), mark!("Let more of what is behind it shine through")),
+    (None, mark!("Double click"), mark!("Put it away")),
 ];
 
 pub struct Screenshots {
@@ -69,7 +70,7 @@ impl Screenshots {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Save here".into()),
+            prompt: Some(t!("Save here").into()),
         });
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             // Nothing comes back when the user changes their mind.
@@ -81,10 +82,10 @@ impl Screenshots {
 
     fn folder_line(&self, cx: &mut Context<Self>) -> Setting {
         let folder = self.folder(cx);
-        let shown = folder.as_ref().map_or("No folder yet".into(), |folder| folder.display().to_string());
+        let shown = folder.as_ref().map_or(t!("No folder yet").into(), |folder| folder.display().to_string());
         let is_own = self.model.read(cx).settings().screenshots.folder.is_some();
         let open = folder.map(|folder| {
-            IconButton::new("open-folder", Icon::Open, "Open the folder").on_click(move |_, _, cx| {
+            IconButton::new("open-folder", Icon::Open, t!("Open the folder")).on_click(move |_, _, cx| {
                 // Before the first picture there may be no such folder.
                 if let Err(error) = fs::create_dir_all(&folder) {
                     log::warn!("the folder for screenshots cannot be made: {error}");
@@ -93,13 +94,15 @@ impl Screenshots {
             })
         });
         let reset = is_own.then(|| {
-            Button::new("usual-folder", "Use the usual one")
+            Button::new("usual-folder", t!("Use the usual one"))
                 .quiet()
                 .on_click(cx.listener(|this, _, _, cx| this.set_folder(None, cx)))
         });
-        let choose = Button::new("choose-folder", "Choose a folder")
+        let choose = Button::new("choose-folder", t!("Choose a folder"))
             .on_click(cx.listener(|this, _, _, cx| this.choose_folder(cx)));
-        Setting::new("Folder").help(shown).control(controls().children(open).children(reset).child(choose))
+        Setting::new(t!("Folder"))
+            .help(shown)
+            .control(controls().children(open).children(reset).child(choose))
     }
 
     /// The keys that work in every app. They are changed where all shortcuts are.
@@ -108,22 +111,23 @@ impl Screenshots {
         let shortcuts = &self.model.read(cx).settings().shortcuts;
         let line = |keys: &str, label: &'static str| {
             let keys = match keys.is_empty() {
-                true => fact("No shortcut", &theme),
+                true => fact(t!("No shortcut"), &theme),
                 false => caps(keys, cx),
             };
             Setting::new(label).control(keys)
         };
         let model = self.model.clone();
-        let change = Button::new("shortcuts", "Change")
+        let change = Button::new("shortcuts", t!("Change"))
             .on_click(move |_, _, cx| super::open(&model, SettingsPage::Shortcuts, cx));
-        let picture = line(&shortcuts.screenshot, "Take a picture of the screen");
-        let words =
-            Purpose::Words.is_available().then(|| line(&shortcuts.read_screen, "Copy words from the screen"));
+        let picture = line(&shortcuts.screenshot, t!("Take a picture of the screen"));
+        let words = Purpose::Words
+            .is_available()
+            .then(|| line(&shortcuts.read_screen, t!("Copy words from the screen")));
         let hint = match words {
-            Some(_) => "These two are set with the other shortcuts",
-            None => "This one is set with the other shortcuts",
+            Some(_) => t!("These two are set with the other shortcuts"),
+            None => t!("This one is set with the other shortcuts"),
         };
-        Section::new("Anywhere").line(picture).lines(words).line(Setting::new(hint).control(change))
+        Section::new(t!("Anywhere")).line(picture).lines(words).line(Setting::new(hint).control(change))
     }
 }
 
@@ -131,22 +135,24 @@ impl Render for Screenshots {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let saves = self.model.read(cx).settings().screenshots.save;
         let reads = Purpose::Words.is_available();
-        let lines = |lines: &[(&str, &'static str)]| -> Vec<Setting> {
-            let lines = lines.iter().filter(|(keys, _)| reads || *keys != WORDS);
-            lines.map(|(keys, label)| Setting::new(*label).control(caps(keys, cx))).collect()
-        };
-        let (keys, on_screen) = (lines(&KEYS), lines(&ON_SCREEN));
-        let every = "Save every picture as a file";
+        let keys = KEYS.iter().filter(|(keys, _)| reads || *keys != WORDS);
+        let keys: Vec<Setting> =
+            keys.map(|(keys, label)| Setting::new(text(label)).control(caps(keys, cx))).collect();
+        let on_screen = ON_SCREEN.map(|(held, gesture, label)| {
+            let held = held.map_or_else(controls, |held| caps(held, cx));
+            Setting::new(text(label)).control(held.child(key_cap(text(gesture).into(), cx)))
+        });
+        let every = t!("Save every picture as a file");
         sections()
             .child(
-                Section::new("Saving")
+                Section::new(t!("Saving"))
                     .note(match reads {
-                        true => "Every picture goes into the history. Search finds the words in it.",
-                        false => "Every picture goes into the history.",
+                        true => t!("Every picture goes into the history. Search finds the words in it."),
+                        false => t!("Every picture goes into the history."),
                     })
                     .line(
                         Setting::new(every)
-                            .help("Without this, only pictures you save become files.")
+                            .help(t!("Without this, only pictures you save become files."))
                             .control(Switch::new(
                                 "save",
                                 every,
@@ -157,10 +163,10 @@ impl Render for Screenshots {
                     .line(self.folder_line(cx)),
             )
             .child(self.anywhere(cx))
-            .child(Section::new("While you choose a part").lines(keys))
+            .child(Section::new(t!("While you choose a part")).lines(keys))
             .child(
-                Section::new("What stays on the screen")
-                    .note("Clips can stay there too, from their menu in the panel.")
+                Section::new(t!("What stays on the screen"))
+                    .note(t!("Clips can stay there too, from their menu in the panel."))
                     .lines(on_screen),
             )
     }

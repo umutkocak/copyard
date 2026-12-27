@@ -25,7 +25,7 @@ impl Filter {
         let mut conditions = String::new();
         let mut values = Vec::new();
         match query.scope {
-            Scope::All | Scope::For(_) => {}
+            Scope::All | Scope::For(_) | Scope::Topic(_) => {}
             Scope::Pinned => conditions += " AND pinned = 1",
             Scope::Ungrouped => conditions += " AND ifnull(group_id, 0) = 0",
             Scope::Group(group) => {
@@ -46,6 +46,10 @@ impl Filter {
         if let Scope::For(app) = query.scope {
             times += " AND (app = ? OR clips.id IN (SELECT clip FROM habits WHERE target = ?))";
             values.extend([app.0; 2]);
+        }
+        if let Scope::Topic(topic) = query.scope {
+            times += " AND topic = ?";
+            values.push(topic as i64);
         }
         if let Some(since) = query.since {
             times += " AND used_at >= ?";

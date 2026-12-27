@@ -2,6 +2,7 @@
 
 use std::time::Instant;
 
+use copyard_core::t;
 use gpui::{
     AnyElement, Bounds, Context, Hsla, IntoElement, ParentElement, Pixels, Styled, Task, Window, canvas,
     fill, linear_color_stop, linear_gradient, point, prelude::FluentBuilder, px, size,
@@ -36,7 +37,7 @@ impl Overlay {
     ) -> Option<AnyElement> {
         let area = self.stage.selection().unwrap_or(self.stage.screen);
         let text = match &self.reading {
-            Some(_) => "Reading words".into(),
+            Some(_) => t!("Reading words").into(),
             None => self.message.clone()?,
         };
         let light = self.reading.as_ref().filter(|_| !cx.reduce_motion()).map(|reading| {

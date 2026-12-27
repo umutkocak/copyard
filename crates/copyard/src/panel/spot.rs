@@ -1,6 +1,6 @@
 //! The places in the history the panel can show: a day, the pins, a folder, an app.
 
-use copyard_core::{AppId, GroupId, Query, Scope, time};
+use copyard_core::{AppId, GroupId, Query, Scope, lang::text, t, time, topics::Topic};
 use gpui::SharedString;
 
 use crate::{
@@ -24,6 +24,8 @@ pub enum Spot {
     /// What is usually pasted into an app, and what was copied from it.
     For(AppId),
     Folder(GroupId),
+    /// Everything about something. These groups make themselves.
+    Topic(Topic),
 }
 
 impl Spot {
@@ -45,23 +47,25 @@ impl Spot {
             Spot::App(app) => Query { app: Some(app), ..all },
             Spot::For(app) => Query { scope: Scope::For(app), ..all },
             Spot::Folder(group) => Query { scope: Scope::Group(group), ..all },
+            Spot::Topic(topic) => Query { scope: Scope::Topic(topic), ..all },
         }
     }
 
     pub fn name(self, model: &Model) -> SharedString {
         match self {
-            Spot::Latest => "Latest".into(),
-            Spot::Today => "Today".into(),
-            Spot::Yesterday => "Yesterday".into(),
-            Spot::Week => "Last 7 days".into(),
-            Spot::Pinned => "Pinned".into(),
-            Spot::Unfiled => "Not in a folder".into(),
+            Spot::Latest => t!("Latest").into(),
+            Spot::Today => t!("Today").into(),
+            Spot::Yesterday => t!("Yesterday").into(),
+            Spot::Week => t!("Last 7 days").into(),
+            Spot::Pinned => t!("Pinned").into(),
+            Spot::Unfiled => t!("Not in a folder").into(),
             Spot::App(app) | Spot::For(app) => {
                 model.app(app).map(|app| app.name.clone()).unwrap_or_default().into()
             }
             Spot::Folder(group) => {
                 model.group(group).map(|group| group.name.clone()).unwrap_or_default().into()
             }
+            Spot::Topic(topic) => text(topic.label()).into(),
         }
     }
 
@@ -70,6 +74,7 @@ impl Spot {
         match self {
             Spot::App(app) | Spot::For(app) => model.app(app).is_some(),
             Spot::Folder(group) => model.group(group).is_some(),
+            Spot::Topic(topic) => model.topics().any(|(other, _)| other == topic),
             _ => true,
         }
     }

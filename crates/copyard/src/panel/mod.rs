@@ -26,6 +26,7 @@ use std::time::{Duration, Instant};
 use copyard_core::{
     AppId, ClipId, GroupId, Kind, KindSet, Query,
     settings::{Panel as PanelSettings, PanelPosition, PanelView},
+    t,
 };
 use copyard_platform::window::{Frame, Screen, pointer, pointer_screen};
 use gpui::{
@@ -357,7 +358,7 @@ impl Panel {
     }
 
     fn offer_last_change(&mut self, cx: &mut Context<Self>) {
-        self.show_notice("Your last change is not saved".into(), Offer::Continue, cx);
+        self.show_notice(t!("Your last change is not saved").into(), Offer::Continue, cx);
     }
 
     fn first_place(&self, screen: &Screen, settings: &PanelSettings) -> Place {
@@ -478,14 +479,16 @@ impl Panel {
             DetailEvent::Close => self.set_details(false, cx),
             DetailEvent::CopyText(text) => {
                 cx.emit(Request::CopyText(text.clone()));
-                self.tell(format!("Copied {text}"), false, cx);
+                self.tell(t!("Copied {text}", text), false, cx);
             }
             DetailEvent::Act(act, at) => self.act_on(*act, clip.into_iter().collect(), *at, window, cx),
             DetailEvent::More(at) => self.show_actions(clip.into_iter().collect(), *at, window, cx),
             // The panel says it when it opens the next time.
             DetailEvent::Unsaved | DetailEvent::Discarded if !self.is_open => {}
-            DetailEvent::Unsaved => self.show_notice("Your change is not saved".into(), Offer::Continue, cx),
-            DetailEvent::Discarded => self.show_notice("Change discarded".into(), Offer::Continue, cx),
+            DetailEvent::Unsaved => {
+                self.show_notice(t!("Your change is not saved").into(), Offer::Continue, cx)
+            }
+            DetailEvent::Discarded => self.show_notice(t!("Change discarded").into(), Offer::Continue, cx),
         }
     }
 
@@ -820,7 +823,7 @@ impl Panel {
     /// Empties the search field, once there is something in it.
     fn clear_button(&self, cx: &mut Context<Self>) -> Option<IconButton> {
         self.is_searching(cx).then(|| {
-            IconButton::new("clear", Icon::DismissSmall, "Clear")
+            IconButton::new("clear", Icon::DismissSmall, t!("Clear", in "the search field"))
                 .size(24.)
                 .round()
                 .on_click(cx.listener(|this, _, window, cx| this.clear_search(window, cx)))
@@ -832,10 +835,10 @@ impl Panel {
         let (icon, text, button, close) = match self.state(cx) {
             Some((icon, text, button)) => (icon.size(px(17.)).text_color(theme.ink2), text, button, None),
             None if self.offers_guide(cx) => {
-                let button = Button::new("guide", "Open guide").on_click(cx.listener(|_, _, _, cx| {
+                let button = Button::new("guide", t!("Open guide")).on_click(cx.listener(|_, _, _, cx| {
                     cx.emit(Request::Settings(SettingsPage::Guide));
                 }));
-                let close = IconButton::new("no-guide", Icon::DismissSmall, "Close").size(24.);
+                let close = IconButton::new("no-guide", Icon::DismissSmall, t!("Close")).size(24.);
                 let close = close.on_click(cx.listener(|this, _, _, cx| {
                     this.model.update(cx, |model, cx| {
                         model.note_settings(|settings| settings.general.guided = true, cx);
@@ -844,7 +847,7 @@ impl Panel {
                     cx.notify();
                 }));
                 let icon = Icon::Lightbulb.size(px(17.)).text_color(theme.pin);
-                (icon, "See what Copyard can do".into(), button, Some(close))
+                (icon, t!("See what Copyard can do").into(), button, Some(close))
             }
             None => return None,
         };
@@ -875,16 +878,16 @@ impl Panel {
         let model = self.model.read(cx);
         // First, because it explains an empty list. One click takes it away.
         if model.has_damaged() {
-            let button = Button::new("damaged", "Show folder").on_click(cx.listener(|this, _, _, cx| {
+            let button = Button::new("damaged", t!("Show folder")).on_click(cx.listener(|this, _, _, cx| {
                 this.model.update(cx, |model, cx| model.show_damaged(cx));
                 this.fit_menu(cx);
                 cx.notify();
             }));
-            let text = "Your history was damaged. Copyard kept it and began a new one";
+            let text = t!("Your history was damaged. Copyard kept it and began a new one");
             return Some((Icon::Warning, text.into(), button));
         }
         if let Some(warning) = &self.warning {
-            let button = Button::new("shortcuts", "Change").on_click(cx.listener(|_, _, _, cx| {
+            let button = Button::new("shortcuts", t!("Change")).on_click(cx.listener(|_, _, _, cx| {
                 cx.emit(Request::Settings(SettingsPage::Shortcuts));
             }));
             return Some((Icon::Warning, warning.clone(), button));
@@ -893,29 +896,33 @@ impl Panel {
             let paste = shortcut_label("secondary-v");
             let left = stack.left();
             let text = match stack {
-                stack if stack.is_sleeping() => format!("The stack waits, {left} left to paste"),
-                stack if stack.is_empty() => "Stack: copy things one after another".into(),
+                stack if stack.is_sleeping() => t!("The stack waits, {number} left to paste", number = left),
+                stack if stack.is_empty() => t!("Stack: copy things one after another").into(),
                 stack if stack.is_collecting() => {
-                    format!("Stack: {left} copied. {paste} pastes them in this order")
+                    t!(
+                        "Stack: {number} copied. {keys} pastes them in this order",
+                        number = left,
+                        keys = paste,
+                    )
                 }
-                _ => format!("Stack: {left} left. {paste} pastes the next one"),
+                _ => t!("Stack: {number} left. {keys} pastes the next one", number = left, keys = paste),
             };
             let button = match stack.is_sleeping() {
-                true => Button::new("wake-stack", "Go on").on_click(cx.listener(|this, _, _, cx| {
+                true => Button::new("wake-stack", t!("Go on")).on_click(cx.listener(|this, _, _, cx| {
                     this.model
                         .update(cx, |model, cx| model.with_stack(|stack| stack.set_sleeping(false), cx));
                 })),
-                false => Button::new("end-stack", "End").on_click(cx.listener(|this, _, _, cx| {
+                false => Button::new("end-stack", t!("End")).on_click(cx.listener(|this, _, _, cx| {
                     this.model.update(cx, |model, cx| model.set_stack(None, cx));
                 })),
             };
             return Some((Icon::Stack, text.into(), button));
         }
         if model.settings().capture.paused {
-            let button = Button::new("resume", "Record again").on_click(cx.listener(|this, _, _, cx| {
+            let button = Button::new("resume", t!("Record again")).on_click(cx.listener(|this, _, _, cx| {
                 this.toggle_pause(cx);
             }));
-            return Some((Icon::Pause, "New copies are not recorded".into(), button));
+            return Some((Icon::Pause, t!("New copies are not recorded").into(), button));
         }
         None
     }
@@ -933,8 +940,8 @@ impl Panel {
     fn offer_button(&self, theme: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (icon, label) = match self.notice.as_ref()?.offer {
             Offer::Nothing => return None,
-            Offer::Undo => (Icon::Undo, "Undo"),
-            Offer::Continue => (Icon::Edit, "Continue"),
+            Offer::Undo => (Icon::Undo, t!("Undo")),
+            Offer::Continue => (Icon::Edit, t!("Continue")),
         };
         let wash = theme.accent_wash;
         let button = row()
@@ -975,7 +982,7 @@ impl Panel {
         let pill = parts::suggestion(name, selected, cx.theme())
             .id(("suggestion", clip.0 as usize))
             .role(gpui::Role::Button)
-            .aria_label(format!("Move to {}", group.name))
+            .aria_label(t!("Move to {folder}", folder = group.name))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.file(vec![clip], Some(id), cx);
@@ -989,8 +996,8 @@ impl Panel {
         let name = group.and_then(|group| self.model.read(cx).group(group)).map(|group| group.name.clone());
         self.model.update(cx, |model, cx| model.file(clips, group, cx));
         let text = match name {
-            Some(name) => format!("Moved {number} to {name}"),
-            None => format!("Took {number} out of the folder"),
+            Some(name) => t!("Moved {clips} to {folder}", clips = number, folder = name),
+            None => t!("Took {clips} out of the folder", clips = number),
         };
         self.tell(text, true, cx);
     }

@@ -9,30 +9,44 @@ use copyard_core::{
     store::SkipReason,
 };
 use gpui::{
-    AppContext, Context, Div, Entity, IntoElement, ParentElement, Render, SharedString, Styled, Subscription,
-    Window, black, div, px, white,
+    AppContext, BoxShadow, Context, Div, Entity, FontWeight, Hsla, IntoElement, ParentElement, Render,
+    SharedString, Styled, Subscription, Window, black, div, linear_color_stop, linear_gradient,
+    prelude::FluentBuilder, px, rgb, white,
 };
 
-use super::{Clock, Island, place::Place};
+use super::{Clock, Island, outline, place::Place};
 use crate::{
     model::{
         Model,
         stack::{Entry, Stack},
     },
-    ui::{FONT, column},
+    theme::ActiveTheme,
+    ui::{FONT, column, row},
 };
 
 /// The moments of a film strip, in milliseconds.
 pub const MOMENTS: [u64; 12] = [0, 30, 60, 90, 120, 160, 200, 260, 340, 420, 520, 700];
 
-/// Islands next to and below each other.
+/// Islands next to and below each other, each at the top of a small piece of a screen.
 pub struct Film {
     model: Entity<Model>,
     cells: Vec<(SharedString, Entity<Island>)>,
     columns: usize,
-    backdrop: Option<gpui::Hsla>,
+    cell: (f32, f32),
+    screen: Screen,
+    /// Where the next islands are.
     place: Place,
     frames: usize,
+}
+
+/// What is behind the islands.
+#[derive(Clone, Copy)]
+enum Screen {
+    /// A window that fills the screen, as on Windows.
+    Window,
+    /// A wallpaper with a menu bar, as on a Mac.
+    MenuBar,
+    White,
 }
 
 pub type Steps = fn(&mut Island, &mut Take, &mut Context<Island>);
@@ -45,9 +59,9 @@ pub struct Take {
 }
 
 impl Film {
-    pub fn new(model: Entity<Model>, _: &mut Window, _: &mut Context<Self>) -> Film {
-        let place = Place::default();
-        Film { model, cells: Vec::new(), columns: 3, backdrop: None, place, frames: 0 }
+    pub fn new(model: Entity<Model>, _: &mut Window, cx: &mut Context<Self>) -> Film {
+        let place = Place::default().with_look(model.read(cx).settings().island.look);
+        Film { model, cells: Vec::new(), columns: 3, cell: CELL, screen: Screen::Window, place, frames: 0 }
     }
 
     /// The size of a window with this many islands.
@@ -55,16 +69,33 @@ impl Film {
         (columns as f32 * CELL.0, rows as f32 * CELL.1)
     }
 
-    /// A white window behind everything, as a browser would be.
-    pub fn on_white(&mut self) -> &mut Self {
-        self.backdrop = Some(white());
+    /// The same for [`Film::large`].
+    pub const fn large_size(rows: usize) -> (f32, f32) {
+        (2. * LARGE.0, rows as f32 * LARGE.1)
+    }
+
+    /// Two next to each other, with more of the screen around them.
+    pub fn large(&mut self) -> &mut Self {
+        (self.columns, self.cell) = (2, LARGE);
         self
     }
 
-    /// On a screen with a camera housing at its top.
-    pub fn with_notch(&mut self) -> &mut Self {
-        self.place = Place::notched();
+    /// A white window behind everything, as a browser would be.
+    pub fn on_white(&mut self) -> &mut Self {
+        self.screen = Screen::White;
         self
+    }
+
+    /// On a Mac without a camera housing, or on its second screen.
+    pub fn on_a_mac(&mut self) -> &mut Self {
+        self.screen = Screen::MenuBar;
+        self
+    }
+
+    /// On a screen with a camera housing at its top, by default that of a MacBook of 14 inches.
+    pub fn with_notch(&mut self, housing: Option<(f32, f32)>) -> &mut Self {
+        self.place = Place::notched(housing);
+        self.on_a_mac()
     }
 
     /// As on a display with another scale.
@@ -112,26 +143,36 @@ impl Film {
 }
 
 const CELL: (f32, f32) = (488., 124.);
+const LARGE: (f32, f32) = (760., 168.);
 
 impl Render for Film {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.frames += 1;
-        let (width, _) = self.place.window_size();
-        let notch = (self.place != Place::default()).then(|| {
-            let shape = self.place.shape(0., self.place.tucked_width(), 0.);
-            move || {
-                let notch = div().absolute().left(px(shape.left)).top_0();
-                notch.w(px(shape.width)).h(px(shape.height)).rounded_b(px(10.)).bg(black())
-            }
-        });
+        let (dark, (width, height)) = (cx.theme().dark, self.cell);
         let cell = |(name, island): &(SharedString, Entity<Island>)| -> Div {
+            // In the middle of the piece, as its window is in the middle of a screen.
+            let place = island.read(cx).motion.place();
+            let window = place.window_size().0;
+            let left = (width - window) / 2.;
+            let screen = match self.screen {
+                Screen::Window => behind::window(dark),
+                Screen::MenuBar => behind::menu_bar(place.head_room().max(24.), dark),
+                Screen::White => div().bg(white()),
+            };
+            let housing = place.has_housing().then(|| {
+                let shape = place.shape(0., place.tucked_width(), 0.);
+                let housing = behind::housing().absolute().left(px(left + shape.left)).top_0();
+                housing.w(px(shape.width)).h(px(shape.height))
+            });
             div()
                 .relative()
-                .w(px(CELL.0))
-                .h(px(CELL.1))
+                .w(px(width))
+                .h(px(height))
                 .overflow_hidden()
-                .child(div().w(px(width)).h_full().child(island.clone()))
-                .children(notch.map(|notch| notch()))
+                .child(screen.absolute().inset_0())
+                .child(div().absolute().left(px(left)).top_0().w(px(window)).h_full().child(island.clone()))
+                // Nothing can be seen through it, so it lies above everything.
+                .children(housing)
                 .child(
                     div()
                         .absolute()
@@ -147,11 +188,92 @@ impl Render for Film {
         };
         let rows = self.cells.chunks(self.columns).map(|row| div().flex().children(row.iter().map(cell)));
         let rows: Vec<_> = rows.collect();
-        let film = column().size_full().font_family(FONT).children(rows);
-        match self.backdrop {
-            Some(color) => film.bg(color),
-            None => film,
-        }
+        column().size_full().font_family(FONT).children(rows)
+    }
+}
+
+/// Pieces of invented screens.
+mod behind {
+    use super::*;
+
+    /// A photo-like sky with a soft light in it.
+    fn wallpaper(dark: bool) -> Div {
+        let (above, below, glow) = match dark {
+            true => (0x1C2A5E, 0x7A3B5E, 0xC76A58),
+            false => (0x5B8DEF, 0xF3C3B4, 0xFFE2B0),
+        };
+        let glow: Hsla = rgb(glow).into();
+        let light = div().absolute().right(px(90.)).bottom(px(-60.)).size(px(60.)).rounded_full();
+        let light = light.shadow(vec![BoxShadow {
+            blur_radius: px(90.),
+            spread_radius: px(30.),
+            ..BoxShadow::new(px(0.), px(0.), glow.opacity(0.75))
+        }]);
+        div()
+            .bg(linear_gradient(195., linear_color_stop(rgb(above), 0.), linear_color_stop(rgb(below), 1.)))
+            .child(light)
+    }
+
+    /// A menu bar that is as high as the housing in its middle.
+    pub fn menu_bar(height: f32, dark: bool) -> Div {
+        let (bar, ink) = if dark { (black(), white()) } else { (white(), black()) };
+        let ink = ink.opacity(0.86);
+        let menus = ["Notes", "File", "Edit", "View"];
+        let menus = menus.into_iter().enumerate().map(|(index, name)| {
+            div().when(index == 0, |name| name.font_weight(FontWeight::SEMIBOLD)).child(name)
+        });
+        let battery = row().h(px(11.)).w(px(23.)).p(px(1.5)).rounded(px(3.5)).border_1();
+        let battery = battery.border_color(ink.opacity(0.5));
+        let battery = battery.child(div().h_full().w(px(13.)).rounded(px(1.5)).bg(ink));
+        let bar = row()
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .h(px(height))
+            .px(px(12.))
+            .gap(px(14.))
+            .bg(bar.opacity(if dark { 0.22 } else { 0.3 }))
+            .text_size(px(12.5))
+            .text_color(ink)
+            .children(menus)
+            .child(div().flex_1())
+            .child(battery)
+            .child("Fri 24 Oct  14:32");
+        wallpaper(dark).child(bar)
+    }
+
+    /// A window that fills the screen, with its title and the three buttons.
+    pub fn window(dark: bool) -> Div {
+        let (bar, page, ink) = match dark {
+            true => (rgb(0x2B2B2E), rgb(0x1C1C1F), white()),
+            false => (rgb(0xE9EDF3), rgb(0xFBFCFD), black()),
+        };
+        let faint = ink.opacity(0.13);
+        let button = |sign: Div| row().w(px(44.)).h_full().justify_center().child(sign);
+        let line = |width: f32| div().w(px(width)).h(px(6.)).rounded_full().bg(faint);
+        let title = row()
+            .h(px(34.))
+            .pl(px(12.))
+            .gap(px(9.))
+            .bg(bar)
+            .text_size(px(12.))
+            .text_color(ink.opacity(0.82))
+            .child(div().size(px(14.)).rounded(px(3.)).bg(rgb(0x3F7DE0)))
+            .child("Travel plan")
+            .child(div().flex_1())
+            .child(button(div().w(px(10.)).h(px(1.)).bg(ink.opacity(0.8))))
+            .child(button(div().size(px(10.)).rounded(px(1.5)).border_1().border_color(ink.opacity(0.8))))
+            .child(button(div().text_size(px(15.)).child("\u{d7}")));
+        let lines = [210., 330., 290., 360., 180., 300.].map(line);
+        div().bg(page).child(title).child(column().px(px(40.)).pt(px(20.)).gap(px(12.)).children(lines))
+    }
+
+    /// A camera housing as it is on a MacBook, with the camera in it.
+    pub fn housing() -> Div {
+        let lens = div().size(px(7.)).rounded_full().bg(rgb(0x0B1020)).border_1().border_color(rgb(0x14192A));
+        let shape = outline(6., 9., black()).absolute().inset_0();
+        row().justify_center().child(shape).child(lens)
     }
 }
 

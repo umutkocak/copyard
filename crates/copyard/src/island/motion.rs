@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::place::{Place, ROW, Shape};
+use super::place::{Place, Shape};
 use crate::ui::spring::{Feel, Spring, feel};
 
 /// Drops out of the edge, goes a hair too far and sits.
@@ -144,7 +144,7 @@ impl Motion {
             place,
             shown: still,
             width: Spring::at_rest(place.tucked_width()),
-            height: Spring::at_rest(ROW),
+            height: Spring::at_rest(place.layout().row),
             seat: still,
             side: still,
             words: still,
@@ -358,7 +358,9 @@ impl Motion {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use copyard_core::settings::IslandLook;
+
+    use super::{super::place::ROW, *};
 
     const SIZE: Size = Size { width: 320., height: ROW };
 
@@ -366,9 +368,18 @@ mod tests {
         start + Duration::from_millis(milliseconds)
     }
 
+    /// A pill, which comes from behind the edge.
+    fn floating() -> Place {
+        Place::default().with_look(IslandLook::Floating)
+    }
+
     fn arrived(start: Instant) -> Motion {
-        let mut motion = Motion::new(Place::default());
-        motion.arrive(Place::default(), SIZE, 0., start);
+        arrived_at(floating(), start)
+    }
+
+    fn arrived_at(place: Place, start: Instant) -> Motion {
+        let mut motion = Motion::new(place);
+        motion.arrive(place, SIZE, 0., start);
         motion.drop_card(start);
         motion
     }
@@ -400,6 +411,21 @@ mod tests {
         assert!(motion.is_gone(turn + GONE_AFTER));
         assert!(motion.pose(turn + GONE_AFTER).shape.bottom() < 0.);
         assert!(motion.is_settled(after(turn, 900)));
+    }
+
+    #[test]
+    fn it_grows_out_of_the_edge_and_back() {
+        let start = Instant::now();
+        let mut motion = arrived_at(Place::default(), start);
+        assert_eq!(motion.pose(start).shape.bottom(), 0.);
+        assert!((0..1200).all(|time| motion.pose(after(start, time)).shape.top == 0.), "it never lets go");
+        let arriving = time_until(&motion, start, |pose| (pose.shape.bottom() - ROW).abs() < 3.);
+        let turn = after(start, 1800);
+        motion.leave(turn);
+        let leaving = time_until(&motion, turn, |pose| pose.shape.bottom() < 3.);
+        assert!(leaving < arriving, "{leaving} ms against {arriving} ms");
+        // Less than one pixel, on every screen there is.
+        assert!(motion.pose(turn + GONE_AFTER).shape.bottom() < 0.2);
     }
 
     #[test]
@@ -483,8 +509,8 @@ mod tests {
     #[test]
     fn less_motion_means_none() {
         let start = Instant::now();
-        let mut motion = Motion { calm: true, ..Motion::new(Place::default()) };
-        motion.arrive(Place::default(), SIZE, 0., start);
+        let mut motion = Motion { calm: true, ..Motion::new(floating()) };
+        motion.arrive(floating(), SIZE, 0., start);
         motion.drop_card(start);
         let first = motion.pose(start);
         let last = motion.pose(after(start, 900));

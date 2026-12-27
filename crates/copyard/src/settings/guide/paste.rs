@@ -1,5 +1,9 @@
 //! Drawings about pasting in other ways than one clip as it is.
 
+use copyard_core::{
+    lang::{self, text},
+    mark, t,
+};
 use gpui::{Div, FontWeight, ParentElement, SharedString, Styled, div, prelude::FluentBuilder, rgb};
 
 use super::stage::{App, Area, CARD, SIZE, Stage, between, flight, mix};
@@ -17,8 +21,11 @@ fn count(s: &Stage, moments: &[f32]) -> usize {
 
 /// Three lines of one clip go into three fields.
 pub fn form(s: &Stage) -> Div {
-    const FIELDS: [(&str, &str); 3] =
-        [("Name", "Mara Lindt"), ("Email", "mara.lindt@example.com"), ("Phone", "+44 20 7946 0958")];
+    const FIELDS: [(&str, &str); 3] = [
+        (mark!("Name"), "Mara Lindt"),
+        (mark!("Email"), "mara.lindt@example.com"),
+        (mark!("Phone"), "+44 20 7946 0958"),
+    ];
     const PASTES: [f32; 3] = [2.5, 3.7, 4.9];
     const FLIGHT: f32 = 0.42;
     let theme = &s.theme;
@@ -41,7 +48,7 @@ pub fn form(s: &Stage) -> Div {
     let clip = s
         .pane((34., 56., 206., 134.), 1. - 0.75 * taken)
         .child(row().h(s.px(32.)).px(s.px(10.)).gap(s.px(7.)).child(s.app(App::Mail, 15.)).child(s.text(
-            "One clip, three lines",
+            t!("One clip, three lines"),
             10.5,
             theme.ink2,
         )))
@@ -54,32 +61,38 @@ pub fn form(s: &Stage) -> Div {
     });
     let done = count(s, &PASTES);
     let focus = PASTES.iter().filter(|at| s.is_past(**at + 0.62)).count();
-    let window = s.window((318., 46., 250., 172.), App::Browser, "Check in");
+    let window = s.window((318., 46., 250., 172.), App::Browser, t!("Check in"));
     let fields = (0..3).map(|index| {
         let (left, top, width, height) = field(index);
         let is_full = s.is_past(PASTES[index] + FLIGHT);
         let is_next = index == focus;
-        s.at((left, top - 13., width, height + 13.)).child(s.text(FIELDS[index].0, 9.5, theme.ink3)).child(
-            s.at((0., 13., width, height))
-                .flex()
-                .items_center()
-                .px(s.px(8.))
-                .rounded(s.px(6.))
-                .bg(theme.field)
-                .border(s.px(1.4))
-                .border_color(theme.accent_ink.opacity(if is_next { 1. } else { 0. }))
-                .when(is_full, |field| field.child(s.text(FIELDS[index].1, 11.5, theme.ink)))
-                .when(is_next && !is_full, |field| field.child(s.caret(13.))),
-        )
+        s.at((left, top - 13., width, height + 13.))
+            .child(s.text(text(FIELDS[index].0), 9.5, theme.ink3))
+            .child(
+                s.at((0., 13., width, height))
+                    .flex()
+                    .items_center()
+                    .px(s.px(8.))
+                    .rounded(s.px(6.))
+                    .bg(theme.field)
+                    .border(s.px(1.4))
+                    .border_color(theme.accent_ink.opacity(if is_next { 1. } else { 0. }))
+                    .when(is_full, |field| field.child(s.text(FIELDS[index].1, 11.5, theme.ink)))
+                    .when(is_next && !is_full, |field| field.child(s.caret(13.))),
+            )
     });
     let left = 3 - done;
-    let words = if done == 0 { "3 to paste".to_owned() } else { format!("{left} left") };
+    let words =
+        if done == 0 { t!("{number} to paste", number = 3) } else { t!("{number} left", number = left) };
     let island = s
         .island(212., s.there(1.3, 5.7))
         .child(s.pocket(left, &[], &PASTES))
         .child(s.strong(words, 11.5, gpui::white()))
         .children(FIELDS.get(done).map(|(_, next)| {
-            s.text(format!("Next: {next}"), 10., gpui::white().opacity(0.6)).flex_1().min_w_0().truncate()
+            s.text(t!("Next: {clip}", clip = next), 10., gpui::white().opacity(0.6))
+                .flex_1()
+                .min_w_0()
+                .truncate()
         }));
     s.whole()
         .child(clip)
@@ -94,12 +107,15 @@ pub fn form(s: &Stage) -> Div {
 
 /// Three things from a page go into the pocket, and in the same order into a note.
 pub fn stack(s: &Stage) -> Div {
-    const PLACES: [&str; 3] =
-        ["Tram 28 from Martim Moniz", "Custard tarts, best before ten", "Sunset at Miradouro da Graça"];
     const COPIES: [f32; 3] = [1.1, 2.1, 3.1];
     const PASTES: [f32; 3] = [4.7, 5.5, 6.3];
     const FLIGHT: f32 = 0.42;
     const ISLAND: f32 = 196.;
+    let places = [
+        t!("Tram 28 from Martim Moniz"),
+        t!("Custard tarts, best before ten"),
+        t!("Sunset at Miradouro da Graça"),
+    ];
     let theme = &s.theme;
     let source = |index: usize| (44., 80. + 45. * index as f32, 186., 18.);
     let target = |index: usize| (342., 82. + 27. * index as f32, 200., 18.);
@@ -112,17 +128,17 @@ pub fn stack(s: &Stage) -> Div {
             .rounded(s.px(4.))
             .bg(theme.accent)
             .opacity(shown)
-            .child(s.text(PLACES[index], 11.5, theme.on_accent))
+            .child(s.text(places[index], 11.5, theme.on_accent))
     };
     let page = s.window((30., 46., 262., 172.), App::Browser, "visit-lisboa.example");
     let words = (0..3).map(|index| {
         let (left, top, width, height) = source(index);
-        let chosen = s.typed(PLACES[index], COPIES[index] - 0.5, COPIES[index] - 0.1);
+        let chosen = s.typed(places[index], COPIES[index] - 0.5, COPIES[index] - 0.1);
         let gone = s.way(COPIES[index] + 0.25, COPIES[index] + 0.5);
         let wash = theme.accent_wash.opacity(1. - gone);
         s.at((left, top, width, 40.))
             .child(s.at((4., 1., width, height)).child(s.marked(
-                PLACES[index],
+                places[index],
                 chosen,
                 11.5,
                 theme.ink,
@@ -131,7 +147,7 @@ pub fn stack(s: &Stage) -> Div {
             .child(s.at((4., 23., width, 4.)).child(s.gray([212., 190., 204.][index])))
     });
     let note = s
-        .window((314., 46., 262., 172.), App::Notes, "Day one")
+        .window((314., 46., 262., 172.), App::Notes, t!("Day one"))
         .child(s.at((28., 37., 20., 16.)).children((!s.is_past(PASTES[0])).then(|| s.caret(15.))));
     let pasted = (0..3).filter(|index| s.is_past(PASTES[*index] + FLIGHT)).map(|index| {
         let (left, top, width, height) = target(index);
@@ -140,7 +156,7 @@ pub fn stack(s: &Stage) -> Div {
             .items_center()
             .gap(s.px(7.))
             .child(div().size(s.px(4.)).rounded_full().bg(theme.pin))
-            .child(s.text(PLACES[index], 11.5, theme.ink))
+            .child(s.text(places[index], 11.5, theme.ink))
     });
     let copies = (0..3).filter(|index| s.is_past(COPIES[*index]) && !s.is_past(COPIES[*index] + FLIGHT));
     let copies = copies.map(|index| {
@@ -154,14 +170,10 @@ pub fn stack(s: &Stage) -> Div {
     });
     let falls = COPIES.map(|at| at + 0.34);
     let (inside, outside) = (count(s, &falls), count(s, &PASTES));
-    let words_of = |count: usize, one: &str, many: &str| match count {
-        1 => format!("1 {one}"),
-        _ => format!("{count} {many}"),
-    };
     let label = match (inside, outside) {
-        (0, _) => "Copy one after another".to_owned(),
-        (_, 0) => words_of(inside, "clip", "clips"),
-        _ => words_of(3 - outside, "left", "left"),
+        (0, _) => t!("Copy one after another").to_owned(),
+        (_, 0) => lang::count(inside as u32, "clip"),
+        _ => t!("{number} left", number = 3 - outside),
     };
     let island = s
         .island(ISLAND, s.there(0.15, 7.1))
@@ -181,15 +193,21 @@ pub fn stack(s: &Stage) -> Div {
 
 /// One clip, and what comes out of the menu "Paste as".
 pub fn change(s: &Stage) -> Div {
-    const WAYS: [&str; 6] =
-        ["Plain text", "Upper case", "Join lines", "Format JSON", "HTML to text", "Remove link tracking"];
+    const WAYS: [&str; 6] = [
+        mark!("Plain text"),
+        mark!("Upper case"),
+        mark!("Join lines"),
+        mark!("Format JSON"),
+        mark!("HTML to text"),
+        mark!("Remove link tracking"),
+    ];
     const TURNS: [f32; 2] = [2.2, 3.9];
     let theme = &s.theme;
     let step = count(s, &TURNS);
     let chosen: f32 = TURNS.iter().map(|at| s.way(*at, at + 0.2)).sum();
     let lines = WAYS.into_iter().enumerate().map(|(index, name)| {
         let near = (1. - (chosen - index as f32).abs()).max(0.);
-        row().flex_none().h(s.px(27.)).px(s.px(10.)).child(s.text(name, 11.5, s.loud(near)))
+        row().flex_none().h(s.px(27.)).px(s.px(10.)).child(s.text(text(name), 11.5, s.loud(near)))
     });
     let menu = s
         .pane((40., 12., 186., 206.), 1.)
@@ -200,7 +218,7 @@ pub fn change(s: &Stage) -> Div {
                 .px(s.px(11.))
                 .gap(s.px(7.))
                 .child(Icon::Wand.size(s.px(14.)).text_color(theme.ink2))
-                .child(s.strong("Paste as", 11.5, theme.ink)),
+                .child(s.strong(t!("Paste as"), 11.5, theme.ink)),
         )
         .child(
             column()
@@ -221,7 +239,7 @@ pub fn change(s: &Stage) -> Div {
             .border_color(theme.line)
             .child(s.text(name, 9.5, theme.ink3).pb(s.px(4.)))
     };
-    let clip = sheet(14., "The clip")
+    let clip = sheet(14., t!("The clip"))
         .child(s.strong("Rua Augusta 24", 18., rgb(0xE8762D).into()))
         .child(s.text("1100-053 Lisboa", 13., theme.accent_ink).italic().underline());
     let result: &[&str] = match step {
@@ -241,7 +259,7 @@ pub fn change(s: &Stage) -> Div {
         .items_center()
         .justify_center()
         .child(Icon::ChevronDown.size(s.px(15.)).text_color(theme.ink3));
-    s.whole().child(menu).child(clip).child(arrow).child(sheet(130., "What is pasted").child(result))
+    s.whole().child(menu).child(clip).child(arrow).child(sheet(130., t!("What is pasted")).child(result))
 }
 
 /// A field that refuses to be pasted into, and takes the same letters when they are typed.
@@ -253,9 +271,9 @@ pub fn typing(s: &Stage) -> Div {
     let done = s.pop(5.45);
     let edge = mix(theme.popover.blend(theme.line_strong), theme.danger, refused);
     let window = s
-        .window((134., 12., 336., 206.), App::Remote, "Remote desktop")
-        .child(s.at((20., 32., 200., 24.)).child(s.strong("New payment", 15., theme.ink)))
-        .child(s.at((20., 63., 200., 14.)).child(s.text("Account number", 10.5, theme.ink2)))
+        .window((134., 12., 336., 206.), App::Remote, t!("Remote desktop"))
+        .child(s.at((20., 32., 200., 24.)).child(s.strong(t!("New payment"), 15., theme.ink)))
+        .child(s.at((20., 63., 200., 14.)).child(s.text(t!("Account number"), 10.5, theme.ink2)))
         .child(
             s.at((20. + 6. * s.shake(1.1), 81., 294., 32.))
                 .flex()
@@ -275,7 +293,7 @@ pub fn typing(s: &Stage) -> Div {
                 ),
         )
         .child(s.at((20., 119., 294., 16.)).opacity(refused).child(s.text(
-            "Pasting is not allowed here.",
+            t!("Pasting is not allowed here."),
             10.5,
             theme.danger,
         )))
@@ -286,7 +304,7 @@ pub fn typing(s: &Stage) -> Div {
                 .justify_center()
                 .rounded(s.px(7.))
                 .bg(theme.accent.opacity(between(0.35, 1., done)))
-                .child(s.text("Continue", 11., theme.on_accent)),
+                .child(s.text(t!("Continue"), 11., theme.on_accent)),
         );
     s.whole().child(window).child(s.keys("secondary-v", 1.)).child(s.keys("secondary-shift-enter", 3.2))
 }
@@ -315,20 +333,36 @@ pub fn drag(s: &Stage) -> Div {
             CARD,
             4.,
             1.,
-            s.clip(App::Browser, s.title("Tram 28 from Martim Moniz", 0.), "Text", "1 h", 0.),
+            s.clip(
+                App::Browser,
+                s.title(t!("Tram 28 from Martim Moniz"), 0.),
+                t!("Text"),
+                t!("{hours} h", hours = 1),
+                0.,
+            ),
         ))
         .child(s.folded(
             CARD,
             4.,
             1.,
-            s.clip(App::Notes, s.title("Passports, chargers", 0.), "Text", "3 h", 0.),
+            s.clip(
+                App::Notes,
+                s.title(t!("Passports, chargers"), 0.),
+                t!("Text"),
+                t!("{hours} h", hours = 3),
+                0.,
+            ),
         ));
     let panel = s.pane((34., 12., 228., 206.), 1.).child(s.search("")).child(clips);
     let over = s.there(1.8, DROPPED);
     let place = (316., 94., SMALL.0, SMALL.1);
     let mail = s
-        .window((300., 12., 270., 206.), App::Mail, "New message")
-        .child(s.at((16., 26. + 10., 230., 18.)).child(s.text("This is the beach I meant:", 12.5, theme.ink)))
+        .window((300., 12., 270., 206.), App::Mail, t!("New message"))
+        .child(s.at((16., 26. + 10., 230., 18.)).child(s.text(
+            t!("This is the beach I meant:"),
+            12.5,
+            theme.ink,
+        )))
         .child(
             s.at((10., 74., 248., 78.))
                 .rounded(s.px(8.))

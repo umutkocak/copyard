@@ -3,11 +3,12 @@
 
 use copyard_core::{
     GroupColor,
-    settings::{Accent, IslandMode},
+    settings::{Accent, IslandLook, IslandMode},
 };
-use gpui::{Div, Hsla, ParentElement, Styled, div, prelude::FluentBuilder, px, relative, rgb, white};
+use gpui::{Div, Hsla, ParentElement, Styled, black, div, prelude::FluentBuilder, px, relative, rgb, white};
 
 use crate::{
+    island,
     theme::Theme,
     ui::{Icon, TILE_CORNER, column, row},
 };
@@ -224,17 +225,17 @@ pub fn theme(dark: Option<bool>, accent: Accent) -> Div {
 }
 
 /// The top of a screen with the island as it is in this mode.
-pub fn island(mode: IslandMode, theme: &Theme) -> Div {
-    let black: Hsla = rgb(0x101215).into();
-    let pill = row()
-        .flex_none()
-        .mt(px(7.))
-        .h(px(18.))
-        .px(px(7.))
-        .gap(px(5.))
-        .rounded_full()
-        .bg(black)
-        .when(theme.dark, |pill| pill.border_1().border_color(white().opacity(0.16)));
+pub fn island(mode: IslandMode, look: IslandLook, theme: &Theme) -> Div {
+    let pill = row().relative().flex_none().h(px(18.)).px(px(7.)).gap(px(5.));
+    let pill = match look {
+        // Its corners need some room, so what is in it stands a little further inside.
+        IslandLook::Notch => pill.px(px(9.)).child(island::outline(6., 7.5, black()).absolute().inset_0()),
+        IslandLook::Floating => pill
+            .mt(px(7.))
+            .rounded_full()
+            .bg(rgb(0x101215))
+            .when(theme.dark, |pill| pill.border_1().border_color(white().opacity(0.16))),
+    };
     let pill = match mode {
         IslandMode::Off => None,
         IslandMode::Stack => Some(pill.child(Icon::Stack.size(px(11.)).text_color(white())).children(
@@ -250,7 +251,11 @@ pub fn island(mode: IslandMode, theme: &Theme) -> Div {
                 .border_dashed()
                 .border_color(theme.pin.opacity(0.8))
                 .child(folder);
-            Some(pill.pr(px(4.)).child(words(20., white().opacity(0.85))).child(patch))
+            Some(
+                pill.pr(px(if look == IslandLook::Notch { 6. } else { 4. }))
+                    .child(words(20., white().opacity(0.85)))
+                    .child(patch),
+            )
         }
         IslandMode::Always => Some(
             pill.child(Icon::Check.size(px(11.)).text_color(rgb(0x55CFA7)))

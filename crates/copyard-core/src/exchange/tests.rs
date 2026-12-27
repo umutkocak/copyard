@@ -10,12 +10,13 @@ use std::{
 use rusqlite::{Connection, params};
 
 use super::{
+    copyq::tests::Writer,
     formats::tests::{bitmap, hdrop, wide},
     *,
 };
 use crate::{
     AppId, Capture, ClipDetail, ClipId, Condition, Format, GroupColor, GroupId, Kind, Payload, Query, Scope,
-    SourceApp, Store, settings, store::tests::Folder, time,
+    SourceApp, Store, settings, store::tests::Folder, time, transform::Transform,
 };
 
 const NOW: Millis = 1_798_200_000_000;
@@ -259,6 +260,204 @@ fn ecopaste_and_its_relative_hand_over_everything() {
         fs::write(root.join("storage.json"), note.to_string()).unwrap();
         assert_eq!(find(&homes)[0].path, moved.join("db").join("clipboard.db"));
     }
+}
+
+#[test]
+fn copyq_hands_over_everything() {
+    let folder = Folder::new();
+    let (config, local) = (folder.path().join("config"), folder.path().join("local"));
+    let tabs = config.join("copyq");
+    let hash = "0123456789abcdef";
+    let items = local.join("copyq/copyq/items").join(hash).join(hash).join(hash);
+    fs::create_dir_all(&tabs).unwrap();
+    fs::create_dir_all(&items).unwrap();
+    let large = items.join(format!("{hash}.dat"));
+    fs::write(&large, png(30, 20)).unwrap();
+    fs::write(tabs.join("copyq.conf"), "[General]").unwrap();
+    let write = |name: &str, tab: Writer| {
+        let name = Transform::Base64Encode.apply(name).unwrap().replace('/', "-");
+        let mut file = fs::File::create(tabs.join(format!("copyq_tab_{name}.dat"))).unwrap();
+        std::io::Write::write_all(&mut file, &tab.0).unwrap();
+        file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000)).unwrap();
+        tabs.join(format!("copyq_tab_{name}.dat"))
+    };
+
+    let main = Writer::tab(7)
+        .item(&[
+            ("4", false, b"cay"),
+            ("4;charset=utf-8", false, "çay\r\n".as_bytes()),
+            ("5", false, "<html><body><!--StartFragment--><b>çay</b><!--EndFragment--></body>".as_bytes()),
+            ("1", false, b"A window"),
+        ])
+        .item(&[("4", true, copyq::tests::PACKED), ("2", false, b"a note"), ("3item-pinned", false, b"")])
+        .item(&[
+            ("0FILE:image/png", false, large.to_str().unwrap().as_bytes()),
+            ("4", false, b"https://example.com/cat.png"),
+        ])
+        .item(&[("6", false, b"file:///home/a%20b\r\nfile:///home/c\r\n"), ("4", false, b"a b")])
+        // What cannot come along: encrypted, unknown, gone.
+        .item(&[("3encrypted", false, b"-----BEGIN PGP MESSAGE-----")])
+        .item(&[("9x-some-program", false, b"stuff")])
+        .item(&[("0FILE:4", false, b"/gone")]);
+    let main = write("&clipboard", main);
+    write(
+        "&Work/Letters",
+        Writer::tab(1).old_item(&[("text/plain", copyq::tests::PACKED), ("text/rtf", b"")]),
+    );
+    write("Old", Writer::tab(1).old_item(&[("text/html", copyq::tests::PACKED)]));
+    write("Empty", Writer::tab(0));
+    let plugin = |header: &str| Writer(Vec::new()).text(header).data(b"locked");
+    write("Synchronized", plugin("CopyQ_itemsync_tab"));
+    write("Encrypted", plugin("CopyQ_encrypted_tab v2"));
+    write("Locked", Writer::tab(1).number(-3).number(6).data(b"locked"));
+
+    let homes = Homes { config: Some(config), local: Some(local), ..Homes::default() };
+    let found = find(&homes);
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].app, found[0].clips, found[0].folders), (App::CopyQ, 9, 3));
+    assert_eq!((&found[0].path, found[0].newest), (&tabs, Some(1_700_000_000_000)));
+
+    let mut store = Store::in_memory().unwrap();
+    let outcome = bring(&mut store, &mut *recognise(&tabs).unwrap());
+    assert!(matches!(outcome.end, End::Finished));
+    // The same text is in three tabs and stays one clip.
+    assert_eq!((outcome.added, outcome.known, outcome.skipped.broken), (4, 2, 3));
+    let (tea, in_folder) = find_text(&store, "çay\n");
+    assert_eq!((&*in_folder, tea.row.copied_at, tea.row.pinned), ("", 1_700_000_000_000, false));
+    assert_eq!(store.payload(tea.row.id, &Format::Html).unwrap().unwrap(), "<b>çay</b>".as_bytes());
+    let (long, _) = find_text(&store, &"Çay ve simit. ".repeat(30));
+    assert_eq!((long.row.pinned, long.note.as_deref()), (true, Some("a note")));
+    let files = find_text(&store, "/home/a b\n/home/c").0;
+    assert_eq!((files.row.kind, files.row.copied_at), (Kind::Files, 1_699_999_999_997));
+    let image = everything(&store).into_iter().find(|(clip, _)| clip.row.kind == Kind::Image).unwrap().0;
+    assert_eq!(image.row.image, Some((30, 20)));
+    let groups = store.groups().unwrap();
+    let mut names: Vec<String> = groups.iter().map(|group| path(&store, Some(group.id))).collect();
+    names.sort();
+    assert_eq!(names, ["Empty", "Old", "Work", "Work/Letters"]);
+
+    // One tab alone, and the command.
+    let mut store = Store::in_memory().unwrap();
+    assert_eq!(bring(&mut store, &mut *recognise(&main).unwrap()).added, 4);
+    let mut store = Store::in_memory().unwrap();
+    let settings = settings::Capture::default();
+    let outcome = command::import(&mut store, "copyq", &homes, &settings, &mut |_| {}).unwrap();
+    assert_eq!(outcome.added, 4);
+}
+
+/// A database with the tables Core Data makes for Maccy 2.
+struct MaccyDb(Connection);
+
+impl MaccyDb {
+    fn new(path: &Path) -> MaccyDb {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let conn = Connection::open(path).unwrap();
+        conn.pragma_update(None, "journal_mode", "WAL").unwrap();
+        conn.execute_batch(
+            "CREATE TABLE Z_PRIMARYKEY (Z_ENT INTEGER PRIMARY KEY, Z_NAME VARCHAR, Z_SUPER INTEGER,
+                 Z_MAX INTEGER);
+             CREATE TABLE Z_METADATA (Z_VERSION INTEGER PRIMARY KEY, Z_UUID VARCHAR(255), Z_PLIST BLOB);
+             CREATE TABLE ZHISTORYITEM (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER,
+                 ZNUMBEROFCOPIES INTEGER, ZFIRSTCOPIEDAT TIMESTAMP, ZLASTCOPIEDAT TIMESTAMP,
+                 ZAPPLICATION VARCHAR, ZPIN VARCHAR, ZTITLE VARCHAR);
+             CREATE TABLE ZHISTORYITEMCONTENT (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER,
+                 ZITEM INTEGER, ZTYPE VARCHAR, ZVALUE BLOB);
+             CREATE INDEX ZHISTORYITEMCONTENT_ZITEM_INDEX ON ZHISTORYITEMCONTENT (ZITEM);",
+        )
+        .unwrap();
+        MaccyDb(conn)
+    }
+
+    /// `at` is in seconds since 2001.
+    fn clip(&self, at: f64, pin: Option<&str>, title: &str, formats: &[(&str, &[u8])]) -> i64 {
+        self.0
+            .execute(
+                "INSERT INTO ZHISTORYITEM (Z_ENT, Z_OPT, ZNUMBEROFCOPIES, ZFIRSTCOPIEDAT, ZLASTCOPIEDAT,
+                     ZAPPLICATION, ZPIN, ZTITLE)
+                 VALUES (1, 1, 1, ?1, ?1 + 60, 'com.apple.Safari', ?2, ?3)",
+                params![at, pin, title],
+            )
+            .unwrap();
+        let clip = self.0.last_insert_rowid();
+        for (kind, data) in formats {
+            self.0
+                .execute(
+                    "INSERT INTO ZHISTORYITEMCONTENT (Z_ENT, Z_OPT, ZITEM, ZTYPE, ZVALUE)
+                     VALUES (2, 1, ?, ?, ?)",
+                    params![clip, kind, data],
+                )
+                .unwrap();
+        }
+        clip
+    }
+}
+
+#[test]
+fn maccy_hands_over_everything() {
+    const TEXT: &str = "public.utf8-plain-text";
+    const FILE: &str = "public.file-url";
+    let folder = Folder::new();
+    let sandbox = "Library/Containers/org.p0deje.Maccy/Data/Library/Application Support/Maccy/Storage.sqlite";
+    let place = folder.path().join(sandbox);
+    let db = MaccyDb::new(&place);
+    let html = "<meta charset='utf-8'><b>çay</b>";
+    db.clip(
+        700_000_000.5,
+        None,
+        "çay",
+        &[(TEXT, "çay".as_bytes()), ("public.html", html.as_bytes()), ("public.rtf", b"{\\rtf1 cay}")],
+    );
+    db.clip(700_000_100.0, Some("b"), "My name", &[(TEXT, b"Jane Doe")]);
+    // Only what the text begins with, and a pin without a key.
+    db.clip(700_000_200.0, Some(""), "Dear all,\u{23ce}this", &[(TEXT, b"Dear all,\nthis is it")]);
+    db.clip(
+        700_000_300.0,
+        None,
+        "",
+        &[("public.tiff", b"II*\0"), ("public.png", &png(20, 10)), (TEXT, b"https://example.com/a.png")],
+    );
+    let files: [(&str, &[u8]); 3] =
+        [(FILE, b"file:///Users/a%20b"), (FILE, b"file:///Users/c"), (TEXT, b"a b")];
+    db.clip(700_000_400.0, None, "file:///Users/a b", &files);
+    let phone: [(&str, &[u8]); 3] =
+        [("com.apple.is-remote-clipboard", b""), (FILE, b"file:///tmp/x.txt"), (TEXT, b"from the phone")];
+    db.clip(700_000_500.0, None, "from the phone", &phone);
+    db.clip(700_000_600.0, None, "", &[("public.rtf", b"{\\rtf1 only rich}")]);
+    // What cannot come along.
+    db.clip(1.0, None, "", &[("public.png", b"damaged")]);
+    db.clip(1.0, None, "", &[("com.example.other", b"stuff"), (FILE, b"file:///.file/id=1.2")]);
+    let empty = db.clip(1.0, None, "", &[]);
+    db.0.execute("INSERT INTO ZHISTORYITEMCONTENT (ZITEM, ZTYPE, ZVALUE) VALUES (?, ?, NULL)", (empty, TEXT))
+        .unwrap();
+    // Left over from a clip that is gone.
+    db.0.execute("INSERT INTO ZHISTORYITEMCONTENT (ZTYPE, ZVALUE) VALUES (?, x'61')", [TEXT]).unwrap();
+
+    let homes = Homes { home: Some(folder.path().to_owned()), ..Homes::default() };
+    let found = find(&homes);
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].app, found[0].clips, found[0].folders), (App::Maccy, 10, 0));
+    assert_eq!((&found[0].path, found[0].newest), (&place, Some(1_678_307_860_000)));
+
+    let mut store = Store::in_memory().unwrap();
+    let outcome = bring(&mut store, &mut *recognise(&place).unwrap());
+    assert!(matches!(outcome.end, End::Finished));
+    assert_eq!((outcome.added, outcome.skipped), (7, Skipped { broken: 3, ..Skipped::default() }));
+    let tea = find_text(&store, "çay").0;
+    assert_eq!((tea.row.copied_at, tea.row.used_at), (1_678_307_200_500, 1_678_307_260_500));
+    assert_eq!((tea.row.pinned, tea.row.title.as_deref()), (false, None));
+    assert_eq!(store.payload(tea.row.id, &Format::Html).unwrap().unwrap(), html.as_bytes());
+    assert_eq!(store.payload(tea.row.id, &Format::Rtf).unwrap().unwrap(), b"{\\rtf1 cay}");
+    let app = &store.apps().unwrap()[0];
+    assert_eq!((&*app.key, &*app.name), ("com.apple.Safari", "Safari"));
+    let jane = find_text(&store, "Jane Doe").0;
+    assert_eq!((jane.row.pinned, jane.row.title.as_deref()), (true, Some("My name")));
+    let letter = find_text(&store, "Dear all,\nthis is it").0;
+    assert_eq!((letter.row.pinned, letter.row.title.as_deref()), (true, None));
+    assert_eq!(find_text(&store, "/Users/a b\n/Users/c").0.row.kind, Kind::Files);
+    assert_eq!(find_text(&store, "from the phone").0.row.kind, Kind::Text);
+    assert!(find_text(&store, "only rich").0.row.rich);
+    let image = everything(&store).into_iter().find(|(clip, _)| clip.row.kind == Kind::Image).unwrap().0;
+    assert_eq!(image.row.image, Some((20, 10)));
 }
 
 #[test]

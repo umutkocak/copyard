@@ -37,6 +37,7 @@ impl Store {
             Scope::Pinned => (None, "pinned = 1"),
             Scope::Ungrouped => (None, "group_id IS NULL"),
             Scope::Group(group) => (Some(group.0), "group_id IN (SELECT id FROM inside)"),
+            Scope::Topic(topic) => (Some(topic as i64), "topic = (SELECT id FROM inside LIMIT 1)"),
         };
         // Without a group nothing is inside.
         let sql = format!(

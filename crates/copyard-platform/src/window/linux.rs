@@ -382,7 +382,7 @@ pub fn accent_color() -> Option<[u8; 3]> {
 pub struct Glass;
 
 impl Glass {
-    pub fn new(_: Handle) -> Option<Glass> {
+    pub fn new(_: Handle, _liquid: bool) -> Option<Glass> {
         None
     }
 

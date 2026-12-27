@@ -4,8 +4,9 @@
 use std::ops::Range;
 
 use copyard_core::{
-    ClipDetail, Kind, classify,
+    ClipDetail, Kind, classify, lang,
     pieces::{self, Piece, PieceKind},
+    t,
 };
 use gpui::{
     Div, InteractiveElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled,
@@ -124,7 +125,7 @@ pub fn button(
     row()
         .id(("piece", index))
         .role(gpui::Role::Button)
-        .aria_label(format!("Paste only {}", piece.text))
+        .aria_label(t!("Paste only {text}", text = piece.text))
         .flex_none()
         .max_w(px(room))
         .h(px(HEIGHT))
@@ -145,9 +146,10 @@ pub fn button(
 
 /// What a piece is, and what pasting changes about it.
 fn about(piece: &Piece) -> String {
+    let what = lang::text(piece.kind.label());
     match &piece.plain {
-        Some(_) => format!("{}, pasted without spaces", piece.kind.label()),
-        None => piece.kind.label().to_owned(),
+        Some(_) => t!("{what}, pasted without spaces", what),
+        None => what.to_owned(),
     }
 }
 
@@ -157,7 +159,7 @@ pub fn more(count: usize, theme: &Theme) -> Stateful<Div> {
     row()
         .id("more-pieces")
         .role(gpui::Role::Button)
-        .aria_label(format!("{count} more"))
+        .aria_label(t!("{number} more", number = count))
         .flex_none()
         .h(px(HEIGHT))
         .px(px(8.))
@@ -167,7 +169,7 @@ pub fn more(count: usize, theme: &Theme) -> Stateful<Div> {
         .cursor_pointer()
         .hover(move |style| style.bg(hover))
         .active(|style| style.opacity(0.8))
-        .child(SharedString::from(format!("{count} more")))
+        .child(SharedString::from(t!("{number} more", number = count)))
 }
 
 /// The rows below each other, with the same space as between two buttons.

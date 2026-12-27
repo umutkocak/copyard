@@ -10,7 +10,7 @@ use std::{cell::RefCell, fs, io, path::Path, time::Duration};
 
 use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 
-use crate::{ClipId, ClipRow};
+use crate::{ClipId, ClipRow, t};
 use blobs::Blobs;
 pub use close::Close;
 
@@ -37,6 +37,7 @@ mod schema;
 #[cfg(test)]
 pub(crate) mod tests;
 mod texts;
+mod topics;
 
 pub use export::Leaver;
 pub use groups::DeletedGroup;
@@ -65,18 +66,18 @@ const WRITER: &str = "
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
-    #[error("the clip database could not be used: {0}")]
+    #[error("{}", t!("the clip database could not be used: {error}", error = .0))]
     Database(#[from] rusqlite::Error),
-    #[error("a clip file could not be read or written: {0}")]
+    #[error("{}", t!("a clip file could not be read or written: {error}", error = .0))]
     File(#[from] io::Error),
-    #[error("the image could not be decoded: {0}")]
+    #[error("{}", t!("the image could not be decoded: {error}", error = .0))]
     Image(#[from] image::ImageError),
-    #[error("this clip no longer exists")]
+    #[error("{}", t!("this clip no longer exists"))]
     Missing,
-    #[error("this database was written by a newer version of Copyard")]
+    #[error("{}", t!("this database was written by a newer version of Copyard"))]
     TooNew,
     /// Only a reader says this. [`Store::open`] brings the database up to date.
-    #[error("this database was written by an older version of Copyard")]
+    #[error("{}", t!("this database was written by an older version of Copyard"))]
     TooOld,
 }
 

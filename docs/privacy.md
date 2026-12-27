@@ -35,6 +35,10 @@ does not contain clips.
   keeps such text, hides it in lists and erases it a day after you last used it. You can change that
   time. Copyard recognizes common forms only, so do not rely on it.
 
+With “Liquid Glass” turned on, Copyard on Windows takes one picture of what is behind its panel each time the
+panel opens. It needs that to bend the light at the edges of the glass. The picture stays in memory, is never
+saved or sent, and is forgotten when the panel closes, or after 20 seconds. This is off until you turn it on.
+
 ## Where it is stored
 
 | System | Folder |
@@ -73,8 +77,10 @@ the temporary folder, too.
 Never your clips. Copyard goes online for two things only, and only after you asked for them:
 
 - **New versions.** “Check for updates” in the settings asks GitHub for the list of versions. Copyard
-  asks once a day if you turn that on; it is off at first. “Update now” downloads the installer and
-  checks it before it runs.
+  asks once a day if you turn that on. The installer for Windows has a box for it, “Install new versions
+  automatically”, which is checked until you clear it. With that, Copyard also downloads the installer of a
+  newer version, checks it, and runs it while you do not use Copyard. Without that box and in every other
+  copy, both are off at first. “Update now” does the same when you press it.
 - **The list of words** that lets search find clips by what they mean. It is one file of 10 MB, and
   Copyard gets it when you press “Download”.
 

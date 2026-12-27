@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use copyard_core::{ClipId, search, settings::PanelView};
+use copyard_core::{ClipId, search, settings::PanelView, t};
 use gpui::{
     AnyElement, App, AsyncApp, Bounds, ClickEvent, Context, Div, InteractiveElement, IntoElement,
     MouseButton, MouseDownEvent, ParentElement, Pixels, Point, ScrollEvent, SharedString, Stateful,
@@ -671,12 +671,12 @@ impl Panel {
             .child(self.search_field(14., theme, window, cx))
             .children(self.clear_button(cx))
             .child(
-                IconButton::new("view", Icon::Sidebar, "Folders and details")
-                    .about("The large panel, with a preview of every clip.")
+                IconButton::new("view", Icon::Sidebar, t!("Folders and details"))
+                    .about(t!("The large panel, with a preview of every clip."))
                     .keys("secondary-b")
                     .on_click(cx.listener(|this, _, window, cx| this.switch_view(window, cx))),
             )
-            .child(IconButton::new("more", Icon::More, "More").on_click(cx.listener(
+            .child(IconButton::new("more", Icon::More, t!("More")).on_click(cx.listener(
                 |this, event: &ClickEvent, window, cx| this.show_more(event.position(), window, cx),
             )))
     }
@@ -686,9 +686,9 @@ impl Panel {
         let area = div().id("clips").relative().flex_none().overflow_hidden().px(px(6.));
         if self.feed.is_empty() {
             let text = match self.missed(cx) {
-                Some(missed) => format!("Nothing found. {missed}").into(),
-                None if self.is_searching(cx) => SharedString::from("Nothing found"),
-                None => "Copy something and it shows up here".into(),
+                Some(missed) => t!("Nothing found. {more}", more = missed).into(),
+                None if self.is_searching(cx) => SharedString::from(t!("Nothing found")),
+                None => t!("Copy something and it shows up here").into(),
             };
             let line = row().h(px(LINE_HEIGHT)).px(px(9.)).text_color(theme.ink3);
             return area.child(line.child(div().min_w_0().truncate().child(text)));
@@ -791,11 +791,11 @@ impl Panel {
             }
             Entry::MoreFolders => {
                 let icon = Icon::Folder.size(px(19.)).into_any_element();
-                self.opener(icon, "More folders".into(), None, rest, theme).id("more-folders")
+                self.opener(icon, t!("More folders").into(), None, rest, theme).id("more-folders")
             }
             Entry::PasteAs => {
                 let icon = Icon::Wand.size(px(19.)).into_any_element();
-                let line = self.opener(icon, "Paste as".into(), None, rest, theme);
+                let line = self.opener(icon, t!("Paste as").into(), None, rest, theme);
                 line.when(self.feed.is_empty(), |line| line.opacity(0.4)).id("paste-as")
             }
         };

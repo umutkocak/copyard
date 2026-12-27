@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use copyard_core::{ClipId, ClipRow, Format, Kind, time};
+use copyard_core::{ClipId, ClipRow, Format, Kind, t, time};
 use copyard_platform::clock;
 
 use super::words;
@@ -60,7 +60,7 @@ fn stem(row: &ClipRow) -> String {
         _ if row.sensitive => String::new(),
         (None, Kind::Image) => {
             let offset = clock::utc_offset_minutes_at(row.copied_at);
-            format!("Image {}", time::file_stamp(row.copied_at, offset))
+            t!("Image {time}", time = time::file_stamp(row.copied_at, offset))
         }
         _ => words::words(row).head,
     };

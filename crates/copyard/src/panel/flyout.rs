@@ -1,7 +1,7 @@
 //! What opens beside the compact menu: the clips of a folder, the details of a clip, or the
 //! ways to paste it.
 
-use copyard_core::{ClipId, GroupId, transform::Transform};
+use copyard_core::{ClipId, GroupId, lang::text, mark, t, transform::Transform};
 use gpui::{
     App, ClickEvent, Context, Div, Entity, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, ScrollEvent, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
@@ -250,7 +250,7 @@ fn samples(text: &str) -> Vec<Sample> {
         let line = text.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or_default();
         line.chars().take(60).collect::<String>().into()
     };
-    let plain = Sample { form: Form::Plain, label: "Plain text", text: line(cut) };
+    let plain = Sample { form: Form::Plain, label: mark!("Plain text"), text: line(cut) };
     let changed = Transform::ALL.iter().filter(|transform| transform.suits(text)).map(|transform| Sample {
         form: Form::Changed(*transform),
         label: transform.label(),
@@ -421,8 +421,8 @@ impl Panel {
         let body = div().relative().px(px(6.));
         let body = if shown == 0 {
             let nothing = match flyout.content {
-                Content::Forms { .. } => "This clip has no text",
-                _ => "Nothing in here yet",
+                Content::Forms { .. } => t!("This clip has no text"),
+                _ => t!("Nothing in here yet"),
             };
             let line = row().h(px(LINE_HEIGHT)).px(px(8.)).text_color(theme.ink3).child(nothing);
             body.child(line)
@@ -482,14 +482,14 @@ impl Panel {
             }
             (Some(Pick::AllFolders), Content::Place { folders, .. }) => {
                 let icon = Icon::Folder.size(px(19.)).into_any_element();
-                let name = format!("All {} folders", folders.len());
+                let name = t!("All {number} folders", number = folders.len());
                 self.opener(icon, name.into(), None, rest, theme).id(index)
             }
             (Some(Pick::Back), _) => {
                 let under = flyout.under.as_ref().map(|under| &under.content);
                 let name = match under {
                     Some(Content::Place { spot, .. }) => self.place_name(*spot, cx),
-                    _ => "Folders".into(),
+                    _ => t!("Folders").into(),
                 };
                 rest.paint(row(), theme)
                     .id(index)
@@ -500,7 +500,8 @@ impl Panel {
             }
             (Some(Pick::Form(at)), Content::Forms { forms, .. }) => {
                 let dim = if selected { theme.on_accent.opacity(0.86) } else { theme.ink3 };
-                rest.paint(row(), theme).id(index).child(div().flex_none().child(forms[at].label)).child(
+                let label = div().flex_none().child(text(forms[at].label));
+                rest.paint(row(), theme).id(index).child(label).child(
                     div()
                         .flex_1()
                         .min_w_0()

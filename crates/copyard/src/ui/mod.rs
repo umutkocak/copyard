@@ -6,6 +6,7 @@ mod focus;
 pub mod form;
 pub mod icon;
 mod keys;
+pub mod lens;
 pub mod menu;
 pub mod motion;
 mod overlay;

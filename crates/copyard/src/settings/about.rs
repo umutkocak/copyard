@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use copyard_core::{lang::text, mark, t};
 use gpui::{
     Context, Entity, FontWeight, IntoElement, ParentElement, Render, RenderImage, Styled, Subscription,
     Window, div, img, prelude::FluentBuilder, px,
@@ -43,6 +44,7 @@ impl Content for About {
 
 /// Something made by others: its name, its licence and the crates it consists of here.
 struct Part {
+    /// With a few words about what it is, where people need them.
     name: &'static str,
     license: &'static str,
     #[cfg_attr(not(test), allow(dead_code))]
@@ -53,23 +55,30 @@ const fn part(name: &'static str, license: &'static str, crates: &'static [&'sta
     Part { name, license, crates }
 }
 
-const EITHER: &str = "MIT or Apache-2.0";
+impl Part {
+    /// A name that is only one word is the same in every language, also when it is one like `image`.
+    fn shown_name(&self) -> &'static str {
+        if self.name.contains(' ') { text(self.name) } else { self.name }
+    }
+}
+
+const EITHER: &str = mark!("MIT or Apache-2.0");
 
 /// What is built in on every system.
 const EVERYWHERE: [Part; 17] = [
-    part("GPUI, the interface", "Apache-2.0", &["gpui", "gpui_platform"]),
-    part("gpui-base, text fields and scroll bars", "Apache-2.0", &["gpui-base"]),
+    part(mark!("GPUI, the interface"), "Apache-2.0", &["gpui", "gpui_platform"]),
+    part(mark!("gpui-base, text fields and scroll bars"), "Apache-2.0", &["gpui-base"]),
     part("Fluent UI System Icons", "MIT", &[]),
-    part("blink-multilingual by Minish, in the list of words", "MIT", &[]),
-    part("SQLite, the database", "Public domain", &[]),
+    part(mark!("blink-multilingual by Minish, in the list of words"), "MIT", &[]),
+    part(mark!("SQLite, the database"), mark!("Public domain"), &[]),
     part("rusqlite", "MIT", &["rusqlite"]),
     part("zip", "MIT", &["zip"]),
     part("image", EITHER, &["image"]),
-    part("blake3", "CC0-1.0 or Apache-2.0", &["blake3"]),
-    part("serde and serde_json", EITHER, &["serde", "serde_json"]),
+    part("blake3", mark!("CC0-1.0 or Apache-2.0"), &["blake3"]),
+    part(mark!("serde and serde_json"), EITHER, &["serde", "serde_json"]),
     part("futures", EITHER, &["futures"]),
     part("smallvec", EITHER, &["smallvec"]),
-    part("raw-window-handle", "MIT, Apache-2.0 or Zlib", &["raw-window-handle"]),
+    part("raw-window-handle", mark!("MIT, Apache-2.0 or Zlib"), &["raw-window-handle"]),
     part("anyhow", EITHER, &["anyhow"]),
     part("thiserror", EITHER, &["thiserror"]),
     part("log", EITHER, &["log"]),
@@ -93,7 +102,7 @@ const WINDOWS: &[Part] = &[
 const MACOS: &[Part] = &[
     part(
         "objc2",
-        "MIT, Apache-2.0 or Zlib",
+        mark!("MIT, Apache-2.0 or Zlib"),
         &[
             "objc2",
             "objc2-app-kit",
@@ -107,7 +116,7 @@ const MACOS: &[Part] = &[
         ],
     ),
     part("block2", "MIT", &["block2"]),
-    part("dispatch2", "MIT, Apache-2.0 or Zlib", &["dispatch2"]),
+    part("dispatch2", mark!("MIT, Apache-2.0 or Zlib"), &["dispatch2"]),
     part("libc", EITHER, &["libc"]),
 ];
 
@@ -117,7 +126,7 @@ const LINUX: &[Part] = &[
     part("resvg", EITHER, &["resvg"]),
     part("wl-clipboard-rs", EITHER, &["wl-clipboard-rs"]),
     part("x11rb", EITHER, &["x11rb"]),
-    part("xkeysym", "MIT, Apache-2.0 or Zlib", &["xkeysym"]),
+    part("xkeysym", mark!("MIT, Apache-2.0 or Zlib"), &["xkeysym"]),
     part("zbus", "MIT", &["zbus"]),
 ];
 
@@ -156,21 +165,21 @@ impl Render for About {
                                     .pt(px(4.))
                                     .text_size(px(12.5))
                                     .text_color(theme.ink3)
-                                    .child(format!("Version {THIS}")),
+                                    .child(t!("Version {version}", version = THIS)),
                             ),
                     )
                     .child(
                         div()
                             .line_height(px(19.))
                             .text_color(theme.ink2)
-                            .child("Keeps everything you copy, so you can find it and paste it again."),
+                            .child(t!("Keeps everything you copy, so you can find it and paste it again.")),
                     )
                     .child(
                         row()
                             .gap(px(4.))
                             .text_color(theme.ink3)
-                            .child(format!("Made by {AUTHOR}."))
-                            .child(Link::new("See it on GitHub", REPOSITORY)),
+                            .child(t!("Made by {author}.", author = AUTHOR))
+                            .child(Link::new(t!("See it on GitHub"), REPOSITORY)),
                     ),
             );
         let parts = EVERYWHERE.iter().chain(HERE).map(|part| {
@@ -178,39 +187,39 @@ impl Render for About {
                 .justify_between()
                 .gap(px(16.))
                 .h(px(26.))
-                .child(div().min_w_0().truncate().child(part.name))
-                .child(div().flex_none().text_color(theme.ink3).child(part.license))
+                .child(div().min_w_0().truncate().child(part.shown_name()))
+                .child(div().flex_none().text_color(theme.ink3).child(text(part.license)))
         });
         sections()
             .child(head)
             .child(updates::section(&self.model, &theme, cx))
             .child(
-                Section::new("Good to know")
+                Section::new(t!("Good to know"))
                     .line(
-                        Setting::new("Copyard has no account and sends your clips nowhere")
-                            .help(format!("They are in {}", shown_path(&shell::clips_dir()))),
+                        Setting::new(t!("Copyard has no account and sends your clips nowhere"))
+                            .help(t!("They are in {folder}", folder = shown_path(&shell::clips_dir()))),
                     )
-                    .line(Setting::new("License").control(fact("Apache-2.0", &theme)))
+                    .line(Setting::new(t!("License")).control(fact("Apache-2.0", &theme)))
                     .line(
-                        Setting::new("Log file").help("Errors and warnings, never what you copied.").control(
-                            Button::new("logs", "Show folder").tab().on_click(move |_, _, cx| {
+                        Setting::new(t!("Log file"))
+                            .help(t!("Errors and warnings, never what you copied."))
+                            .control(Button::new("logs", t!("Show folder")).tab().on_click(move |_, _, cx| {
                                 let file = logging::file(&logs);
                                 if file.exists() {
                                     cx.reveal_path(&file);
                                 } else {
                                     cx.open_with_system(&logs);
                                 }
-                            }),
-                        ),
+                            })),
                     ),
             )
             .child(speed::section(self.model.read(cx).openings(), &theme))
             .child(
-                Section::new("Made with")
-                    .note("Copyard is free and open. So is what it is made with. Thank you to everyone who shares it.")
+                Section::new(t!("Made with"))
+                    .note(t!("Copyard is free and open. So is what it is made with. Thank you to everyone who shares it."))
                     .line(
-                        Setting::new(format!("Copyard, by {AUTHOR}"))
-                            .help("The code, the plans, and a place for what is missing or broken.")
+                        Setting::new(t!("Copyard, by {author}", author = AUTHOR))
+                            .help(t!("The code, the plans, and a place for what is missing or broken."))
                             .control(repository()),
                     )
                     .line(column().px(px(14.)).py(px(8.)).text_size(px(12.5)).children(parts)),

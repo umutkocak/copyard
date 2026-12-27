@@ -11,6 +11,7 @@ const STEPS: &[&str] = &[
     include_str!("habits.sql"),
     include_str!("schema/imports.sql"),
     include_str!("schema/loose.sql"),
+    include_str!("schema/topics.sql"),
 ];
 
 /// Refuses a file from a newer Copyard before anything could write to it.

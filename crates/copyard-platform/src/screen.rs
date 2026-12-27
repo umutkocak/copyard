@@ -52,6 +52,17 @@ pub fn capture(screen: &Screen) -> Result<Vec<u8>> {
     sys::screen::capture(screen)
 }
 
+/// The same for any place on the screens. Only Windows needs it, for the glass of the panel.
+pub fn capture_area(frame: Frame) -> Result<Vec<u8>> {
+    #[cfg(windows)]
+    return sys::screen::capture_area(frame);
+    #[cfg(not(windows))]
+    {
+        let _ = frame;
+        Err(crate::Error::Unsupported(copyard_core::mark!("screenshots")))
+    }
+}
+
 /// The windows on all screens from front to back.
 pub fn windows() -> Vec<AppWindow> {
     sys::screen::windows()

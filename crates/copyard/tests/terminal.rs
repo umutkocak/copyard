@@ -99,7 +99,8 @@ fn a_history_of_an_older_copyard_is_brought_up_to_date() {
     let conn = rusqlite::Connection::open(database).unwrap();
     // Everything the steps after version 2 added.
     conn.execute_batch(
-        "DROP TRIGGER clips_loosened; DROP INDEX clips_loose; ALTER TABLE clips DROP COLUMN loose_since;
+        "DROP INDEX clips_by_topic; DROP INDEX clips_without_topic; ALTER TABLE clips DROP COLUMN topic;
+         DROP TRIGGER clips_loosened; DROP INDEX clips_loose; ALTER TABLE clips DROP COLUMN loose_since;
          DROP TABLE import_additions; DROP INDEX clips_imported;
          ALTER TABLE clips DROP COLUMN import; ALTER TABLE groups DROP COLUMN import;
          DROP TABLE imports; PRAGMA user_version = 2;",

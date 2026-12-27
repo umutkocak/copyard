@@ -15,7 +15,7 @@ pub mod demo;
 
 use std::{sync::Arc, time::Duration};
 
-use copyard_core::{ClipId, Format, Kind};
+use copyard_core::{ClipId, Format, Kind, t};
 use copyard_platform::{
     memory,
     window::{Frame, Native, pointer_screen},
@@ -92,7 +92,7 @@ pub fn keep_clip(clip: ClipId, model: &Entity<Model>, cx: &mut App) {
             None => content,
         };
         let Some(mut content) = content else {
-            let text = "This clip cannot be kept on the screen";
+            let text = t!("This clip cannot be kept on the screen");
             return model.update(cx, |_, cx| cx.emit(Change::Problem(text.into())));
         };
         let place = cx.update(|cx| {

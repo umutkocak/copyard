@@ -8,11 +8,11 @@ use std::{
 };
 
 use copyard_core::{
-    ClipId, Format, Kind, Payload, Query,
+    ClipId, Format, Kind, Payload, Query, lang,
     message::Message,
     settings::{PanelView, Settings},
     store::SkipReason,
-    time,
+    t, time,
 };
 use copyard_platform::{
     Error, autostart, clipboard,
@@ -20,7 +20,7 @@ use copyard_platform::{
     foreground::{self, Target},
     hotkey::{HotkeyError, Hotkeys, Key, Shortcut},
     instance::Instance,
-    memory, ocr, paste, recorder,
+    language, memory, ocr, paste, recorder, screen, setup,
     tray::{Tray, TrayEvent, TrayState},
     typing,
     window::{Frame, Glass, Native, pointer, pointer_screen, take_second_click},
@@ -45,7 +45,10 @@ use crate::{
     panel::{Moved, Opening, Panel},
     request::{Form, Order, Purpose, Request, SettingsPage},
     theme,
-    ui::{shortcut_label, window_with_keys},
+    ui::{
+        lens::{Backdrop, Lens},
+        shortcut_label, window_with_keys,
+    },
     welcome,
 };
 
@@ -70,6 +73,9 @@ const LONG_TO_TYPE: usize = 2_000;
 
 /// How long a mouse button is held during a click, at most.
 const CLICK: Duration = Duration::from_millis(400);
+
+/// How long nothing was copied before Copyard updates itself, and how often it looks.
+const QUIET: Duration = Duration::from_mins(5);
 
 /// How often the open panel takes the keyboard back from programs that steal it.
 const PATIENCE: usize = 3;
@@ -226,6 +232,14 @@ pub struct Shell {
     forgotten: Option<Task<()>>,
     signals: mpsc::UnboundedSender<Signal>,
     retry_shortcut: Option<Task<()>>,
+    /// When something was copied last.
+    last_copy: Option<Instant>,
+    /// Waits for a moment to update in.
+    quiet_update: Option<Task<()>>,
+    /// Forgets what was behind the panel when it opened.
+    behind: Option<Task<()>>,
+    /// Works out its glass.
+    lens: Option<Task<()>>,
     trim: Option<Task<()>>,
     _signals: Task<()>,
     _subscriptions: Vec<Subscription>,
@@ -349,6 +363,10 @@ impl Shell {
             regain: None,
             asked: None,
             pasting: 0,
+            last_copy: None,
+            quiet_update: None,
+            behind: None,
+            lens: None,
             pressing: 0,
             waiting: 0,
             by_hand: None,
@@ -379,6 +397,7 @@ impl Shell {
         self.follow_autostart(cx);
         self.settings_changed(cx);
         self.welcome(cx);
+        self.follow_installer(cx);
     }
 
     /// Does what the panel asks for, and reacts to it losing the focus and to the system
@@ -447,6 +466,21 @@ impl Shell {
         self.model.update(cx, |model, cx| {
             model.note_settings(|settings| settings.general.welcomed = true, cx);
         });
+    }
+
+    /// Takes over what the user chose in the installer.
+    fn follow_installer(&mut self, cx: &mut Context<Self>) {
+        if self.model.read(cx).knows_settings() && setup::take_wish_for_updates() {
+            self.model.update(cx, |model, cx| {
+                model.update_settings(
+                    |settings| {
+                        settings.general.check_for_updates = true;
+                        settings.general.install_updates = true;
+                    },
+                    cx,
+                );
+            });
+        }
     }
 
     // What happens
@@ -519,6 +553,9 @@ impl Shell {
     }
 
     fn on_change(&mut self, change: &Change, cx: &mut Context<Self>) {
+        if matches!(change, Change::Copied { .. }) {
+            self.last_copy = Some(Instant::now());
+        }
         match change {
             Change::Settings => self.settings_changed(cx),
             Change::SettingsRead => self.take_over_settings(cx),
@@ -528,7 +565,10 @@ impl Shell {
                 self.watch_stack(cx);
                 self.update_tray(cx);
             }
-            Change::Update => self.update_tray(cx),
+            Change::Update => {
+                self.update_tray(cx);
+                self.update_when_quiet(cx);
+            }
             Change::Copied { row, new: true }
                 if row.kind == Kind::Image && self.model.read(cx).settings().capture.image_text =>
             {
@@ -699,21 +739,73 @@ impl Shell {
         });
         let Some(native) = self.panel.native else { return };
         let ready = asked.elapsed();
+        let frame = frame.ok().flatten();
+        // Nobody sees the window yet, so what is there now is what will be behind it. That takes as long as
+        // drawing the panel, so both happen at once.
+        let place = frame.filter(|_| self.bends_light(cx) && !native.is_visible());
+        let behind =
+            place.map(|place| (place, cx.background_spawn(async move { screen::capture_area(place) })));
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
-            if let Some(frame) = frame.ok().flatten() {
+            if let Some(frame) = frame {
                 native.place(frame);
             }
             // The first picture is complete before anyone sees the window.
             native.draw();
             let drawn = asked.elapsed();
+            let behind = match behind {
+                Some((place, pixels)) => Some((place, pixels.await)),
+                None => None,
+            };
             native.show(true);
             let shown = asked.elapsed();
             log::debug!("panel: ready after {ready:.1?}, drawn after {drawn:.1?}, shown after {shown:.1?}");
             let _ = this.update(cx, |this, cx| {
                 this.model.update(cx, |model, cx| model.note_opening(shown, cx));
+                if let Some((place, pixels)) = behind {
+                    this.look_behind(pixels.ok(), place, cx);
+                    this.behind = Some(this.forget_behind(cx));
+                }
             });
         })
         .detach();
+    }
+
+    /// Whether the panel shows what is behind it through a lens. The glass of macOS does that itself.
+    fn bends_light(&self, cx: &App) -> bool {
+        let appearance = &self.model.read(cx).settings().appearance;
+        cfg!(windows) && appearance.liquid && self.panel.view.read(cx).panes().has_glass()
+    }
+
+    /// Works out the glass for what is behind the panel. Until that is ready, the glass of the system shows.
+    fn look_behind(&mut self, pixels: Option<Vec<u8>>, frame: Frame, cx: &mut Context<Self>) {
+        let panes = self.panel.view.read(cx).panes().clone();
+        let Some(backdrop) = pixels.and_then(|pixels| Backdrop::new(frame, pixels)) else {
+            self.lens = None;
+            return panes.set_lens(None, cx);
+        };
+        let scale = self.panel.handle.update(cx, |_, window, _| window.scale_factor()).unwrap_or(1.);
+        self.lens = Some(cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            let lens = cx.background_spawn(async move { Lens::new(backdrop, scale) }).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.panel.is_open(cx) {
+                    panes.set_lens(Some(lens), cx);
+                    this.panel.view.update(cx, |_, cx| cx.notify());
+                }
+            });
+        }));
+    }
+
+    /// The picture behind the panel is from the moment it opened. Someone who leaves the panel open wants
+    /// to see what happens behind it, which the glass of the system shows at no cost.
+    fn forget_behind(&self, cx: &mut Context<Self>) -> Task<()> {
+        const LONG: Duration = Duration::from_secs(20);
+        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+            cx.background_executor().timer(LONG).await;
+            let _ = this.update(cx, |this, cx| {
+                this.look_behind(None, Frame::default(), cx);
+                this.panel.view.update(cx, |_, cx| cx.notify());
+            });
+        })
     }
 
     /// Makes the window of the panel again before it opens.
@@ -778,6 +870,10 @@ impl Shell {
     fn place_panel(&mut self, cx: &mut Context<Self>) {
         let frame = self.panel.view.read(cx).frame();
         if let (Some(native), Some(frame)) = (self.panel.native, frame) {
+            // Something else is behind it now. Until that is seen, the glass only blurs.
+            if native.frame() != frame && self.behind.is_some() {
+                self.look_behind(None, frame, cx);
+            }
             // The window answers with messages of its own, which must not arrive while the
             // interface is in the middle of an update.
             cx.spawn(async move |_, _| native.place(frame)).detach();
@@ -798,7 +894,12 @@ impl Shell {
         if !self.panel.is_open(cx) {
             return;
         }
-        self.panel.view.update(cx, |panel, cx| panel.closed(cx));
+        self.behind = None;
+        self.lens = None;
+        self.panel.view.update(cx, |panel, cx| {
+            panel.panes().clone().set_lens(None, cx);
+            panel.closed(cx);
+        });
         let native = self.panel.native;
         self.trim = Some(cx.spawn(async move |_, cx: &mut AsyncApp| {
             if let Some(native) = native {
@@ -937,7 +1038,7 @@ impl Shell {
         }));
         self.hold_paste_keys(cx);
         let keys = shortcut_label(PASTE_KEYS);
-        self.tell(format!("This window runs as administrator. Press {keys} to paste."), cx);
+        self.tell(t!("This window runs as administrator. Press {keys} to paste.", keys), cx);
     }
 
     fn given(&mut self, result: copyard_platform::Result<()>, before: Option<Stack>, cx: &mut Context<Self>) {
@@ -964,13 +1065,13 @@ impl Shell {
         if !std::mem::replace(&mut self.has_asked, true) {
             paste::request_permission();
         }
-        let place = format!("System Settings, under Privacy & Security, {}", paste::permission_page());
+        let place = t!("System Settings, under Privacy & Security, {page}", page = paste::permission_page());
         // The clip is on the clipboard already, but a waiting stack keeps the paste keys.
         let text = if self.holds_paste_keys(cx) {
-            format!("Copyard can only paste once you allow it in {place}")
+            t!("Copyard can only paste once you allow it in {place}", place)
         } else {
             let keys = shortcut_label(PASTE_KEYS);
-            format!("Press {keys} to paste. Copyard does it for you once you allow it in {place}")
+            t!("Press {keys} to paste. Copyard does it for you once you allow it in {place}", keys, place,)
         };
         self.tell(text, cx);
     }
@@ -1051,7 +1152,7 @@ impl Shell {
                 return true;
             }
             Ok(Landing::Refused(_)) if payloads.is_empty() => {
-                self.tell("This window takes only one picture at a time", cx);
+                self.tell(t!("This window takes only one picture at a time"), cx);
                 return true;
             }
             Ok(Landing::Refused(target)) => Some(target),
@@ -1080,7 +1181,7 @@ impl Shell {
             Err(error) => return self.tell(error.to_string(), cx),
         };
         let Some(target) = self.came_from(cx) else {
-            return self.tell("There is no window to type into", cx);
+            return self.tell(t!("There is no window to type into"), cx);
         };
         if !self.panel.view.read(cx).keeps_open() {
             self.close_panel(cx);
@@ -1088,7 +1189,7 @@ impl Shell {
         self.mark_used(&[clip], cx);
         self.note_pastes(&[clip], Some(&target), cx);
         if text.len() > LONG_TO_TYPE {
-            self.tell("Typing it out. Esc stops it.", cx);
+            self.tell(t!("Typing it out. Esc stops it."), cx);
         }
         let typed = cx.background_spawn(async move { typing::type_into(&target, &text) });
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
@@ -1232,10 +1333,20 @@ impl Shell {
 
     fn settings_changed(&mut self, cx: &mut Context<Self>) {
         self.apply_theme(cx);
-        let model = self.model.read(cx);
-        let settings = model.settings().clone();
+        let settings = self.model.read(cx).settings().clone();
+        let is_other = |before: &Settings| before.general.language != settings.general.language;
+        if self.applied.as_ref().is_none_or(is_other)
+            && lang::choose(&settings.general.language, &language::preferred())
+        {
+            if cfg!(target_os = "macos") {
+                main_menu::set_up(cx);
+            }
+            // The lists keep the words around their clips.
+            self.model.update(cx, |_, cx| cx.emit(Change::Clips));
+            cx.refresh_windows();
+        }
         if let Some(watcher) = &self.watcher {
-            watcher.set_options(watch_options(model));
+            watcher.set_options(watch_options(self.model.read(cx)));
         }
         follow_motion(settings.appearance.animations, cx);
         let before = self.applied.replace(settings.clone());
@@ -1243,7 +1354,7 @@ impl Shell {
         if before.as_ref().is_some_and(|before| before.general.launch_at_login != launch)
             && let Err(error) = autostart::set_enabled(launch)
         {
-            self.tell(format!("Starting with the system could not be changed: {error}"), cx);
+            self.tell(t!("Starting with the system could not be changed: {error}", error), cx);
         }
         let hidden = settings.panel.hidden_in_captures;
         if before.as_ref().map_or(hidden, |before| before.panel.hidden_in_captures != hidden) {
@@ -1253,6 +1364,42 @@ impl Shell {
             self.register_shortcuts(before.is_none(), cx);
         }
         self.update_tray(cx);
+        if before.is_none_or(|before| before.general.install_updates != settings.general.install_updates) {
+            self.update_when_quiet(cx);
+        }
+    }
+
+    /// Puts a newer version in place, if the user wants that, as soon as nobody uses Copyard.
+    fn update_when_quiet(&mut self, cx: &mut Context<Self>) {
+        self.quiet_update = self.model.read(cx).has_update_to_install().then(|| {
+            cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+                loop {
+                    cx.background_executor().timer(QUIET).await;
+                    let is_over = this.update(cx, |this, cx| {
+                        let is_quiet = this.is_quiet(cx);
+                        if is_quiet {
+                            this.model.update(cx, |model, cx| model.install_update_unseen(cx));
+                        }
+                        is_quiet
+                    });
+                    if !matches!(is_over, Ok(false)) {
+                        break;
+                    }
+                }
+            })
+        });
+    }
+
+    /// Whether nobody would notice that Copyard is gone for a moment.
+    fn is_quiet(&self, cx: &App) -> bool {
+        let is_copying = self.last_copy.is_some_and(|at| at.elapsed() < QUIET);
+        !(is_copying
+            || self.pasting > 0
+            || self.panel.is_open(cx)
+            || crate::shot::is_open(cx)
+            || floating::count(cx) > 0
+            || self.model.read(cx).stack_in_use().is_some()
+            || cx.active_window().is_some())
     }
 
     /// Every window that shows clips. New ones look into the settings themselves.
@@ -1318,9 +1465,12 @@ impl Shell {
     fn apply_theme(&mut self, cx: &mut Context<Self>) {
         let appearance = self.model.read(cx).settings().appearance.clone();
         let panes = self.panel.view.read(cx).panes().clone();
-        if appearance.glass != panes.has_glass() {
-            let glass = self.panel.native.as_ref().filter(|_| appearance.glass).and_then(Glass::new);
-            panes.set_glass(glass);
+        let is_other = panes.has_glass() && !panes.has_glass_like(appearance.liquid);
+        if appearance.glass != panes.has_glass() || is_other {
+            // Two of them in one window would lie on top of each other.
+            panes.set_glass(None);
+            let native = self.panel.native.as_ref().filter(|_| appearance.glass);
+            panes.set_glass(native.and_then(|native| Glass::new(native, appearance.liquid)));
         }
         theme::apply(&appearance, cx.window_appearance(), panes.has_glass(), cx);
     }
@@ -1444,11 +1594,11 @@ impl Shell {
             return;
         }
         if !purpose.is_available() {
-            let what = match purpose {
-                Purpose::Picture => "take screenshots",
-                Purpose::Words => "read words from the screen",
+            let text = match purpose {
+                Purpose::Picture => t!("Copyard cannot take screenshots here yet"),
+                Purpose::Words => t!("Copyard cannot read words from the screen here yet"),
             };
-            return self.tell(format!("Copyard cannot {what} here yet"), cx);
+            return self.tell(text, cx);
         }
         // Both are still there until the tasks have run that hide them.
         let has_panel = self.panel.native.is_some_and(|native| native.is_visible());
@@ -1508,17 +1658,18 @@ fn shortcut_warning(wanted: &str, now: &str) -> Option<String> {
     let taken = shortcut_label(wanted);
     match now {
         now if now == wanted => None,
-        "" => Some(format!("Another app uses {taken}. Choose a different shortcut.")),
-        now => Some(format!(
-            "Another app uses {taken}. Until it is free, {} opens Copyard.",
-            shortcut_label(now)
+        "" => Some(t!("Another app uses {taken}. Choose a different shortcut.", taken)),
+        now => Some(t!(
+            "Another app uses {taken}. Until it is free, {other} opens Copyard.",
+            taken,
+            other = shortcut_label(now),
         )),
     }
 }
 
 /// What to tell when the panel opens with another shortcut than before.
 fn shortcut_news(wanted: &str, before: &str, now: &str) -> Option<String> {
-    let is_free = || format!("{} is free again and opens Copyard.", shortcut_label(wanted));
+    let is_free = || t!("{keys} is free again and opens Copyard.", keys = shortcut_label(wanted));
     (now != before).then(|| shortcut_warning(wanted, now).unwrap_or_else(is_free))
 }
 

@@ -263,6 +263,14 @@ pub struct Pane {
     pub radius: f32,
 }
 
+/// Whether the system has Liquid Glass of its own, which draws its light itself.
+pub fn has_liquid_glass() -> bool {
+    #[cfg(target_os = "macos")]
+    return native::has_liquid_glass();
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
 /// Blurred glass with a soft shadow behind parts of a transparent window. It lies below
 /// everything the window draws itself.
 pub struct Glass {
@@ -270,17 +278,26 @@ pub struct Glass {
     inner: glass::Glass,
     #[cfg(not(windows))]
     inner: native::Glass,
+    liquid: bool,
 }
 
 impl Glass {
     /// `None` when the system cannot blur, or the user turned transparency off. The window
     /// then has to draw solid surfaces.
-    pub fn new(window: &Native) -> Option<Glass> {
+    ///
+    /// `liquid` asks for the Liquid Glass of the system. Where there is none, the glass is the usual
+    /// one, and what makes it look liquid is drawn on top of it.
+    pub fn new(window: &Native, liquid: bool) -> Option<Glass> {
         #[cfg(windows)]
         let inner = glass::Glass::new(window.0)?;
         #[cfg(not(windows))]
-        let inner = native::Glass::new(window.0)?;
-        Some(Glass { inner })
+        let inner = native::Glass::new(window.0, liquid)?;
+        Some(Glass { inner, liquid })
+    }
+
+    /// Whether it was asked to be liquid.
+    pub fn is_liquid(&self) -> bool {
+        self.liquid
     }
 
     /// Moves the panes, and adds or removes some when their number changed. Cheap enough to

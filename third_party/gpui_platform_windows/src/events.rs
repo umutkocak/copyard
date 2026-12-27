@@ -170,6 +170,7 @@ impl WindowsWindowInner {
             WM_IME_COMPOSITION => self.handle_ime_composition(handle, lparam),
             WM_SETCURSOR => self.handle_set_cursor(handle, lparam),
             WM_SETTINGCHANGE => self.handle_system_settings_changed(handle, wparam, lparam),
+            WM_COMPACTING => self.handle_compacting(handle),
             WM_INPUTLANGCHANGE => self.handle_input_language_changed(),
             WM_SHOWWINDOW => self.handle_window_visibility_changed(handle, wparam),
             DM_POINTERHITTEST => self.handle_dm_pointer_hit_test(wparam),
@@ -1393,6 +1394,17 @@ impl WindowsWindowInner {
         Some(0)
     }
 
+    /// Copyard's addition: it sends this to its windows when it gives memory back.
+    fn handle_compacting(&self, handle: HWND) -> Option<isize> {
+        // Someone who needs the renderer now does not rest.
+        if !unsafe { IsWindowVisible(handle) }.as_bool()
+            && let Ok(mut renderer) = self.state.renderer.try_borrow_mut()
+        {
+            renderer.rest().log_err();
+        }
+        Some(0)
+    }
+
     fn handle_dm_pointer_hit_test(&self, wparam: WPARAM) -> Option<isize> {
         self.state.direct_manipulation.on_pointer_hit_test(wparam);
         None
@@ -1428,7 +1440,9 @@ impl WindowsWindowInner {
             }
         }
 
-        let force_render = force_render || self.state.force_render_pending.take();
+        // A window that rested has nothing left to show, so all of it is drawn again.
+        let force_render = self.state.renderer.borrow_mut().wake() || force_render;
+        let force_render = self.state.force_render_pending.take() || force_render;
         if force_render {
             // Re-enable drawing after a device loss recovery. The forced render
             // will rebuild the scene with fresh atlas textures.

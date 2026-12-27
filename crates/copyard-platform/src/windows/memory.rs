@@ -1,11 +1,23 @@
-use windows::Win32::System::{
-    Memory::{HeapOptimizeResources, HeapSetInformation},
-    ProcessStatus::{
-        EmptyWorkingSet, GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
-        PROCESS_MEMORY_COUNTERS_EX2,
+use std::{thread, time::Duration};
+
+use windows::{
+    Win32::{
+        Foundation::{HWND, LPARAM, WPARAM},
+        System::{
+            Memory::{HeapOptimizeResources, HeapSetInformation},
+            ProcessStatus::{
+                EmptyWorkingSet, GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+                PROCESS_MEMORY_COUNTERS_EX2,
+            },
+            SystemServices::{HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION, HEAP_OPTIMIZE_RESOURCES_INFORMATION},
+            Threading::{GetCurrentProcess, GetCurrentProcessId},
+        },
+        UI::WindowsAndMessaging::{
+            EnumWindows, GetWindowThreadProcessId, IsWindowVisible, SMTO_ABORTIFHUNG, SendMessageTimeoutW,
+            WM_COMPACTING,
+        },
     },
-    SystemServices::{HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION, HEAP_OPTIMIZE_RESOURCES_INFORMATION},
-    Threading::GetCurrentProcess,
+    core::BOOL,
 };
 
 use crate::memory::Usage;
@@ -44,6 +56,15 @@ fn counters<T: Default>() -> Option<T> {
 }
 
 pub fn trim() {
+    // The pictures of hidden windows are the largest part. The next frame makes them again. The driver only
+    // lets go of them when the graphics card is done with them, so it is asked once more a little later.
+    for pause in [Duration::ZERO, Duration::from_millis(200)] {
+        thread::sleep(pause);
+        // SAFETY: the callback only uses its arguments.
+        if let Err(error) = unsafe { EnumWindows(Some(let_rest), LPARAM(0)) } {
+            log::warn!("the windows could not be asked for memory: {error}");
+        }
+    }
     let request =
         HEAP_OPTIMIZE_RESOURCES_INFORMATION { Version: HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION, Flags: 0 };
     let result = unsafe {
@@ -59,6 +80,20 @@ pub fn trim() {
     if let Err(error) = result {
         log::warn!("could not give memory back: {error}");
     }
+}
+
+/// Our copy of `gpui_platform_windows` knows what to do with this message. Other windows ignore it.
+unsafe extern "system" fn let_rest(window: HWND, _: LPARAM) -> BOOL {
+    const PATIENCE: u32 = 500;
+    let mut process = 0;
+    unsafe {
+        GetWindowThreadProcessId(window, Some(&mut process));
+        if process == GetCurrentProcessId() && !IsWindowVisible(window).as_bool() {
+            let (none, how) = ((WPARAM(0), LPARAM(0)), SMTO_ABORTIFHUNG);
+            SendMessageTimeoutW(window, WM_COMPACTING, none.0, none.1, how, PATIENCE, None);
+        }
+    }
+    true.into()
 }
 
 #[cfg(test)]

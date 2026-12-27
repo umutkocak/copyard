@@ -10,7 +10,7 @@ use crate::{
     window,
 };
 
-const MISSING: Error = Error::Unsupported("screenshots");
+const MISSING: Error = Error::Unsupported(copyard_core::mark!("screenshots"));
 
 pub fn is_available() -> bool {
     false

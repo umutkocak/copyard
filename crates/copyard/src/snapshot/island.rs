@@ -2,7 +2,7 @@
 
 use copyard_core::{
     ClipRow, Kind,
-    settings::{IslandMode, Settings},
+    settings::{IslandLook, IslandMode, Settings},
     store::SkipReason,
 };
 
@@ -40,9 +40,38 @@ pub fn scenes() -> Vec<Scene<Film>> {
         settings.appearance.animations = true;
         settings.island.mode = IslandMode::Always;
     };
+    let floating: fn(&mut Settings) = |settings| {
+        settings.appearance.animations = true;
+        settings.island.mode = IslandMode::Always;
+        settings.island.look = IslandLook::Floating;
+    };
     let strip = Film::size(3, MOMENTS.len().div_ceil(3));
     let film = |name, prepare| Scene { name, size: strip, settings: moving, prepare };
+    let in_place = |name, settings, prepare| Scene { name, size: Film::large_size(4), settings, prepare };
     vec![
+        in_place("island-place-notch", moving, |film, _, cx| on_screen(film.large().with_notch(None), cx)),
+        in_place("island-place-window", moving, |film, _, cx| on_screen(film.large(), cx)),
+        in_place("island-place-mac", moving, |film, _, cx| on_screen(film.large().on_a_mac(), cx)),
+        in_place("island-place-floating", floating, |film, _, cx| on_screen(film.large(), cx)),
+        in_place("island-housings", moving, |film, _, cx| housings(film.large(), cx)),
+        Scene {
+            name: "island-notch-receipts",
+            size: Film::size(3, 5),
+            settings: moving,
+            prepare: |film, _, cx| receipts(film.with_notch(None), cx),
+        },
+        Scene {
+            name: "island-notch-rows",
+            size: Film::size(3, 5),
+            settings: moving,
+            prepare: |film, _, cx| rows(film.with_notch(None), cx),
+        },
+        Scene {
+            name: "island-notch-form",
+            size: Film::size(3, 5),
+            settings: moving,
+            prepare: |film, _, cx| form(film.with_notch(None), cx),
+        },
         Scene {
             name: "island-receipts",
             size: Film::size(3, 5),
@@ -57,7 +86,7 @@ pub fn scenes() -> Vec<Scene<Film>> {
         },
         Scene {
             name: "island-rows",
-            size: Film::size(3, 4),
+            size: Film::size(3, 5),
             settings: moving,
             prepare: |film, _, cx| rows(film, cx),
         },
@@ -149,8 +178,47 @@ pub fn scenes() -> Vec<Scene<Film>> {
             );
         }),
         film("island-film-notch", |film, _, cx| {
-            film.with_notch().strip(|island, take, cx| island.demo_copy(&take.row(Kind::Link), true, cx), cx);
+            film.with_notch(None)
+                .strip(|island, take, cx| island.demo_copy(&take.row(Kind::Link), true, cx), cx);
         }),
+        film("island-film-notch-open", |film, _, cx| {
+            film.with_notch(None).strip(
+                |island, take, cx| {
+                    island.demo_copy(&take.row(Kind::Link), true, cx);
+                    island.demo_wait(REST);
+                    island.demo_open(Some("github.com"), cx);
+                },
+                cx,
+            );
+        }),
+        film("island-film-notch-stack", |film, _, cx| {
+            film.with_notch(None).strip(
+                |island, take, cx| {
+                    island.demo_stack(take, 5, 1, cx);
+                    island.demo_wait(REST);
+                    island.demo_stack(take, 5, 2, cx);
+                },
+                cx,
+            );
+        }),
+        film("island-film-notch-leave", |film, _, cx| {
+            film.with_notch(None).strip(
+                |island, take, cx| {
+                    island.demo_copy(&take.row(Kind::Link), true, cx);
+                    island.demo_wait(REST);
+                    island.demo_leave(cx);
+                },
+                cx,
+            );
+        }),
+        Scene {
+            name: "island-film-floating",
+            size: strip,
+            settings: floating,
+            prepare: |film, _, cx| {
+                film.strip(|island, take, cx| island.demo_copy(&take.row(Kind::Link), true, cx), cx);
+            },
+        },
         // The window keeps the scale of this computer, so it is made larger to hold them all.
         Scene {
             name: "island-scale-100",
@@ -170,6 +238,18 @@ pub fn scenes() -> Vec<Scene<Film>> {
             settings: moving,
             prepare: |film, window, cx| a_few(film.at_scale(2., window), cx),
         },
+        Scene {
+            name: "island-scale-notch-100",
+            size: Film::size(2, 3),
+            settings: moving,
+            prepare: |film, window, cx| a_few(film.with_notch(None).at_scale(1., window), cx),
+        },
+        Scene {
+            name: "island-scale-notch-200",
+            size: Film::size(4, 6),
+            settings: moving,
+            prepare: |film, window, cx| a_few(film.with_notch(None).at_scale(2., window), cx),
+        },
         film("island-film-turn", |film, _, cx| {
             film.strip(
                 |island, take, cx| {
@@ -183,6 +263,75 @@ pub fn scenes() -> Vec<Scene<Film>> {
             );
         }),
     ]
+}
+
+const LONG_MESSAGE: &str = "Press \u{2318}V to paste. Copyard does it for you once you allow it in System \
+                            Settings, under Privacy & Security, System & App Protection Override";
+
+/// What the island does most, each on a piece of a screen.
+fn on_screen(film: &mut Film, cx: &mut gpui::Context<Film>) {
+    film.still(
+        "arriving, after 60 ms",
+        |island, take, cx| {
+            island.demo_copy(&take.row(Kind::Link), true, cx);
+            island.demo_wait(60);
+        },
+        cx,
+    )
+    .still("arrived", |island, take, cx| copy(island, &take.row(Kind::Link), cx), cx)
+    .still("a question", ask, cx)
+    .still("open, with folders", offer, cx)
+    .still(
+        "a stack that is being pasted",
+        |island, take, cx| {
+            island.demo_stack(take, 5, 2, cx);
+            island.demo_wait(REST);
+        },
+        cx,
+    )
+    .still(
+        "the same stack, open",
+        |island, take, cx| parts(island, take, &FORM, |stack| forward(stack, 2), true, cx),
+        cx,
+    )
+    .still("a problem with a long text", |island, _, cx| tell(island, LONG_MESSAGE, cx), cx)
+    .still(
+        "a problem with a short one",
+        |island, _, cx| tell(island, "Settings could not be saved", cx),
+        cx,
+    );
+}
+
+/// Housings of other MacBooks and with other sizes of the text, in points.
+fn housings(film: &mut Film, cx: &mut gpui::Context<Film>) {
+    film.with_notch(Some((125., 22.)))
+        .still("125 \u{d7} 22, large text", ask, cx)
+        .still("the same, open", offer, cx)
+        .with_notch(Some((204., 33.)))
+        .still("204 \u{d7} 33", ask, cx)
+        .still("the same, open", offer, cx)
+        .with_notch(Some((232., 40.)))
+        .still("232 \u{d7} 40, more space", ask, cx)
+        .still("the same, a message", |island, _, cx| tell(island, LONG_MESSAGE, cx), cx)
+        .with_notch(Some((300., 48.)))
+        .still("300 \u{d7} 48, larger than any", ask, cx)
+        .still("the same, open", offer, cx);
+}
+
+fn ask(island: &mut Island, take: &mut Take, cx: &mut gpui::Context<Island>) {
+    island.demo_question(take, cx);
+    island.demo_wait(REST);
+}
+
+fn offer(island: &mut Island, take: &mut Take, cx: &mut gpui::Context<Island>) {
+    copy(island, &take.row(Kind::Link), cx);
+    island.demo_open(Some("github.com"), cx);
+    island.demo_wait(REST);
+}
+
+fn tell(island: &mut Island, text: &str, cx: &mut gpui::Context<Island>) {
+    island.tell(text, cx);
+    island.demo_wait(REST);
 }
 
 /// One of each, to compare scales.

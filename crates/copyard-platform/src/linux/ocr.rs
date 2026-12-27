@@ -7,5 +7,5 @@ pub fn is_available() -> bool {
 }
 
 pub fn recognize(_png: &[u8]) -> Result<String> {
-    Err(Error::Unsupported("Linux has no built-in text recognition"))
+    Err(Error::Unsupported(copyard_core::mark!("Linux has no built-in text recognition")))
 }

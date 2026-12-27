@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use copyard_core::{Condition, Group, GroupId, Kind, Rule};
+use copyard_core::{Condition, Group, GroupId, Kind, Rule, lang, mark, t};
 use gpui::{
     AppContext, Context, Div, Entity, Focusable, FontWeight, InteractiveElement, IntoElement, KeyDownEvent,
     ParentElement, Render, SharedString, Styled, Subscription, Window, div, prelude::FluentBuilder, px,
@@ -53,21 +53,21 @@ enum Subject {
 }
 
 const SUBJECTS: [(Subject, &str); 4] = [
-    (Subject::App, "from the app"),
-    (Subject::Site, "from the website"),
-    (Subject::Words, "with the words"),
-    (Subject::Kind, "that are"),
+    (Subject::App, mark!("from the app")),
+    (Subject::Site, mark!("from the website")),
+    (Subject::Words, mark!("with the words")),
+    (Subject::Kind, mark!("that are")),
 ];
 
 const KINDS: [(Kind, &str); 8] = [
-    (Kind::Text, "text"),
-    (Kind::Link, "links"),
-    (Kind::Email, "mail addresses"),
-    (Kind::Phone, "phone numbers"),
-    (Kind::Color, "colors"),
-    (Kind::Code, "code"),
-    (Kind::Image, "pictures"),
-    (Kind::Files, "files"),
+    (Kind::Text, mark!("text")),
+    (Kind::Link, mark!("links")),
+    (Kind::Email, mark!("mail addresses")),
+    (Kind::Phone, mark!("phone numbers")),
+    (Kind::Color, mark!("colors")),
+    (Kind::Code, mark!("code")),
+    (Kind::Image, mark!("pictures")),
+    (Kind::Files, mark!("files")),
 ];
 
 impl Content for Folders {
@@ -117,31 +117,39 @@ impl Folders {
         let theme = *cx.theme();
         let strong =
             |text: SharedString| div().font_weight(FontWeight::MEDIUM).text_color(theme.ink).child(text);
-        let mut sentence = row().flex_1().min_w_0().flex_wrap().gap(px(5.)).child("Clips");
-        sentence = match &rule.when {
-            Condition::App(key) => {
+        let folder = self.model.read(cx).group(rule.group);
+        let folder = folder.map(|group| (theme.group(group.color), group.name.to_string()));
+        let sentence = match (&rule.when, &folder) {
+            (Condition::App(_), Some(_)) => t!("Clips from {app} go to {folder}"),
+            (Condition::App(_), None) => t!("Clips from {app} go to a folder that is gone"),
+            (Condition::Site(_), Some(_)) => t!("Clips from {website} go to {folder}"),
+            (Condition::Site(_), None) => t!("Clips from {website} go to a folder that is gone"),
+            (Condition::Contains(_), Some(_)) => t!("Clips with {words} go to {folder}"),
+            (Condition::Contains(_), None) => t!("Clips with {words} go to a folder that is gone"),
+            (Condition::Kind(_), Some(_)) => t!("Clips that are {kind} go to {folder}"),
+            (Condition::Kind(_), None) => t!("Clips that are {kind} go to a folder that is gone"),
+        };
+        let line = row().flex_1().min_w_0().flex_wrap().gap(px(5.));
+        let sentence = compose(line, sentence, |line, place| match (&rule.when, &folder) {
+            (_, Some((color, name))) if place == "folder" => {
+                line.child(folder_icon(*color, 18.)).child(strong(name.clone().into()))
+            }
+            (Condition::App(key), _) => {
                 let app = self.model.read(cx).app_by_key(key).cloned();
                 let name = app.as_ref().map_or_else(|| file_name(key).to_owned(), |app| app.name.to_string());
                 let icon = app_icon(app.map(|app| app.id), Icon::Apps, 18., false, &self.model, window, cx);
-                sentence.child("from").child(icon).child(strong(name.into()))
+                line.child(icon).child(strong(name.into()))
             }
-            Condition::Site(site) => sentence.child("from").child(strong(site.clone().into())),
-            Condition::Contains(words) => sentence.child("with").child(strong(format!("“{words}”").into())),
-            Condition::Kind(kind) => {
-                let name = KINDS.iter().find(|(other, _)| other == kind).map_or("text", |(_, name)| name);
-                sentence.child("that are").child(strong(name.into()))
+            (Condition::Site(site), _) => line.child(strong(site.clone().into())),
+            (Condition::Contains(words), _) => line.child(strong(lang::quoted(words).into())),
+            (Condition::Kind(kind), _) => {
+                let name = KINDS.iter().find(|(other, _)| other == kind).map_or("text", |(_, name)| *name);
+                line.child(strong(lang::text(name).into()))
             }
-        };
-        let sentence = match self.model.read(cx).group(rule.group) {
-            Some(group) => sentence
-                .child("go to")
-                .child(folder_icon(theme.group(group.color), 18.))
-                .child(strong(group.name.to_string().into())),
-            None => sentence.child("go to a folder that is gone"),
-        };
+        });
         let id = rule.id;
         row().min_h(px(46.)).px(px(14.)).py(px(8.)).gap(px(10.)).text_color(theme.ink2).child(sentence).child(
-            IconButton::new(("rule", id as u64), Icon::DismissSmall, "Remove this rule")
+            IconButton::new(("rule", id as u64), Icon::DismissSmall, t!("Remove this rule"))
                 .size(28.)
                 .quiet()
                 .tab()
@@ -153,48 +161,41 @@ impl Folders {
 
     fn render_draft(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.theme();
-        let page = cx.entity();
         let about = self.draft.about;
-        let subject = Select::new(
-            "about",
-            "What the rule looks at",
-            SUBJECTS.map(|(subject, name)| (subject, name.into())),
-            about,
-            {
-                let page = page.clone();
-                move |subject, window, cx| {
-                    page.update(cx, |page, cx| {
-                        page.draft.about = subject;
-                        page.text.update(cx, |text, cx| text.set_value("", window, cx));
-                        cx.notify();
-                    });
-                }
-            },
-        );
         let ready = self.condition(cx).is_some() && self.draft.folder.is_some();
-        row()
-            .flex_wrap()
-            .gap(px(7.))
-            .px(px(14.))
-            .py(px(9.))
-            .text_color(theme.ink2)
-            .child("Clips")
-            .child(subject)
-            .child(match about {
-                Subject::App => self.choose_app(cx).into_any_element(),
-                Subject::Kind => self.choose_kind(cx).into_any_element(),
-                Subject::Site => self.field("example.com", window, cx).into_any_element(),
-                Subject::Words => self.field("invoice", window, cx).into_any_element(),
-            })
-            .child("go to")
-            .child(self.choose_folder(cx))
-            .child(div().flex_1())
-            .child(
-                Button::new("add", "Add")
-                    .disabled(!ready)
-                    .tab()
-                    .on_click(cx.listener(|page, _, window, cx| page.add(window, cx))),
-            )
+        let line = row().flex_wrap().gap(px(7.)).px(px(14.)).py(px(9.)).text_color(theme.ink2);
+        compose(line, t!("Clips {about} {what} go to {folder}"), |line, place| match (place, about) {
+            ("about", _) => line.child(self.choose_subject(cx)),
+            ("folder", _) => line.child(self.choose_folder(cx)),
+            (_, Subject::App) => line.child(self.choose_app(cx)),
+            (_, Subject::Kind) => line.child(self.choose_kind(cx)),
+            (_, Subject::Site) => line.child(self.field("example.com", window, cx)),
+            (_, Subject::Words) => line.child(self.field(t!("invoice"), window, cx)),
+        })
+        .child(div().flex_1())
+        .child(
+            Button::new("add", t!("Add"))
+                .disabled(!ready)
+                .tab()
+                .on_click(cx.listener(|page, _, window, cx| page.add(window, cx))),
+        )
+    }
+
+    fn choose_subject(&self, cx: &mut Context<Self>) -> Select {
+        let page = cx.entity();
+        Select::new(
+            "about",
+            t!("What the rule looks at"),
+            SUBJECTS.map(|(subject, name)| (subject, lang::text(name).into())),
+            self.draft.about,
+            move |subject, window, cx| {
+                page.update(cx, |page, cx| {
+                    page.draft.about = subject;
+                    page.text.update(cx, |text, cx| text.set_value("", window, cx));
+                    cx.notify();
+                });
+            },
+        )
     }
 
     fn choose_app(&self, cx: &mut Context<Self>) -> Select {
@@ -206,8 +207,8 @@ impl Folders {
         let empty = chosen.is_none();
         Select::menu(
             "app",
-            "The app",
-            chosen.unwrap_or_else(|| "Choose an app".into()),
+            t!("The app"),
+            chosen.unwrap_or_else(|| t!("Choose an app").into()),
             move |menu, _, cx| {
                 let apps: Vec<_> = model.read(cx).apps_by_count().into_iter().cloned().collect();
                 let items: Vec<Item> = apps
@@ -224,7 +225,7 @@ impl Folders {
                         .picture(icon)
                     })
                     .collect();
-                menu.filter("Find an app").items(items)
+                menu.filter(t!("Find an app")).items(items)
             },
         )
         .empty(empty)
@@ -233,19 +234,24 @@ impl Folders {
 
     fn choose_kind(&self, cx: &mut Context<Self>) -> Select {
         let (page, chosen) = (cx.entity(), self.draft.kind);
-        let name = KINDS.iter().find(|(kind, _)| Some(*kind) == chosen).map(|(_, name)| *name);
-        Select::menu("kind", "The kind of clip", name.unwrap_or("Choose a kind"), move |menu, _, _| {
-            menu.items(KINDS.map(|(kind, name)| {
-                let page = page.clone();
-                Item::new(name, move |_, cx| {
-                    page.update(cx, |page, cx| {
-                        page.draft.kind = Some(kind);
-                        cx.notify();
-                    });
-                })
-                .checked(chosen == Some(kind))
-            }))
-        })
+        let name = KINDS.iter().find(|(kind, _)| Some(*kind) == chosen).map(|(_, name)| lang::text(name));
+        Select::menu(
+            "kind",
+            t!("The kind of clip"),
+            name.unwrap_or(t!("Choose a kind")),
+            move |menu, _, _| {
+                menu.items(KINDS.map(|(kind, name)| {
+                    let page = page.clone();
+                    Item::new(lang::text(name), move |_, cx| {
+                        page.update(cx, |page, cx| {
+                            page.draft.kind = Some(kind);
+                            cx.notify();
+                        });
+                    })
+                    .checked(chosen == Some(kind))
+                }))
+            },
+        )
         .empty(name.is_none())
     }
 
@@ -255,8 +261,8 @@ impl Folders {
         let empty = name.is_none();
         Select::menu(
             "folder",
-            "The folder",
-            name.unwrap_or_else(|| "Choose a folder".into()),
+            t!("The folder"),
+            name.unwrap_or_else(|| t!("Choose a folder").into()),
             move |menu, _, cx| {
                 let theme = *cx.theme();
                 let groups = model.read(cx).groups().to_vec();
@@ -315,15 +321,28 @@ impl Folders {
                 .lead(folder_icon(theme.group(group.color), 18.).ml(px(18. * level(group, groups) as f32)))
                 .control(Switch::new(
                     ("auto", id.0 as u64),
-                    format!("Fill {name} automatically"),
+                    t!("Fill {folder} automatically", folder = name),
                     group.auto,
                     move |auto, _, cx| model.update(cx, |model, cx| model.set_group_auto(id, auto, cx)),
                 ))
         });
-        Section::new("Folders that fill themselves")
-            .note("Copyard puts a new clip here without asking when it is like the ones inside.")
+        Section::new(t!("Folders that fill themselves"))
+            .note(t!("Copyard puts a new clip here without asking when it is like the ones inside."))
             .lines(lines)
     }
+}
+
+/// A sentence with more than words in its places. Languages have them in another order, so `fill` adds
+/// to the line what belongs in the place it is asked for.
+fn compose(line: Div, sentence: &'static str, mut fill: impl FnMut(Div, &str) -> Div) -> Div {
+    let say = |line: Div, words: &'static str| match words.trim() {
+        "" => line,
+        words => line.child(words),
+    };
+    sentence.split('{').fold(line, |line, piece| match piece.split_once('}') {
+        Some((place, words)) => say(fill(line, place), words),
+        None => say(line, piece),
+    })
 }
 
 /// The host of what may be a whole address.
@@ -341,22 +360,35 @@ impl Render for Folders {
         let (rules, groups) = (model.rules().to_vec(), model.groups().to_vec());
         let suggestions = Section::new("")
             .line(
-                Setting::new("Suggest a folder for new clips")
-                    .help(
-                        "Copyard learns from the clips you put into folders. This happens on your computer.",
-                    )
+                Setting::new(t!("Groups that make themselves"))
+                    .help(t!(
+                        "Copyard sees what a clip is about, such as travel or recipes, and lists the groups in \
+                         the panel. This happens on your computer."
+                    ))
+                    .control(Switch::new(
+                        "topics",
+                        t!("Groups that make themselves"),
+                        smart.topics,
+                        set(&self.model, |settings, on| settings.smart.topics = on),
+                    )),
+            )
+            .line(
+                Setting::new(t!("Suggest a folder for new clips"))
+                    .help(t!(
+                        "Copyard learns from the clips you put into folders. This happens on your computer."
+                    ))
                     .control(Switch::new(
                         "suggest",
-                        "Suggest a folder for new clips",
+                        t!("Suggest a folder for new clips"),
                         smart.suggest,
                         set(&self.model, |settings, on| settings.smart.suggest = on),
                     )),
             )
             .line(
-                Setting::new("Put clips into a folder without asking when it is certain").control(
+                Setting::new(t!("Put clips into a folder without asking when it is certain")).control(
                     Switch::new(
                         "certain",
-                        "Put clips into a folder without asking when it is certain",
+                        t!("Put clips into a folder without asking when it is certain"),
                         smart.file_automatically && smart.suggest,
                         set(&self.model, |settings, on| settings.smart.file_automatically = on),
                     )
@@ -371,19 +403,19 @@ impl Render for Folders {
         ));
         if groups.is_empty() {
             return page.child(
-                Section::new("Rules").line(
+                Section::new(t!("Rules")).line(
                     row()
                         .px(px(14.))
                         .min_h(px(46.))
-                        .child(help("There are no folders yet. You make them in the panel.", &theme)),
+                        .child(help(t!("There are no folders yet. You make them in the panel."), &theme)),
                 ),
             );
         }
         let lines: Vec<_> =
             rules.iter().map(|rule| self.render_rule(rule, window, cx).into_any_element()).collect();
         page.child(
-            Section::new("Rules")
-                .note("A new clip that fits a rule goes straight into its folder.")
+            Section::new(t!("Rules"))
+                .note(t!("A new clip that fits a rule goes straight into its folder."))
                 .lines(lines)
                 .line(self.render_draft(window, cx)),
         )

@@ -1,4 +1,5 @@
-//! Glass on macOS, made of the material the system uses for its own floating panels.
+//! Glass on macOS, made of the material the system uses for its own floating panels: Liquid Glass
+//! since macOS 26, if it is wanted, and what blurred the background before that.
 //!
 //! The panes are views below the one GPUI draws in. That one covers the whole window, so they never
 //! get in the way of the mouse.
@@ -9,12 +10,16 @@ use std::{
 };
 
 use block2::RcBlock;
-use objc2::{MainThreadMarker, MainThreadOnly, rc::Retained, runtime::Bool};
+use objc2::{
+    MainThreadMarker, MainThreadOnly,
+    rc::Retained,
+    runtime::{AnyClass, Bool},
+};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-    NSAutoresizingMaskOptions, NSBezierPath, NSColor, NSImage, NSImageResizingMode, NSView,
-    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
-    NSWindowOrderingMode, NSWorkspace,
+    NSAutoresizingMaskOptions, NSBezierPath, NSColor, NSGlassEffectView, NSGlassEffectViewStyle, NSImage,
+    NSImageResizingMode, NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState,
+    NSVisualEffectView, NSWindowOrderingMode, NSWorkspace,
 };
 use objc2_core_graphics::{CGMutablePath, CGPath};
 use objc2_foundation::{NSEdgeInsets, NSPoint, NSRect, NSSize};
@@ -32,12 +37,55 @@ pub struct Glass {
     sheets: RefCell<Vec<Sheet>>,
     opacity: Cell<f64>,
     dark: Cell<Option<bool>>,
+    liquid: bool,
+}
+
+/// What a pane is made of.
+enum Material {
+    Frosted(Retained<NSVisualEffectView>),
+    Liquid(Retained<NSGlassEffectView>),
+}
+
+impl Material {
+    fn new(liquid: bool, mtm: MainThreadMarker) -> Material {
+        if liquid {
+            let glass = NSGlassEffectView::initWithFrame(NSGlassEffectView::alloc(mtm), NSRect::ZERO);
+            glass.setStyle(NSGlassEffectViewStyle::Regular);
+            return Material::Liquid(glass);
+        }
+        let glass = NSVisualEffectView::initWithFrame(NSVisualEffectView::alloc(mtm), NSRect::ZERO);
+        glass.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
+        // The one with the least colour of its own, because the interface lays its colour on top.
+        glass.setMaterial(NSVisualEffectMaterial::HUDWindow);
+        // Glass turns dull in an app that is not active, and Copyard nearly never is.
+        glass.setState(NSVisualEffectState::Active);
+        Material::Frosted(glass)
+    }
+
+    fn view(&self) -> &NSView {
+        match self {
+            Material::Frosted(view) => view,
+            Material::Liquid(view) => view,
+        }
+    }
+
+    fn round(&self, radius: f64) {
+        match self {
+            Material::Frosted(view) => view.setMaskImage(Some(&rounded(radius))),
+            Material::Liquid(view) => view.setCornerRadius(radius),
+        }
+    }
+}
+
+/// The class came with macOS 26. Asking an older system to make one would end the app.
+pub fn has_liquid_glass() -> bool {
+    AnyClass::get(c"NSGlassEffectView").is_some()
 }
 
 /// The views of one pane. They are kept and only moved, so panes can follow an animation frame by
 /// frame.
 struct Sheet {
-    glass: Retained<NSVisualEffectView>,
+    glass: Material,
     shade: Retained<NSView>,
     shadows: [Retained<CALayer>; 2],
     /// Cuts out of the shadows what lies below the glass. It would show while the glass fades.
@@ -58,7 +106,7 @@ struct Shape {
 }
 
 impl Glass {
-    pub fn new(window: Handle) -> Option<Glass> {
+    pub fn new(window: Handle, liquid: bool) -> Option<Glass> {
         let mtm = MainThreadMarker::new()?;
         if NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceTransparency() {
             return None;
@@ -70,7 +118,14 @@ impl Glass {
         );
         ground.setWantsLayer(true);
         content.addSubview_positioned_relativeTo(&ground, NSWindowOrderingMode::Below, None);
-        Some(Glass { ground, sheets: RefCell::default(), opacity: Cell::new(1.0), dark: Cell::default() })
+        let liquid = liquid && has_liquid_glass();
+        Some(Glass {
+            ground,
+            sheets: RefCell::default(),
+            opacity: Cell::new(1.0),
+            dark: Cell::default(),
+            liquid,
+        })
     }
 
     pub fn set_panes(&self, panes: &[Pane], dark: bool, scale: f32) {
@@ -95,11 +150,11 @@ impl Glass {
     }
 
     fn create_sheet(&self) -> Sheet {
-        let sheet = Sheet::new(self.ground.mtm());
+        let sheet = Sheet::new(self.liquid, self.ground.mtm());
         sheet.fade(self.opacity.get());
         // All shadows lie below all glass, so none falls on another pane.
         self.ground.addSubview_positioned_relativeTo(&sheet.shade, NSWindowOrderingMode::Below, None);
-        self.ground.addSubview(&sheet.glass);
+        self.ground.addSubview(sheet.glass.view());
         sheet
     }
 }
@@ -111,13 +166,8 @@ impl Drop for Glass {
 }
 
 impl Sheet {
-    fn new(mtm: MainThreadMarker) -> Sheet {
-        let glass = NSVisualEffectView::initWithFrame(NSVisualEffectView::alloc(mtm), NSRect::ZERO);
-        glass.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
-        // The one with the least colour of its own, because the interface lays its colour on top.
-        glass.setMaterial(NSVisualEffectMaterial::HUDWindow);
-        // Glass turns dull in an app that is not active, and Copyard nearly never is.
-        glass.setState(NSVisualEffectState::Active);
+    fn new(liquid: bool, mtm: MainThreadMarker) -> Sheet {
+        let glass = Material::new(liquid, mtm);
 
         let (layer, hole) = (CALayer::layer(), CAShapeLayer::layer());
         // SAFETY: It is a constant of the system, and the mask is new, so no other layer has it.
@@ -132,7 +182,7 @@ impl Sheet {
         shade.setLayer(Some(&layer));
         shade.setWantsLayer(true);
 
-        for view in [&*glass, &*shade] {
+        for view in [glass.view(), &*shade] {
             // The window may change its height before the next frame. The panes then keep their
             // distance from its top, as everything GPUI draws does.
             view.setAutoresizingMask(NSAutoresizingMaskOptions::ViewMinYMargin);
@@ -141,7 +191,7 @@ impl Sheet {
     }
 
     fn fade(&self, opacity: f64) {
-        self.glass.setAlphaValue(opacity);
+        self.glass.view().setAlphaValue(opacity);
         self.shade.setAlphaValue(opacity);
     }
 
@@ -155,7 +205,7 @@ impl Sheet {
 
         let size = NSSize::new(width.into(), height.into());
         let corner = NSPoint::new(x.into(), ground - f64::from(y + height));
-        self.glass.setFrame(NSRect::new(corner, size));
+        self.glass.view().setFrame(NSRect::new(corner, size));
         self.shade.setFrame(NSRect::new(
             NSPoint::new(corner.x - reach, corner.y - reach),
             NSSize::new(size.width + 2.0 * reach, size.height + 2.0 * reach),
@@ -165,7 +215,7 @@ impl Sheet {
         }
         let radius = f64::from(radius).min(size.width / 2.0).min(size.height / 2.0).max(0.0);
         if self.radius.replace(radius) != Some(radius) {
-            self.glass.setMaskImage(Some(&rounded(radius)));
+            self.glass.round(radius);
         }
         self.cast(shadows, NSRect::new(NSPoint::new(reach, reach), size), radius, scale.into());
     }
@@ -197,7 +247,7 @@ impl Sheet {
 
 impl Drop for Sheet {
     fn drop(&mut self) {
-        self.glass.removeFromSuperview();
+        self.glass.view().removeFromSuperview();
         self.shade.removeFromSuperview();
     }
 }

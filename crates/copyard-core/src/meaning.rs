@@ -317,6 +317,33 @@ mod tests {
         in_short(&meaning(input))
     }
 
+    /// The guide offers these, and filters turn back into the words of the interface.
+    #[test]
+    fn what_the_interface_says_is_understood() {
+        use crate::{lang, t};
+        lang::within("tr", || {
+            for (text, kind, day) in [
+                (t!("links from today"), "Link", t!("Today")),
+                (t!("links from yesterday"), "Link", t!("Yesterday")),
+                (t!("pictures from today"), "Image", t!("Today")),
+                (t!("pictures from yesterday"), "Image", t!("Yesterday")),
+                (t!("emails from yesterday"), "Email", t!("Yesterday")),
+                (t!("colors from today"), "Color", t!("Today")),
+                (t!("files from yesterday"), "Files", t!("Yesterday")),
+            ] {
+                let meaning = meaning(text);
+                let has = |name: &str| in_short(&meaning).contains(name);
+                assert!(has(kind) && has(day) && meaning.rest.is_empty(), "{text}: {}", in_short(&meaning));
+            }
+            for name in [t!("Links"), t!("Emails"), t!("Images"), t!("Files"), t!("Colors"), t!("Pinned")] {
+                assert!(meaning(&lang::inner(name)).rest.is_empty(), "{name}");
+            }
+            for day in [t!("Today"), t!("Yesterday"), t!("This week"), t!("Last week"), t!("This morning")] {
+                assert!(meaning(&lang::inner(day)).rest.is_empty(), "{day}");
+            }
+        });
+    }
+
     /// The same for a search that is still being typed.
     fn on_its_way(input: &str) -> String {
         let meaning = with_names(|apps, groups, calendar| read_unfinished(input, apps, groups, calendar));

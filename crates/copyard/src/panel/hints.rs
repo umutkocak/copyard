@@ -7,9 +7,11 @@ use std::time::{Duration, Instant};
 
 use copyard_core::{
     ClipId, Kind, KindSet, Query,
+    lang::inner,
     meaning::{Meaning, Sense},
     settings::PanelView,
     store::Close,
+    t,
 };
 use gpui::{
     AnimationExt, AnyElement, App, AsyncApp, Context, Div, ElementId, FontWeight, InteractiveElement,
@@ -341,8 +343,11 @@ impl Panel {
             return false;
         }
         let filters = std::mem::take(&mut self.finding.filters);
-        let mut words: Vec<String> =
-            filters.iter().map(|filter| self.sense_name(filter, cx).to_lowercase()).collect();
+        let word = |filter: &Sense| match (filter, self.sense_name(filter, cx)) {
+            (Sense::App(_) | Sense::Folder(_), name) => name.to_lowercase(),
+            (_, name) => inner(&name),
+        };
+        let mut words: Vec<String> = filters.iter().map(word).collect();
         words.push(self.search.read(cx).value().to_string());
         self.set_text(words.join(" ").trim(), window, cx);
         true
@@ -382,9 +387,9 @@ impl Panel {
     /// The words in the empty search field.
     pub(super) fn update_placeholder(&self, window: &mut Window, cx: &mut Context<Self>) {
         let placeholder = match self.view {
-            _ if self.finding.is_filtered() => "Search in this",
-            PanelView::Hybrid => "Search clips",
-            PanelView::Compact => "Search, or press a number",
+            _ if self.finding.is_filtered() => t!("Search in this"),
+            PanelView::Hybrid => t!("Search clips"),
+            PanelView::Compact => t!("Search, or press a number"),
         };
         self.search.update(cx, |search, cx| search.set_placeholder(placeholder, window, cx));
     }
@@ -492,7 +497,7 @@ impl Panel {
             let chip = row()
                 .id(("filter", index))
                 .role(gpui::Role::Button)
-                .aria_label(format!("Stop showing only: {name}"))
+                .aria_label(t!("Stop showing only: {filter}", filter = name))
                 .min_w(px(46.))
                 .h(px(28.))
                 .child(
@@ -513,7 +518,7 @@ impl Panel {
                 .cursor_pointer()
                 .hover(|chip| chip.opacity(0.8))
                 .active(|chip| chip.opacity(0.65))
-                .tooltip(Tooltip::build("Remove", "backspace"))
+                .tooltip(Tooltip::build(t!("Remove"), "backspace"))
                 .on_click(cx.listener(move |this, _, window, cx| {
                     if index < this.finding.filters.len() {
                         this.finding.filters.remove(index);
@@ -547,12 +552,12 @@ impl Panel {
         let pill = row()
             .id("offer")
             .role(gpui::Role::Button)
-            .aria_label(format!("Show only: {name}"))
+            .aria_label(t!("Show only: {filter}", filter = name))
             .min_w(px(SMALLEST_OFFER))
             .max_w(px(OFFER))
             .h(px(28.))
             .mr(px(4.))
-            .tooltip(Tooltip::build(format!("Show only: {name}"), "tab"))
+            .tooltip(Tooltip::build(t!("Show only: {filter}", filter = name), "tab"))
             .cursor_pointer()
             .child(
                 row()
@@ -620,7 +625,7 @@ impl Panel {
         let line = if self.finding.around.is_some() {
             let words = div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM);
             line(Icon::Clock, theme.pin)
-                .child(words.child("Copied around this clip"))
+                .child(words.child(t!("Copied around this clip")))
                 .child(self.back_button(theme, cx))
         } else {
             match &self.finding.answer {
@@ -628,16 +633,23 @@ impl Panel {
                 Answer::Understood => {
                     let words = self.phrase(&self.finding.offer, self.feed.total() == 1, cx);
                     let sentence = match self.feed.total() {
-                        1 => format!("This is the only {words}."),
-                        _ => format!("These are {words}."),
+                        1 => t!("This is the only {clip}.", clip = words),
+                        _ => t!("These are {clips}.", clips = words),
                     };
                     line(Icon::Sparkle, theme.pin)
-                        .child(two(format!("Nothing contains {typed}."), sentence))
+                        .child(two(t!("Nothing contains {typed}.", typed), sentence))
                         .child(
-                            line_button("filter", "Filter", "Use these words as a filter", "tab", theme, cx)
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.take_offer(window, cx);
-                                })),
+                            line_button(
+                                "filter",
+                                t!("Filter"),
+                                t!("Use these words as a filter"),
+                                "tab",
+                                theme,
+                                cx,
+                            )
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.take_offer(window, cx);
+                            })),
                         )
                 }
                 Answer::Close(close, chosen) => {
@@ -653,17 +665,17 @@ impl Panel {
                                 .min_w_0()
                                 .truncate()
                                 .text_color(theme.ink2)
-                                .child(format!("Close to {}", quoted(&close.typed))),
+                                .child(t!("Close to {typed}", typed = quoted(&close.typed))),
                         )
                         .child(row().flex_none().gap(px(3.)).children(words))
                 }
                 Answer::Similar(_) => {
                     let guess = match self.feed.total() {
-                        1 => "This could be about it.",
-                        _ => "These could be about it.",
+                        1 => t!("This could be about it."),
+                        _ => t!("These could be about it."),
                     };
                     line(Icon::Sparkle, theme.pin)
-                        .child(two(format!("Nothing contains {typed}."), guess.into()))
+                        .child(two(t!("Nothing contains {typed}.", typed), guess.into()))
                 }
             }
         };
@@ -682,7 +694,7 @@ impl Panel {
         row()
             .id(("close", index))
             .role(gpui::Role::Button)
-            .aria_label(format!("Search for {word}"))
+            .aria_label(t!("Search for {word}", word))
             .aria_selected(is_chosen)
             .h(px(28.))
             .max_w(px(140.))
@@ -694,7 +706,7 @@ impl Panel {
                 false => button.text_color(theme.ink2).hover(move |style| style.bg(hover)),
             })
             .gap(px(7.))
-            .when(!is_chosen, |button| button.tooltip(Tooltip::build("Show these", "shift-tab")))
+            .when(!is_chosen, |button| button.tooltip(Tooltip::build(t!("Show these"), "shift-tab")))
             .child(div().min_w_0().truncate().child(word))
             .children(
                 key_caps("tab").into_iter().filter(|_| is_chosen).map(|key| key_cap(key, cx).flex_none()),
@@ -709,7 +721,7 @@ impl Panel {
     }
 
     fn back_button(&self, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        line_button("back", "Back", "Back to the search", "escape", theme, cx)
+        line_button("back", t!("Back"), t!("Back to the search"), "escape", theme, cx)
             .on_click(cx.listener(|this, _, window, cx| {
                 this.step_back(window, cx);
             }))
@@ -719,7 +731,7 @@ impl Panel {
     /// For an empty list: what else was looked for.
     pub(super) fn missed(&self, cx: &App) -> Option<String> {
         let offer = &self.finding.offer;
-        (!offer.is_empty()).then(|| format!("There are no {} either.", self.phrase(offer, false, cx)))
+        (!offer.is_empty()).then(|| t!("There are no {clips} either.", clips = self.phrase(offer, false, cx)))
     }
 
     // Words
@@ -734,7 +746,7 @@ impl Panel {
             Sense::Time(span) => span.name.clone().into(),
             Sense::App(app) => Spot::App(*app).name(model),
             Sense::Folder(group) => Spot::Folder(*group).name(model),
-            Sense::Pinned => "Pinned".into(),
+            Sense::Pinned => t!("Pinned").into(),
         }
     }
 

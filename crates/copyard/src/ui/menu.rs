@@ -3,7 +3,7 @@
 
 use std::{f32::consts::PI, rc::Rc, sync::Arc};
 
-use copyard_core::search;
+use copyard_core::{search, t};
 use gpui::{
     AnyElement, App, AppContext, Bounds, Context, Corners, DismissEvent, Entity, EventEmitter, FocusHandle,
     Focusable, Hsla, InteractiveElement, IntoElement, KeyBinding, ParentElement, Pixels, Render, RenderImage,
@@ -500,7 +500,7 @@ impl Render for Menu {
                                         .px(px(9.))
                                         .text_size(px(13.))
                                         .text_color(theme.ink3)
-                                        .child("Nothing found"),
+                                        .child(t!("Nothing found")),
                                 )
                             }),
                     )

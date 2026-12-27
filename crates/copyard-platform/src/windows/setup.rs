@@ -1,6 +1,13 @@
 use std::{env, fs, path::Path, process::Command};
 
-use windows::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
+use windows::{
+    Win32::{
+        Foundation::ERROR_SUCCESS,
+        Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash},
+        System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW},
+    },
+    core::{PCWSTR, w},
+};
 
 use crate::{Error, Result};
 
@@ -11,15 +18,28 @@ pub fn is_installed() -> bool {
     env::current_exe().is_ok_and(|program| program.with_file_name(REMOVER).is_file())
 }
 
-pub fn run(file: &Path, sha256: [u8; 32]) -> Result<()> {
+pub fn run(file: &Path, sha256: [u8; 32], unseen: bool) -> Result<()> {
     let failed = |error: std::io::Error| Error::System(error.to_string());
     if hash(&fs::read(file).map_err(failed)?)? != sha256 {
         return Err(Error::System("the installer is not the one that was published".to_owned()));
     }
     // The last one makes it start Copyard again. It is known only to our script.
-    let quiet = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCANCEL", "/STARTAGAIN"];
-    Command::new(file).args(quiet).spawn().map_err(failed)?;
+    let (quiet, again) = if unseen { ("/VERYSILENT", "/STARTUNSEEN") } else { ("/SILENT", "/STARTAGAIN") };
+    let all = [quiet, "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCANCEL", again];
+    Command::new(file).args(all).spawn().map_err(failed)?;
     Ok(())
+}
+
+/// Where our script leaves what was chosen in the installer.
+const WISHES: PCWSTR = w!("Software\\Copyard");
+const UPDATES: PCWSTR = w!("InstallUpdates");
+
+pub fn take_wish_for_updates() -> bool {
+    // SAFETY: the names are constants that end with a zero, and nothing is written to memory.
+    unsafe {
+        let is_there = RegGetValueW(HKEY_CURRENT_USER, WISHES, UPDATES, RRF_RT_REG_SZ, None, None, None);
+        is_there == ERROR_SUCCESS && RegDeleteKeyValueW(HKEY_CURRENT_USER, WISHES, UPDATES) == ERROR_SUCCESS
+    }
 }
 
 fn hash(bytes: &[u8]) -> Result<[u8; 32]> {
@@ -43,7 +63,7 @@ mod tests {
     fn only_the_published_installer_is_started() {
         let file = env::temp_dir().join(format!("copyard-setup-{}.exe", std::process::id()));
         fs::write(&file, "something else").unwrap();
-        let started = run(&file, [0; 32]);
+        let started = run(&file, [0; 32], false);
         fs::remove_file(&file).unwrap();
         assert!(started.is_err());
         assert!(!is_installed());

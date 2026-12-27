@@ -1,6 +1,7 @@
 //! Which version this is, and whether there is a newer one.
 
-use copyard_core::time;
+use copyard_core::{lang::text, mark, t, time};
+use copyard_platform::setup;
 use gpui::{App, Entity, ParentElement, Styled, Window, prelude::FluentBuilder, px};
 
 use super::{
@@ -18,7 +19,8 @@ use crate::{
     ui::{Button, Icon, Switch, is_second, row},
 };
 
-const DAILY: &str = "Look for a new version every day";
+const DAILY: &str = mark!("Look for a new version every day");
+const BY_ITSELF: &str = mark!("Install new versions automatically");
 
 pub fn section(model: &Entity<Model>, theme: &Theme, cx: &App) -> Section {
     let shown = model.read(cx);
@@ -28,37 +30,63 @@ pub fn section(model: &Entity<Model>, theme: &Theme, cx: &App) -> Section {
         None if updates.is_new && updates.question.is_none() => arrived(theme),
         None => newest(model, updates, theme),
     };
-    Section::new("Updates").line(line).line(
-        Setting::new(DAILY)
-            .help("Copyard then asks github.com once a day, and says nothing about you.")
-            .control(Switch::new(
-                "daily",
-                DAILY,
-                shown.settings().general.check_for_updates,
-                set(model, |settings, on| settings.general.check_for_updates = on),
-            )),
-    )
+    Section::new(t!("Updates")).line(line)
+}
+
+/// What Copyard does about new versions without being asked. On the page where people look for it.
+pub fn switches(model: &Entity<Model>, cx: &App) -> Section {
+    let general = &model.read(cx).settings().general;
+    let installs = setup::is_installed();
+    Section::new(t!("Updates"))
+        .line(
+            Setting::new(text(DAILY))
+                .help(t!("Copyard then asks github.com once a day, and says nothing about you."))
+                .control(
+                    Switch::new(
+                        "daily",
+                        text(DAILY),
+                        general.check_for_updates || general.install_updates,
+                        set(model, |settings, on| settings.general.check_for_updates = on),
+                    )
+                    // Whoever wants the new versions has to look for them.
+                    .disabled(general.install_updates && installs),
+                ),
+        )
+        .lines(installs.then(|| {
+            Setting::new(text(BY_ITSELF))
+                .help(t!("While you do not use Copyard. It is back a moment later, with everything in it."))
+                .control(Switch::new(
+                    "by-itself",
+                    text(BY_ITSELF),
+                    general.install_updates,
+                    set(model, |settings, on| settings.general.install_updates = on),
+                ))
+        }))
 }
 
 /// This version came a moment ago, with the button below.
 fn arrived(theme: &Theme) -> Setting {
-    Setting::new(format!("Copyard {THIS} is here"))
-        .help("Your clips and settings are as they were.")
+    Setting::new(t!("Copyard {version} is here", version = THIS))
+        .help(t!("Your clips and settings are as they were."))
         .lead(tile(Tone::Done, theme).child(Icon::Check.size(px(18.))))
-        .control(Button::new("update", "What is new").tab().on_click(|_, _, cx| cx.open_url(PAGE)))
+        .control(Button::new("update", t!("What is new")).tab().on_click(|_, _, cx| cx.open_url(PAGE)))
 }
 
 /// Nothing newer is known.
 fn newest(model: &Entity<Model>, updates: &Updates, theme: &Theme) -> Setting {
     let (label, help, tone) = match (&updates.question, updates.answered) {
-        (Some(Job::Running { .. }), _) => (this(), Some("Asking github.com".to_owned()), Tone::Normal),
+        (Some(Job::Running { .. }), _) => (this(), Some(t!("Asking github.com").to_owned()), Tone::Normal),
         (Some(Job::Failed(Trouble::NoneYet)), _) => {
-            (this(), Some("No version is published on github.com yet.".to_owned()), Tone::Normal)
+            (this(), Some(t!("No version is published on github.com yet.").to_owned()), Tone::Normal)
         }
         (Some(Job::Failed(trouble)), _) => (this(), Some(explain(trouble)), Tone::Problem),
         (_, Some(then)) => {
             let ago = when::ago(then, time::now());
-            (format!("{THIS} is the newest version"), Some(format!("Looked {ago}.")), Tone::Done)
+            (
+                t!("{version} is the newest version", version = THIS),
+                Some(t!("Looked {ago}.", ago)),
+                Tone::Done,
+            )
         }
         (_, None) => (this(), None, Tone::Normal),
     };
@@ -67,7 +95,7 @@ fn newest(model: &Entity<Model>, updates: &Updates, theme: &Theme) -> Setting {
         Tone::Done => Icon::Check,
         Tone::Problem => Icon::Warning,
     };
-    let verb = if tone == Tone::Problem { "Try again" } else { "Check for updates" };
+    let verb = if tone == Tone::Problem { t!("Try again") } else { t!("Check for updates") };
     let asked = model.clone();
     Setting::new(label)
         .map(|line| match help {
@@ -98,7 +126,7 @@ fn newer(model: &Entity<Model>, release: &Release, updates: &Updates, theme: &Th
         }
     };
     let arriving = updates.arrival.as_ref();
-    let label = format!("Getting Copyard {version}");
+    let label = t!("Getting Copyard {version}", version);
     if let Some(line) = arriving.and_then(|job| arrival::line("update", label, job, theme, stop)) {
         return line;
     }
@@ -109,14 +137,14 @@ fn newer(model: &Entity<Model>, release: &Release, updates: &Updates, theme: &Th
     };
     let (label, help, tone) = match arriving {
         Some(Job::Failed(trouble)) => {
-            (format!("Copyard {version} could not be installed"), explain(trouble), Tone::Problem)
+            (t!("Copyard {version} could not be installed", version), explain(trouble), Tone::Problem)
         }
         Some(Job::Done(())) => (
-            format!("Copyard {version} is here"),
-            "Copyard closes now and is back in a moment.".into(),
+            t!("Copyard {version} is here", version),
+            t!("Copyard closes now and is back in a moment.").into(),
             Tone::Done,
         ),
-        _ => (format!("Copyard {version} is out"), format!("You have {THIS}."), Tone::News),
+        _ => (t!("Copyard {version} is out", version), t!("You have {version}.", version = THIS), Tone::News),
     };
     let failed = tone == Tone::Problem;
     let icon = if failed { Icon::Warning } else { Icon::Download };
@@ -124,17 +152,17 @@ fn newer(model: &Entity<Model>, release: &Release, updates: &Updates, theme: &Th
     let buttons = match release.installs_itself() {
         true => {
             let model = model.clone();
-            let install = Button::new("update", if failed { "Try again" } else { "Update now" });
-            buttons.child(open("news", if failed { "Download" } else { "What is new" }).quiet()).child(
-                install.primary().tab().on_click(move |click, _, cx| {
+            let install = Button::new("update", if failed { t!("Try again") } else { t!("Update now") });
+            buttons
+                .child(open("news", if failed { t!("Download") } else { t!("What is new") }).quiet())
+                .child(install.primary().tab().on_click(move |click, _, cx| {
                     if !is_second(click) {
                         model.update(cx, |model, cx| model.install_update(cx));
                     }
-                }),
-            )
+                }))
         }
         // The page also says what is new.
-        false => buttons.child(open("update", "Download").primary()),
+        false => buttons.child(open("update", t!("Download")).primary()),
     };
     Setting::new(label)
         .help(help)
@@ -143,18 +171,18 @@ fn newer(model: &Entity<Model>, release: &Release, updates: &Updates, theme: &Th
 }
 
 fn this() -> String {
-    format!("You have version {THIS}")
+    t!("You have version {version}", version = THIS)
 }
 
 fn explain(trouble: &Trouble) -> String {
     match trouble {
         Trouble::Download(error) => reason(error),
-        Trouble::NoneYet => "No version is published on github.com yet.".to_owned(),
+        Trouble::NoneYet => t!("No version is published on github.com yet.").to_owned(),
         Trouble::TooOften => {
-            "github.com wants to be asked less often. It will answer again in an hour.".to_owned()
+            t!("github.com wants to be asked less often. It will answer again in an hour.").to_owned()
         }
-        Trouble::Answer(_) => "github.com gave an answer that Copyard does not understand.".to_owned(),
-        Trouble::Setup(error) => format!("The installer did not start: {error}"),
-        Trouble::Io(error) => format!("It could not be saved: {error}"),
+        Trouble::Answer(_) => t!("github.com gave an answer that Copyard does not understand.").to_owned(),
+        Trouble::Setup(error) => t!("The installer did not start: {error}", error),
+        Trouble::Io(error) => t!("It could not be saved: {error}", error),
     }
 }

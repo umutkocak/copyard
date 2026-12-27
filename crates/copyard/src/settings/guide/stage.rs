@@ -4,8 +4,9 @@
 //! be played, stopped and shown as a still picture, and no moment depends on the one before.
 //! Places and sizes are in units. A whole stage is [`SIZE`], however large it is on the screen.
 
-use std::sync::Arc;
+use std::{ops::Range, sync::Arc};
 
+use copyard_core::t;
 use gpui::{
     BoxShadow, Div, FontWeight, HighlightStyle, Hsla, IntoElement, ParentElement, Path, PathBuilder, Pixels,
     RenderImage, SharedString, Styled, StyledText, Window, black, canvas, div, img, linear_color_stop,
@@ -133,6 +134,17 @@ pub fn mix(from: Hsla, to: Hsla, share: f32) -> Hsla {
     from.blend(to.opacity(share.clamp(0., 1.)))
 }
 
+/// Where a part is in the words, with large letters or small ones. The two can differ in their bytes.
+fn place_of(part: &str, words: &str) -> Option<Range<usize>> {
+    let is_there = |rest: &str| {
+        let mut letters = rest.chars();
+        part.chars().all(|a| letters.next().is_some_and(|b| a.to_lowercase().eq(b.to_lowercase())))
+    };
+    let start = words.char_indices().map(|(at, _)| at).find(|at| is_there(&words[*at..]))?;
+    let length: usize = words[start..].chars().zip(part.chars()).map(|(letter, _)| letter.len_utf8()).sum();
+    (length > 0).then_some(start..start + length)
+}
+
 /// Places and text.
 impl Stage {
     pub fn px(&self, units: f32) -> Pixels {
@@ -167,10 +179,9 @@ impl Stage {
 
     /// Words with a colour behind a part of them.
     pub fn marked(&self, words: &str, part: &str, size: f32, ink: Hsla, mark: Hsla) -> Div {
-        let found = words.to_lowercase().find(&part.to_lowercase()).filter(|_| !part.is_empty());
-        let marks = found.map(|start| {
+        let marks = place_of(part, words).map(|place| {
             let style = HighlightStyle { background_color: Some(mark), ..Default::default() };
-            (start..start + part.len(), style)
+            (place, style)
         });
         self.line(size, ink).child(StyledText::new(words.to_owned()).with_highlights(marks))
     }
@@ -292,7 +303,7 @@ impl Stage {
             })
             .child(self.caret(14.))
             .when(typed.is_empty(), |search| {
-                search.child(self.text("Search clips", 12., theme.ink3).pl(self.px(1.)))
+                search.child(self.text(t!("Search clips"), 12., theme.ink3).pl(self.px(1.)))
             })
     }
 
@@ -414,7 +425,7 @@ impl Stage {
 
     fn key(&self, name: SharedString, down: f32) -> Div {
         let theme = &self.theme;
-        let name = if &*name == "↵" { "Enter".into() } else { name };
+        let name = if &*name == "↵" { t!("Enter").into() } else { name };
         let depth = 2.6;
         let side = theme.window.blend(theme.ink.opacity(if theme.dark { 0.34 } else { 0.24 }));
         let face = row()
@@ -465,22 +476,25 @@ impl Stage {
         self.at((x, y, 13., 20.)).children(rings).child(arrow.size_full())
     }
 
-    /// The island, with what is on it from the left to the right.
+    /// The island, with what is on it from the left to the right. It grows out of the upper edge of
+    /// the stage, as the real one does out of the edge of the screen.
     pub fn island(&self, width: f32, shown: f32) -> Div {
-        let shades =
-            linear_gradient(180., linear_color_stop(rgb(0x171E2E), 0.), linear_color_stop(rgb(0x0B0E17), 1.));
-        let height = 32.;
-        self.at(((SIZE.0 - width) / 2., 8. - (height + 14.) * (1. - shown), width, height))
+        let (width, height) = (width + 6., 32.);
+        let hidden = height * (1. - shown);
+        let (ear, radius) = (10. * shown, 14.5 * shown);
+        let shape = div()
+            .absolute()
+            .inset_0()
+            .top(self.px(hidden))
+            .rounded_b(self.px(radius))
+            .shadow(self.shadow(5., 0.2 * shown))
+            .child(island::outline(ear * self.scale, radius * self.scale, black()).size_full());
+        self.at(((SIZE.0 - width) / 2., -hidden, width, height))
             .flex()
             .items_center()
             .gap(self.px(7.))
-            .px(self.px(9.))
-            .rounded(self.px(height / 2.))
-            .bg(shades)
-            .border_1()
-            .border_color(white().opacity(0.15))
-            .shadow(self.shadow(5., 0.2))
-            .opacity((shown * 1.6).min(1.))
+            .px(self.px(12.))
+            .child(shape)
     }
 
     /// The pocket with this many cards in it. At each moment one falls in, or jumps out.

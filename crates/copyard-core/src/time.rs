@@ -2,7 +2,11 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::Millis;
+use crate::{
+    Millis,
+    lang::{tenths, text},
+    mark, t,
+};
 
 const MINUTE: Millis = 60 * 1000;
 const HOUR: Millis = 60 * MINUTE;
@@ -11,9 +15,86 @@ const DAY: Millis = 24 * HOUR;
 /// Shortly after midnight, last evening is still "2 h ago" instead of "Yesterday".
 const RECENT: Millis = 6 * HOUR;
 
-const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTHS: [&str; 12] =
-    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS: [&str; 7] = [
+    mark!("Monday"),
+    mark!("Tuesday"),
+    mark!("Wednesday"),
+    mark!("Thursday"),
+    mark!("Friday"),
+    mark!("Saturday"),
+    mark!("Sunday"),
+];
+const SHORT_WEEKDAYS: [&str; 7] =
+    [mark!("Mon"), mark!("Tue"), mark!("Wed"), mark!("Thu"), mark!("Fri"), mark!("Sat"), mark!("Sun")];
+const MONTHS: [&str; 12] = [
+    mark!("January"),
+    mark!("February"),
+    mark!("March"),
+    mark!("April"),
+    mark!("May"),
+    mark!("June"),
+    mark!("July"),
+    mark!("August"),
+    mark!("September"),
+    mark!("October"),
+    mark!("November"),
+    mark!("December"),
+];
+const SHORT_MONTHS: [&str; 12] = [
+    mark!("Jan"),
+    mark!("Feb"),
+    mark!("Mar"),
+    mark!("Apr"),
+    mark!("May | short"),
+    mark!("Jun"),
+    mark!("Jul"),
+    mark!("Aug"),
+    mark!("Sep"),
+    mark!("Oct"),
+    mark!("Nov"),
+    mark!("Dec"),
+];
+
+/// The name of a weekday, with Monday as 0.
+pub fn weekday_name(weekday: usize) -> &'static str {
+    text(WEEKDAYS[weekday])
+}
+
+pub fn short_weekday_name(weekday: usize) -> &'static str {
+    text(SHORT_WEEKDAYS[weekday])
+}
+
+/// The name of a month, with January as 0.
+pub fn month_name(month: usize) -> &'static str {
+    text(MONTHS[month])
+}
+
+/// `12 December`, or `12 December 2025` with a year.
+pub fn long_date(day: i64, month: usize, year: Option<i64>) -> String {
+    written_date(day, month_name(month), year)
+}
+
+/// `12 Dec`, or `12 Dec 2025` with a year.
+pub fn short_date(day: i64, month: usize, year: Option<i64>) -> String {
+    written_date(day, text(SHORT_MONTHS[month]), year)
+}
+
+fn written_date(day: i64, month: &str, year: Option<i64>) -> String {
+    match year {
+        None => t!("{day} {month}", day, month),
+        Some(year) => t!("{day} {month} {year}", day, month, year),
+    }
+}
+
+/// `December 2025`.
+pub fn long_month(month: usize, year: i64) -> String {
+    t!("{month} {year}", month = month_name(month), year)
+}
+
+/// `Dec 2025`.
+pub fn short_month(month: usize, year: i64) -> String {
+    t!("{month} {year}", month = text(SHORT_MONTHS[month]), year)
+}
 
 /// The current time.
 pub fn now() -> Millis {
@@ -32,24 +113,23 @@ pub fn from_system(time: SystemTime) -> Millis {
 pub fn relative(then: Millis, now: Millis, offset_minutes: i32) -> String {
     let elapsed = now.saturating_sub(then);
     if elapsed < MINUTE {
-        return "Just now".to_owned();
+        return t!("Just now").to_owned();
     }
     if elapsed < HOUR {
-        return format!("{} min ago", elapsed / MINUTE);
+        return t!("{minutes} min ago", minutes = elapsed / MINUTE);
     }
 
     let local_day = |at: Millis| (at + Millis::from(offset_minutes) * MINUTE).div_euclid(DAY);
     let (day, today) = (local_day(then), local_day(now));
     match today - day {
-        0 => format!("{} h ago", elapsed / HOUR),
-        _ if elapsed < RECENT => format!("{} h ago", elapsed / HOUR),
-        1 => "Yesterday".to_owned(),
-        2..7 => WEEKDAYS[weekday(day)].to_owned(),
+        0 => t!("{hours} h ago", hours = elapsed / HOUR),
+        _ if elapsed < RECENT => t!("{hours} h ago", hours = elapsed / HOUR),
+        1 => t!("Yesterday").to_owned(),
+        2..7 => short_weekday_name(weekday(day)).to_owned(),
         _ => {
             let (year, month, number) = date(day);
-            let month = MONTHS[month];
             let is_this_year = date(today).0 == year;
-            if is_this_year { format!("{number} {month}") } else { format!("{number} {month} {year}") }
+            short_date(number, month, (!is_this_year).then_some(year))
         }
     }
 }
@@ -78,9 +158,9 @@ pub fn bytes(bytes: u64) -> String {
         size /= 1024.;
         unit = larger;
     }
-    let tenths = (size * 10.).round();
-    if tenths < 100. && tenths % 10. != 0. {
-        format!("{:.1} {unit}", tenths / 10.)
+    let rounded = (size * 10.).round();
+    if rounded < 100. && rounded % 10. != 0. {
+        format!("{} {unit}", tenths(rounded / 10.))
     } else {
         format!("{} {unit}", size.round())
     }
@@ -92,7 +172,8 @@ pub fn file_stamp(at: Millis, offset_minutes: i32) -> String {
     let (year, month, day) = date(seconds.div_euclid(24 * 60 * 60));
     let second = seconds.rem_euclid(24 * 60 * 60);
     let (hour, minute, second) = (second / 3600, second / 60 % 60, second % 60);
-    format!("{year}-{:02}-{day:02} at {hour:02}.{minute:02}.{second:02}", month + 1)
+    let date = format!("{year}-{:02}-{day:02}", month + 1);
+    t!("{date} at {time}", date, time = format!("{hour:02}.{minute:02}.{second:02}"))
 }
 
 /// A time the way files and databases write it, in UTC: "2026-12-25T12:00:00.123Z".
@@ -311,8 +392,8 @@ mod tests {
             assert_eq!(day_of(year, month, number), Some(day));
         }
         assert_eq!([day_of(2025, 1, 29), day_of(2025, 12, 1), day_of(1969, 1, 1)], [None; 3]);
-        assert_eq!(WEEKDAYS[weekday(0)], "Thu");
-        assert_eq!(WEEKDAYS[weekday(NOON / DAY)], "Fri");
+        assert_eq!(SHORT_WEEKDAYS[weekday(0)], "Thu");
+        assert_eq!(SHORT_WEEKDAYS[weekday(NOON / DAY)], "Fri");
     }
 
     #[test]

@@ -116,6 +116,27 @@ If you added or updated a crate, run `cargo deny check`. It comes from
 [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and checks licenses, known security
 problems and where crates come from.
 
+## Translate Copyard
+
+The code says everything in English. For each other language there is one file in
+`crates/copyard-core/locales`, with the English text on the left and the translation on the right. A text that is
+missing there stays English, so a language can grow bit by bit. No knowledge of Rust is needed to improve one.
+
+- What stands in braces, such as `{folder}`, is filled in later. Keep it, and put it where your language wants it.
+- `word | place` is a word that means something else in another place. Only translate the word.
+- `{n} clip` is a number with a noun. Languages with several plural forms write
+  `{ "one": "…", "few": "…", "many": "…", "other": "…" }`.
+- Keep it as short as the English text. Many of these stand on buttons.
+
+`cargo test --package copyard-core --test translations -- --nocapture` lists what is missing and finds broken places.
+To see a language in pictures, set `COPYARD_LANGUAGE` to its code and draw the snapshots as described above.
+
+A new language also needs a line in `LANGUAGES` in `crates/copyard-core/src/lang.rs`, a file in
+`packaging/windows/languages` for the installer, and a README in `docs/readme`.
+
+What a clip is about is told by the words in `crates/copyard-core/src/topics/topics.txt`. Words for your language are
+welcome there, too.
+
 ## Rules for the code
 
 - Never log, print or send what is in a clip, not even a part of it. Think of error messages too.

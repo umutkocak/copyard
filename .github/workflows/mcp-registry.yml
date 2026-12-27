@@ -1,0 +1,64 @@
+name: MCP registry
+
+# Tells https://registry.modelcontextprotocol.io about a release, so that people find Copyard where they
+# look for MCP servers. The registry only holds what server.json says; the bundle stays on GitHub.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A published version, such as 0.2.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # proves to the registry which repository asks
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.event.release.tag_name }}
+      PUBLISHER: v1.8.45
+      SHA256: bc5788bfe84a5766eaed844a17116c12dc4ea1e90d840fa2fa723f7561d05a83
+    # The list of words has releases of its own.
+    if: inputs.version || startsWith(github.event.release.tag_name, 'v')
+    steps:
+      - name: Get the publisher
+        run: |
+          file=mcp-publisher_linux_amd64.tar.gz
+          gh release download "$PUBLISHER" --repo modelcontextprotocol/registry --pattern "$file"
+          echo "$SHA256  $file" | sha256sum --check
+          tar xzf "$file" mcp-publisher
+      - name: Describe the server
+        run: |
+          gh release download "$TAG" --pattern Copyard.mcpb
+          jq --null-input \
+            --arg version "${TAG#v}" \
+            --arg file "https://github.com/$GH_REPO/releases/download/$TAG/Copyard.mcpb" \
+            --arg hash "$(sha256sum Copyard.mcpb | cut -d' ' -f1)" '{
+              "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+              name: "io.github.umutkocak/copyard",
+              title: "Copyard",
+              description: "Search, read and add clips of your clipboard history. Local, private, for all systems.",
+              version: $version,
+              websiteUrl: "https://umutkocak.github.io/copyard/",
+              repository: { url: "https://github.com/umutkocak/copyard", source: "github" },
+              packages: [{
+                registryType: "mcpb",
+                identifier: $file,
+                fileSha256: $hash,
+                transport: { type: "stdio" }
+              }]
+            }' >server.json
+          cat server.json
+      - name: Publish
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

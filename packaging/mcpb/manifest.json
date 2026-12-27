@@ -1,0 +1,23 @@
+{
+  "manifest_version": "0.3",
+  "name": "copyard",
+  "display_name": "Copyard",
+  "version": "{version}",
+  "description": "Search and read your clipboard history, on your own computer.",
+  "long_description": "Lets an assistant search and read the clips that Copyard keeps on this computer, in the folders you choose, and save new ones if you allow it. Copyard has to be installed: https://github.com/umutkocak/copyard. Nothing is shared until you turn it on in the settings of Copyard, under “Assistants”. Clips that look like passwords stay hidden.",
+  "author": { "name": "Umut Koçak", "url": "https://github.com/umutkocak" },
+  "repository": { "type": "git", "url": "https://github.com/umutkocak/copyard" },
+  "homepage": "https://umutkocak.github.io/copyard/",
+  "support": "https://github.com/umutkocak/copyard/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] }
+  },
+  "tools_generated": true,
+  "keywords": ["clipboard", "clipboard-history", "clipboard-manager", "screenshots", "ocr"],
+  "license": "Apache-2.0",
+  "privacy_policies": ["https://github.com/umutkocak/copyard/blob/main/docs/privacy.md"],
+  "compatibility": { "platforms": ["win32", "darwin", "linux"], "runtimes": { "node": ">=18" } }
+}

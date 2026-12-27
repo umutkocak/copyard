@@ -35,6 +35,7 @@ mod tests;
 
 use std::time::{Duration, Instant};
 
+use copyard_core::t;
 use copyard_platform::{
     memory,
     screen::{self, AppWindow, Screen},
@@ -45,6 +46,7 @@ use gpui::{
     WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind, WindowOptions, point, px, size,
 };
 
+pub use frozen::picture;
 pub use keys::bind_keys;
 
 use crate::{
@@ -97,7 +99,7 @@ pub fn start(model: &Entity<Model>, purpose: Purpose, wait: bool, cx: &mut App) 
         if let Err(error) = open(&model, purpose, wait, cx).await {
             log::error!("no screenshot: {error:#}");
             cx.update(close);
-            let text = "The screen could not be captured";
+            let text = t!("The screen could not be captured");
             model.update(cx, |_, cx| cx.emit(Change::Problem(text.into())));
         }
     })

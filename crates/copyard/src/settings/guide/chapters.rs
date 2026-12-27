@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use copyard_core::{ClipRow, Kind, Query, meaning::Calendar, settings::PanelView, time};
+use copyard_core::{ClipRow, Kind, Query, mark, meaning::Calendar, settings::PanelView, t, time};
 use copyard_platform::{drag, typing, window::CAN_HIDE_IN_CAPTURES};
 use gpui::{Context, SharedString};
 
@@ -37,62 +37,75 @@ const fn film(scene: fn(&super::Stage) -> gpui::Div, length: f32, rest: f32) -> 
 }
 
 pub const PARTS: &[Part] = &[
-    Part { title: "Find", chapters: FIND },
-    Part { title: "Paste", chapters: PASTE },
-    Part { title: "On the screen", chapters: SCREEN },
-    Part { title: "Keep in order", chapters: ORDER },
-    Part { title: "Keep private", chapters: PRIVATE },
-    Part { title: "With other programs", chapters: OTHERS },
+    Part { title: mark!("Find"), chapters: FIND },
+    Part { title: mark!("Paste"), chapters: PASTE },
+    Part { title: mark!("On the screen"), chapters: SCREEN },
+    Part { title: mark!("Keep in order"), chapters: ORDER },
+    Part { title: mark!("Keep private"), chapters: PRIVATE },
+    Part { title: mark!("With other programs"), chapters: OTHERS },
 ];
 
 const FIND: &[Chapter] = &[
     Chapter {
-        name: "Open it anywhere",
+        name: mark!("Open it anywhere"),
         icon: Icon::Clipboard,
-        text: "Everything you copy is kept. Press the shortcut in any app, type a few letters and press \
-               Enter. The clip is pasted right where you were.",
+        text: mark!(
+            "Everything you copy is kept. Press the shortcut in any app, type a few letters and press \
+             Enter. The clip is pasted right where you were."
+        ),
         film: film(find::open, 6.2, 2.9),
-        keys: &[Keys::Global(|keys| &keys.open_panel, "Open"), Keys::Panel("enter", "Paste")],
+        keys: &[Keys::Global(|keys| &keys.open_panel, mark!("Open")), Keys::Panel("enter", mark!("Paste"))],
         offer: open,
         exists: everywhere,
     },
     Chapter {
-        name: "Say what you look for",
+        name: mark!("Say what you look for"),
         icon: Icon::Search,
-        text: "Type “links from yesterday”, “pictures from Chrome” or “phone last week”. Copyard knows \
-               kinds, days, apps and folders, in English and in Turkish.",
+        text: mark!(
+            "Type “links from yesterday”, “pictures from Chrome” or “phone last week”. Copyard knows \
+             kinds, days, apps and folders, in English and in Turkish."
+        ),
         film: film(find::ask, 7.6, 2.8),
-        keys: &[Keys::Panel("tab", "Keep it as a filter")],
+        keys: &[Keys::Panel("tab", mark!("Keep it as a filter"))],
         offer: ask,
         exists: everywhere,
     },
     Chapter {
-        name: "Around the same time",
+        name: mark!("Around the same time"),
         icon: Icon::History,
-        text: "You find the booking code, but not the hotel? Ask what else you copied in the same \
-               minutes. It is often right beside it.",
+        text: mark!(
+            "You find the booking code, but not the hotel? Ask what else you copied in the same \
+             minutes. It is often right beside it."
+        ),
         film: film(find::around, 6.5, 4.4),
-        keys: &[Keys::Panel("alt-enter", "What was copied around a clip"), Keys::Panel("escape", "Back")],
+        keys: &[
+            Keys::Panel("alt-enter", mark!("What was copied around a clip")),
+            Keys::Panel("escape", mark!("Back")),
+        ],
         offer: open,
         exists: everywhere,
     },
     Chapter {
-        name: "Find it by meaning",
+        name: mark!("Find it by meaning"),
         icon: Icon::Sparkle,
-        text: "“Vacation” also finds your note about the holiday. This needs a small list of words, which \
-               you can add. It works without the internet.",
+        text: mark!(
+            "“Vacation” also finds your note about the holiday. This needs a small list of words, which \
+             you can add. It works without the internet."
+        ),
         film: film(find::meaning, 5., 3.2),
         keys: &[],
         offer: words,
         exists: everywhere,
     },
     Chapter {
-        name: "Panel or menu",
+        name: mark!("Panel or menu"),
         icon: Icon::Sidebar,
-        text: "The panel has folders and details. The menu is a short list at the pointer, where the keys \
-               1 to 9 paste a clip. You choose which of them the shortcut opens.",
+        text: mark!(
+            "The panel has folders and details. The menu is a short list at the pointer, where the keys \
+             1 to 9 paste a clip. You choose which of them the shortcut opens."
+        ),
         film: film(find::views, 7., 3.4),
-        keys: &[Keys::Panel("secondary-b", "Change to the other one")],
+        keys: &[Keys::Panel("secondary-b", mark!("Change to the other one"))],
         offer: other_view,
         exists: everywhere,
     },
@@ -100,49 +113,60 @@ const FIND: &[Chapter] = &[
 
 const PASTE: &[Chapter] = &[
     Chapter {
-        name: "Fill in a form",
+        name: mark!("Fill in a form"),
         icon: Icon::Form,
-        text: "Copy a name, an address and a phone number in one go. Copyard takes them apart, and every \
-               paste puts in the next one.",
+        text: mark!(
+            "Copy a name, an address and a phone number in one go. Copyard takes them apart, and every \
+             paste puts in the next one."
+        ),
         film: film(paste::form, 7., 4.4),
-        keys: &[Keys::Panel("secondary-enter", "Paste one after another")],
+        keys: &[Keys::Panel("secondary-enter", mark!("Paste one after another"))],
         offer: open,
         exists: everywhere,
     },
     Chapter {
-        name: "Collect, then paste",
+        name: mark!("Collect, then paste"),
         icon: Icon::Stack,
-        text: "Copy several things one after another, without going back and forth. Then paste them in the \
-               same order.",
+        text: mark!(
+            "Copy several things one after another, without going back and forth. Then paste them in the \
+             same order."
+        ),
         film: film(paste::stack, 7.6, 5.2),
-        keys: &[Keys::Global(|keys| &keys.toggle_stack, "Start or end")],
+        keys: &[Keys::Global(|keys| &keys.toggle_stack, mark!("Start or end"))],
         offer: collect,
         exists: everywhere,
     },
     Chapter {
-        name: "Change it on the way",
+        name: mark!("Change it on the way"),
         icon: Icon::Wand,
-        text: "Paste without colors and fonts, in capital letters, as one line or as tidy JSON. The clip \
-               itself stays as it was.",
+        text: mark!(
+            "Paste without colors and fonts, in capital letters, as one line or as tidy JSON. The clip \
+             itself stays as it was."
+        ),
         film: film(paste::change, 5.8, 3.2),
-        keys: &[Keys::Panel("shift-enter", "Without formatting"), Keys::Panel("secondary-k", "All ways")],
+        keys: &[
+            Keys::Panel("shift-enter", mark!("Without formatting")),
+            Keys::Panel("secondary-k", mark!("All ways")),
+        ],
         offer: open,
         exists: everywhere,
     },
     Chapter {
-        name: "Type it out",
+        name: mark!("Type it out"),
         icon: Icon::Keyboard,
-        text: "Some sites and remote computers do not let you paste. Copyard types the text for you there, \
-               letter by letter.",
+        text: mark!(
+            "Some sites and remote computers do not let you paste. Copyard types the text for you there, \
+             letter by letter."
+        ),
         film: film(paste::typing, 6.6, 4.7),
-        keys: &[Keys::Panel("secondary-shift-enter", "Type it out")],
+        keys: &[Keys::Panel("secondary-shift-enter", mark!("Type it out"))],
         offer: open,
         exists: || typing::IS_AVAILABLE,
     },
     Chapter {
-        name: "Drag it out",
+        name: mark!("Drag it out"),
         icon: Icon::Drag,
-        text: "Drop a clip into a mail, a chat or a folder. A picture becomes a file there.",
+        text: mark!("Drop a clip into a mail, a chat or a folder. A picture becomes a file there."),
         film: film(paste::drag, 4.8, 2.2),
         keys: &[],
         offer: open,
@@ -152,86 +176,102 @@ const PASTE: &[Chapter] = &[
 
 const SCREEN: &[Chapter] = &[
     Chapter {
-        name: "Screenshots",
+        name: mark!("Screenshots"),
         icon: Icon::Screenshot,
-        text: "Choose a part of the screen, draw on it, and make unreadable what nobody should see. Then \
-               copy it, save it or leave it on the screen.",
+        text: mark!(
+            "Choose a part of the screen, draw on it, and make unreadable what nobody should see. Then \
+             copy it, save it or leave it on the screen."
+        ),
         film: film(screen::shot, 7.6, 5.1),
-        keys: &[Keys::Global(|keys| &keys.screenshot, "Take a screenshot")],
-        offer: |_, _| ask_for("Take a screenshot", Request::Screenshot(Purpose::Picture)),
+        keys: &[Keys::Global(|keys| &keys.screenshot, mark!("Take a screenshot"))],
+        offer: |_, _| ask_for(t!("Take a screenshot"), Request::Screenshot(Purpose::Picture)),
         exists: || Purpose::Picture.is_available(),
     },
     Chapter {
-        name: "Words from a picture",
+        name: mark!("Words from a picture"),
         icon: Icon::ScanText,
-        text: "Draw a frame around words that you cannot select, in a video or a photo. Copyard reads them \
-               and copies them as text.",
+        text: mark!(
+            "Draw a frame around words that you cannot select, in a video or a photo. Copyard reads them \
+             and copies them as text."
+        ),
         film: film(screen::words, 5.8, 4.3),
-        keys: &[Keys::Global(|keys| &keys.read_screen, "Copy words")],
-        offer: |_, _| ask_for("Copy words from the screen", Request::Screenshot(Purpose::Words)),
+        keys: &[Keys::Global(|keys| &keys.read_screen, mark!("Copy words"))],
+        offer: |_, _| ask_for(t!("Copy words from the screen"), Request::Screenshot(Purpose::Words)),
         exists: || Purpose::Words.is_available(),
     },
     Chapter {
-        name: "Keep it in sight",
+        name: mark!("Keep it in sight"),
         icon: Icon::OnScreen,
-        text: "A code you have to type, a picture you compare with: a clip stays above all windows until \
-               you double-click it away.",
+        text: mark!(
+            "A code you have to type, a picture you compare with: a clip stays above all windows until \
+             you double-click it away."
+        ),
         film: film(screen::keep, 6.6, 4.6),
-        keys: &[Keys::Panel("secondary-shift-p", "Keep it on the screen")],
+        keys: &[Keys::Panel("secondary-shift-p", mark!("Keep it on the screen"))],
         offer: keep_newest,
         exists: everywhere,
     },
     Chapter {
-        name: "The island",
+        name: mark!("The island"),
         icon: Icon::Oval,
-        text: "A small sign at the top of the screen. It offers a folder for what you just copied, and \
-               shows what is pasted next. It only comes when it can help.",
+        text: mark!(
+            "A small sign at the top of the screen. It offers a folder for what you just copied, and \
+             shows what is pasted next. It only comes when it can help."
+        ),
         film: film(screen::island, 7., 1.9),
         keys: &[],
-        offer: |_, _| go_to("Choose when it comes", SettingsPage::Appearance),
+        offer: |_, _| go_to(t!("Choose when it comes"), SettingsPage::Appearance),
         exists: everywhere,
     },
 ];
 
 const ORDER: &[Chapter] = &[
     Chapter {
-        name: "Folders that learn",
+        name: mark!("Folders that learn"),
         icon: Icon::Folder,
-        text: "Put a few clips into a folder, and Copyard suggests it for the next one that fits. One click \
-               says yes. All of this happens on your computer.",
+        text: mark!(
+            "Put a few clips into a folder, and Copyard suggests it for the next one that fits. One click \
+             says yes. All of this happens on your computer."
+        ),
         film: film(rest::folders, 6., 3.6),
-        keys: &[Keys::Panel("secondary-g", "Put a clip into a folder")],
-        offer: |_, _| go_to("Go to your folders", SettingsPage::Folders),
+        keys: &[Keys::Panel("secondary-g", mark!("Put a clip into a folder"))],
+        offer: |_, _| go_to(t!("Go to your folders"), SettingsPage::Folders),
         exists: everywhere,
     },
     Chapter {
-        name: "Rules that sort",
+        name: mark!("Rules that sort"),
         icon: Icon::Filter,
-        text: "Everything from your mail app goes to Work, everything with “invoice” in it to Invoices. You \
-               make such a rule once.",
+        text: mark!(
+            "Everything from your mail app goes to Work, everything with “invoice” in it to Invoices. You \
+             make such a rule once."
+        ),
         film: film(rest::rules, 5., 3.45),
         keys: &[],
-        offer: |_, _| go_to("Make a rule", SettingsPage::Folders),
+        offer: |_, _| go_to(t!("Make a rule"), SettingsPage::Folders),
         exists: everywhere,
     },
 ];
 
 const PRIVATE: &[Chapter] = &[
     Chapter {
-        name: "Passwords do not stay",
+        name: mark!("Passwords do not stay"),
         icon: Icon::Password,
-        text: "What looks like a password is hidden in the list, and erased a day after you last used it. \
-               What a password manager marks as secret is not kept at all.",
+        text: mark!(
+            "What looks like a password is hidden in the list, and erased a day after you last used it. \
+             What a password manager marks as secret is not kept at all."
+        ),
         film: film(rest::passwords, 6.2, 3.2),
         keys: &[],
-        offer: |_, _| go_to("Choose what is recorded", SettingsPage::Recording),
+        offer: |_, _| go_to(t!("Choose what is recorded"), SettingsPage::Recording),
         exists: everywhere,
     },
     Chapter {
-        name: "Unseen in meetings",
+        name: mark!("Unseen in meetings"),
         icon: Icon::EyeOff,
-        text: "When you share your screen, the others do not see Copyard, but you do. This is off until you \
-               switch it on.",
+        text: mark!(
+            "When you share your screen, the others do not see Copyard, but you do. This is off until you \
+             switch it on."
+        ),
         film: film(rest::unseen, 4.8, 2.6),
         keys: &[],
         offer: hide,
@@ -241,22 +281,24 @@ const PRIVATE: &[Chapter] = &[
 
 const OTHERS: &[Chapter] = &[
     Chapter {
-        name: "Assistants",
+        name: mark!("Assistants"),
         icon: Icon::Bot,
-        text: "Claude, Codex or Cursor can look things up in your clips. Only if you allow it, and only in \
-               the folders you choose.",
+        text: mark!(
+            "Claude, Codex or Cursor can look things up in your clips. Only if you allow it, and only in \
+             the folders you choose."
+        ),
         film: film(rest::assistant, 6.8, 5.3),
         keys: &[],
-        offer: |_, _| go_to("Choose what they may read", SettingsPage::Assistants),
+        offer: |_, _| go_to(t!("Choose what they may read"), SettingsPage::Assistants),
         exists: everywhere,
     },
     Chapter {
-        name: "Terminal",
+        name: mark!("Terminal"),
         icon: Icon::Console,
-        text: "List, search, copy and add clips from the command line, or use them in a script.",
+        text: mark!("List, search, copy and add clips from the command line, or use them in a script."),
         film: film(rest::terminal, 6., 4.9),
         keys: &[],
-        offer: |_, _| ask_for("Copy “copyard help”", Request::CopyText("copyard help".into())),
+        offer: |_, _| ask_for(t!("Copy “copyard help”"), Request::CopyText("copyard help".into())),
         exists: everywhere,
     },
 ];
@@ -283,63 +325,67 @@ fn go_to(label: &'static str, page: SettingsPage) -> Option<Offer> {
 }
 
 fn open(_: &mut Model, _: &mut Context<Model>) -> Option<Offer> {
-    ask_for("Open Copyard", Request::Open)
+    ask_for(t!("Open Copyard"), Request::Open)
 }
 
 /// Asks for something the user has, or it would be a poor example.
 fn ask(model: &mut Model, cx: &mut Context<Model>) -> Option<Offer> {
     let newest = model.page(&Query::default(), 0, 60, cx).rows;
     let Some(question) = question(&newest, &when::calendar(time::now())) else { return open(model, cx) };
-    ask_for(format!("Try “{question}”"), Request::Find(question.into()))
+    ask_for(t!("Try “{question}”", question), Request::Find(question.into()))
 }
 
-/// The question that the first clip of a telling kind answers.
-fn question(newest: &[ClipRow], calendar: &Calendar) -> Option<String> {
-    let name = |kind: Kind| match kind {
-        Kind::Link => Some("links"),
-        Kind::Image => Some("pictures"),
-        Kind::Email => Some("emails"),
-        Kind::Color => Some("colors"),
-        Kind::Files => Some("files"),
+/// The question that the first clip of a telling kind answers. It is really asked, so a translation has to be
+/// one that the search understands.
+fn question(newest: &[ClipRow], calendar: &Calendar) -> Option<&'static str> {
+    let questions = |kind: Kind| match kind {
+        Kind::Link => Some((t!("links from today"), t!("links from yesterday"))),
+        Kind::Image => Some((t!("pictures from today"), t!("pictures from yesterday"))),
+        Kind::Email => Some((t!("emails from today"), t!("emails from yesterday"))),
+        Kind::Color => Some((t!("colors from today"), t!("colors from yesterday"))),
+        Kind::Files => Some((t!("files from today"), t!("files from yesterday"))),
         _ => None,
     };
-    let day = |row: &ClipRow| match row.used_at {
-        at if at >= (calendar.start_of)(calendar.today) => Some("today"),
-        at if at >= (calendar.start_of)(calendar.today - 1) => Some("yesterday"),
-        _ => None,
-    };
-    newest.iter().find_map(|row| Some(format!("{} from {}", name(row.kind)?, day(row)?)))
+    newest.iter().find_map(|row| {
+        let (today, yesterday) = questions(row.kind)?;
+        match row.used_at {
+            at if at >= (calendar.start_of)(calendar.today) => Some(today),
+            at if at >= (calendar.start_of)(calendar.today - 1) => Some(yesterday),
+            _ => None,
+        }
+    })
 }
 
 fn words(model: &mut Model, cx: &mut Context<Model>) -> Option<Offer> {
     match model.words().list() {
         Some(_) => open(model, cx),
-        None => go_to("Add the list of words", SettingsPage::Folders),
+        None => go_to(t!("Add the list of words"), SettingsPage::Folders),
     }
 }
 
 fn other_view(model: &mut Model, _: &mut Context<Model>) -> Option<Offer> {
     match model.settings().panel.view {
-        PanelView::Hybrid => ask_for("Open the menu", Request::OpenAs(PanelView::Compact)),
-        PanelView::Compact => ask_for("Open the panel", Request::OpenAs(PanelView::Hybrid)),
+        PanelView::Hybrid => ask_for(t!("Open the menu"), Request::OpenAs(PanelView::Compact)),
+        PanelView::Compact => ask_for(t!("Open the panel"), Request::OpenAs(PanelView::Hybrid)),
     }
 }
 
 fn collect(model: &mut Model, _: &mut Context<Model>) -> Option<Offer> {
-    let label = if model.stack_in_use().is_some() { "End the stack" } else { "Start to collect" };
+    let label = if model.stack_in_use().is_some() { t!("End the stack") } else { t!("Start to collect") };
     offer(label, Model::toggle_stack)
 }
 
 fn keep_newest(model: &mut Model, cx: &mut Context<Model>) -> Option<Offer> {
     let newest = model.page(&Query::default(), 0, 20, cx).rows;
     match newest.iter().find(|row| floating::suits(row.kind, row.sensitive)) {
-        Some(row) => ask_for("Try it with your newest clip", Request::KeepOnScreen(row.id)),
+        Some(row) => ask_for(t!("Try it with your newest clip"), Request::KeepOnScreen(row.id)),
         None => open(model, cx),
     }
 }
 
 fn hide(model: &mut Model, _: &mut Context<Model>) -> Option<Offer> {
-    let label = if model.settings().panel.hidden_in_captures { "Switch it off" } else { "Switch it on" };
+    let label =
+        if model.settings().panel.hidden_in_captures { t!("Switch it off") } else { t!("Switch it on") };
     offer(label, |model, cx| {
         model.update_settings(
             |settings| settings.panel.hidden_in_captures = !settings.panel.hidden_in_captures,

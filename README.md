@@ -7,11 +7,32 @@
 **Clipboard manager and screenshot tool with local AI, an MCP server and a terminal.**<br>
 Free and open source, for Windows, macOS and Linux.
 
+<!-- badges -->
+[![Version](https://img.shields.io/github/v/release/umutkocak/copyard?style=for-the-badge&logo=github&label=version&color=2B5FD4)](https://github.com/umutkocak/copyard/releases/latest)
+[![License](https://img.shields.io/github/license/umutkocak/copyard?style=for-the-badge&logo=opensourceinitiative&logoColor=white&color=5B9A1F)](LICENSE)
+[![Tests](https://img.shields.io/github/actions/workflow/status/umutkocak/copyard/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=tests)](https://github.com/umutkocak/copyard/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/website-copyard-1E3F9A?style=for-the-badge&logo=googlechrome&logoColor=white)](https://umutkocak.github.io/copyard/)
+[![Pull requests are welcome](https://img.shields.io/badge/PRs-welcome-F8694A?style=for-the-badge&logo=github)](CONTRIBUTING.md)
+
+![Claude](https://img.shields.io/badge/Claude-F0D9B5?logo=claude&logoColor=D97757)
+![Codex](https://img.shields.io/badge/Codex-10A37F)
+![Cursor](https://img.shields.io/badge/Cursor-111111?logo=cursor&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-5A4FCF?logo=modelcontextprotocol&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-B7410E?logo=rust&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC40djEwLjRIMXpNMTIuNiAxSDIzdjEwLjRIMTIuNnpNMSAxMi42aDEwLjRWMjNIMXpNMTIuNiAxMi42SDIzVjIzSDEyLjZ6Ii8%2BPC9zdmc%2B)
+![macOS](https://img.shields.io/badge/macOS-555555?logo=apple&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-F0B000?logo=linux&logoColor=black)
+<!-- /badges -->
+
 [<img src="docs/images/get-windows.svg" height="48" alt="Download for Windows">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64-setup.exe)
 [<img src="docs/images/get-macos.svg" height="48" alt="Download for macOS">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-macos-universal.dmg)
 [<img src="docs/images/get-linux.svg" height="48" alt="Download for Linux">](#download)
 
-[Website](https://umutkocak.github.io/copyard/) &nbsp; [All downloads](#download) &nbsp; [What is new](CHANGELOG.md) &nbsp; [Privacy](docs/privacy.md)
+🌐 [Website](https://umutkocak.github.io/copyard/) · 📦 [All downloads](#download) · ✨ [What is new](CHANGELOG.md) · 🔒 [Privacy](docs/privacy.md)
+
+<!-- languages -->
+**English** · [Deutsch](docs/readme/README.de.md) · [Español](docs/readme/README.es.md) · [Français](docs/readme/README.fr.md) · [Português](docs/readme/README.pt-BR.md) · [Türkçe](docs/readme/README.tr.md) · [简体中文](docs/readme/README.zh-CN.md)
+<!-- /languages -->
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/tour-dark-still.webp">
@@ -76,10 +97,13 @@ without a web view.
   </picture>
 </p>
 
+- **Groups make themselves.** From the first copy on, Copyard sees what a clip is about and lists the groups in
+  the panel: code, AI prompts, shopping, money, travel, recipes and more. You do nothing for it. A clip that
+  fits none of them well stays where it is.
 - **It learns from you.** Put a few clips into a folder, and Copyard offers that folder for the next one that
   fits: in the list, or in a small sign at the top of the screen. One click accepts it.
-- **It stays with you.** The AI compares the app, the web site and the words of a new clip with the clips you
-  filed yourself. It is no chatbot and no large language model, and nothing leaves your computer for it.
+- **It stays with you.** All of this goes by the words of a clip, its app and its web site. It is no chatbot and
+  no large language model, and nothing leaves your computer for it.
 - **Rules** sort without asking: everything from an app, from a site or with a certain word.
 - Folders can hold folders. Pins, names and notes keep important clips at hand, and you can take back what
   you deleted, moved or pinned.
@@ -192,6 +216,17 @@ copyard copy 42
 Every command prints plain text for you or JSON for a script. `copyard help` explains them all, and
 `copyard guide` shows what the app can do.
 
+## Made for your screen
+
+<p align="center">
+  <img src="docs/images/glass.webp" width="830" alt="The panel of Copyard over two windows. At the edges of its glass, the text behind it is bent and turned over.">
+</p>
+
+- **In the notch.** On a MacBook, a small sign grows out of the notch after a copy: the app at the left of the camera, a
+  pocket at the right. On every other screen it comes out of the top edge.
+- **Liquid Glass.** On macOS 26 and later it is the glass of the system. On Windows, Copyard bends the light at the edges
+  of its panel itself, once you turn that on in the settings.
+
 ## Private from the start
 
 <p align="center">
@@ -209,8 +244,8 @@ Every command prints plain text for you or JSON for a script. `copyard help` exp
   </picture>
 </p>
 
-- Copyard has no account and no telemetry. It goes online only when you ask it to look for a new version or to
-  get the list of words.
+- Copyard has no account and no telemetry. It goes online only for new versions, if you want them, and to get the
+  list of words when you ask for it.
 - What a password manager marks as private is not recorded. Text that looks like a password is hidden in the
   list, and erased a day after you last used it.
 - One switch hides the panel from the others when you share your screen (Windows).
@@ -232,7 +267,11 @@ Every command prints plain text for you or JSON for a script. `copyard help` exp
 | | [.tar.gz](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.tar.gz) | The bare files. |
 
 Every [release](https://github.com/umutkocak/copyard/releases) lists its changes and has the checksums of
-its files.
+its files. On Windows, the installer asks whether Copyard may keep itself up to date and start with Windows. Both
+are switches in the settings, too.
+
+Copyard speaks English, Deutsch, Español, Français, Português (Brasil), Türkçe and 简体中文, and begins with the
+language of your system. [Another language](CONTRIBUTING.md#translate-copyard) is one file.
 
 <details>
 <summary><b>Your system will warn you. Here is why, and what to do.</b></summary>
@@ -258,7 +297,7 @@ shortcut, Copyard says so and takes a similar one until it is free. Not everythi
 
 ## Compared with other clipboard managers
 
-| | Copyard 0.1 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
+| | Copyard 0.2 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Systems | Windows, macOS, Linux | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
 | Learns which folder a clip belongs in | **Yes** | No | No | No | No | No |
@@ -276,25 +315,26 @@ shortcut, Copyard says so and takes a similar one until it is free. Not everythi
 | Search and add clips in a terminal | **Yes** | Only paste one | **Yes** | No | No | No |
 | Scripts or plug-ins of your own | No | **Yes** | **Yes** | Apple Shortcuts | No | No |
 | Sync between computers | No | Local network | Shared folder | No | No | **Yes** |
-| Languages of the app | 1 | 29 | 35 | 33 | 2 | 2 |
+| Languages of the app | 7 | 29 | 35 | 33 | 2 | 2 |
 | Installers signed for the system | No | **Yes** | No | **Yes** | No | No |
 
 Checked on 26 December 2026 in the source code and the documents of these versions. “No” means that the app
 itself does not bring it. If something is wrong or out of date, please
 [open an issue](https://github.com/umutkocak/copyard/issues/new/choose).
 
-Copyard is new, while people have relied on Ditto, CopyQ and Maccy for years. If you need sync, scripts of your
-own or an app in your language, one of the others is the better choice today.
+Copyard is new, while people have relied on Ditto, CopyQ and Maccy for years. If you need sync or scripts of your
+own, one of the others is the better choice today.
 
 ## Coming from another app
 
-- **Ditto, EcoPaste or KwikPaste:** your old clips can come along. Open **Import and export** in the settings, or
-  run `copyard import ditto`.
+- **Ditto, CopyQ, Maccy, EcoPaste or KwikPaste:** your old clips can come along. Open **Import and export** in the
+  settings, or run `copyard import ditto`.
 - **The clipboard history of Windows** (<kbd>Win</kbd>+<kbd>V</kbd>): the same page brings in what Windows still
   remembers.
 - **Flameshot, ShareX or Greenshot:** Copyard can take their place when you mark and share parts of the screen.
   It does not record videos and does not take pictures of whole scrolling pages.
-- **Maccy, CopyQ or ClipClip:** there is no import for them yet.
+- **ClipClip:** its history is encrypted, so only the clips you saved can come along. Choose the folder with them
+  under **Import and export**.
 
 ## Keys
 
@@ -330,19 +370,20 @@ everything in it.
 | Copyard starts | 0.2 s |
 
 A few seconds after you close the panel, Copyard gives memory back, so the first opening after a rest takes a
-little longer. While it waits it keeps 60 to 75 MB for itself and uses at most 16 ms of processor time in ten
+little longer. While it waits, about 2 MB of it are in RAM, it has reserved about 50 MB, and it uses at most 16 ms of processor time in ten
 seconds. The settings show the numbers of your own computer under “About”.
 
 ## Questions
 
 **Is Copyard free?** Yes. There is no paid version, and the code is open under the Apache License 2.0.
 
-**Does the AI send my clips somewhere?** No. The folder suggestions, the search by meaning and the reading of
+**Does the AI send my clips somewhere?** No. The groups, the folder suggestions, the search by meaning and the reading of
 pictures all happen on your computer, and they work without the internet. Only an assistant that you connect
 yourself takes clips out of Copyard.
 
-**Which AI is it?** Two small things. One learns from the clips you file, as a spam filter learns from your mail. The
-other is a list that knows which words are close to each other, in English and Turkish.
+**Which AI is it?** Three small things. One knows words, sites and apps that speak for a topic, in seven languages,
+and makes the groups. One learns from the clips you file, as a spam filter learns from your mail. The third is a
+list that knows which words are close to each other, in English and Turkish.
 
 **Can it sync my clips between computers?** No. You can export all clips into a ZIP file and import them on
 another computer.

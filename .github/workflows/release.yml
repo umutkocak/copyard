@@ -197,6 +197,7 @@ jobs:
         run: |
           bash packaging/linux/package.sh "$VERSION" target/release/copyard \
             release/THIRD-PARTY-LICENSES.txt dist
+          bash packaging/mcpb/package.sh "$VERSION" dist
       - name: Try the packages
         env:
           VERSION: ${{ needs.prepare.outputs.version }}

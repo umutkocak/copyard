@@ -3,12 +3,14 @@
 
 use std::{cell::Cell, ptr::NonNull};
 
-use copyard_platform::window::{self, Frame, Glass, Native, Pane};
+use copyard_platform::window::{self, Frame, Glass, Native, Pane, has_liquid_glass};
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
     rc::{Retained, autoreleasepool},
 };
-use objc2_app_kit::{NSBackingStoreType, NSEvent, NSPanel, NSView, NSVisualEffectView, NSWindowStyleMask};
+use objc2_app_kit::{
+    NSBackingStoreType, NSEvent, NSGlassEffectView, NSPanel, NSView, NSVisualEffectView, NSWindowStyleMask,
+};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use objc2_quartz_core::CALayer;
 use raw_window_handle::{AppKitWindowHandle, HandleError, HasWindowHandle, WindowHandle};
@@ -183,26 +185,33 @@ pub fn a_window_hears_that_the_button_came_up() {
 }
 
 pub fn lays_glass_below_the_window() {
-    let window = Window::new();
-    let Some(glass) = Glass::new(&window.native()) else {
-        return println!("  transparency is turned off here");
-    };
-    let content = window.panel.contentView().unwrap();
-    let panes = || -> Vec<NSRect> {
-        let ground = content.subviews().firstObject().unwrap();
-        let views = ground.subviews();
-        let glass = views.iter().filter_map(|view| view.downcast::<NSVisualEffectView>().ok());
-        glass.map(|glass| glass.frame()).collect()
-    };
-    let pane = Pane { x: 20.0, y: 10.0, width: 200.0, height: 100.0, radius: 20.0 };
-    glass.set_panes(&[pane, Pane { x: 300.0, ..pane }], true, 2.0);
-    assert_eq!(panes().len(), 2);
-    glass.set_opacity(0.5);
-    glass.set_panes(&[pane], false, 2.0);
-    let top = content.bounds().size.height;
-    assert_eq!(panes(), [NSRect::new(NSPoint::new(10.0, top - 55.0), NSSize::new(100.0, 50.0))]);
-    drop(glass);
-    assert_eq!(content.subviews().len(), 1);
+    // The same places, whatever the panes are made of. Before macOS 26 both are the same glass.
+    for liquid in [false, true] {
+        let window = Window::new();
+        let Some(glass) = Glass::new(&window.native(), liquid) else {
+            return println!("  transparency is turned off here");
+        };
+        assert_eq!(glass.is_liquid(), liquid);
+        let content = window.panel.contentView().unwrap();
+        let panes = || -> Vec<NSRect> {
+            let ground = content.subviews().firstObject().unwrap();
+            let views = ground.subviews();
+            let is_glass = |view: &NSView| match liquid && has_liquid_glass() {
+                true => view.downcast_ref::<NSGlassEffectView>().is_some(),
+                false => view.downcast_ref::<NSVisualEffectView>().is_some(),
+            };
+            views.iter().filter(|view| is_glass(view)).map(|view| view.frame()).collect()
+        };
+        let pane = Pane { x: 20.0, y: 10.0, width: 200.0, height: 100.0, radius: 20.0 };
+        glass.set_panes(&[pane, Pane { x: 300.0, ..pane }], true, 2.0);
+        assert_eq!(panes().len(), 2);
+        glass.set_opacity(0.5);
+        glass.set_panes(&[pane], false, 2.0);
+        let top = content.bounds().size.height;
+        assert_eq!(panes(), [NSRect::new(NSPoint::new(10.0, top - 55.0), NSSize::new(100.0, 50.0))]);
+        drop(glass);
+        assert_eq!(content.subviews().len(), 1);
+    }
 }
 
 pub fn a_window_that_is_gone_does_no_harm() {
@@ -218,5 +227,5 @@ pub fn a_window_that_is_gone_does_no_harm() {
     native.let_go_of_mouse();
     native.hide();
     assert!(!native.is_visible());
-    assert!(Glass::new(&native).is_none());
+    assert!(Glass::new(&native, true).is_none());
 }

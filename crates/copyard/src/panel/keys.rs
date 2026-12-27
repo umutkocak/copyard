@@ -1,6 +1,7 @@
 //! The panel's keyboard. The search field always has the focus, so every binding is made
 //! for the field inside the panel. They are added after the field's own ones and win.
 
+use copyard_core::mark;
 use copyard_platform::typing;
 use gpui::{Action, App, actions};
 
@@ -51,34 +52,34 @@ actions!(
 /// from the bindings below, so the list says what really works. What needs no words, like
 /// the arrow keys for one step, is left out.
 pub const WORDS: [(&str, &str); 28] = [
-    ("panel::PasteClip", "Paste"),
-    ("panel::PastePlain", "Paste as plain text"),
-    ("panel::TypeClip", "Type it out key by key"),
-    ("panel::PasteOneByOne", "Paste its lines or cells one by one"),
-    ("panel::PasteNumber", "Paste the clip with this number"),
-    ("panel::CopyClip", "Copy"),
-    ("panel::TogglePreview", "Show the details"),
-    ("panel::ShowAround", "Show copies around it"),
-    ("panel::KeepOnScreen", "Keep on screen"),
-    ("panel::ShowActions", "Everything else you can do"),
-    ("panel::TogglePin", "Pin"),
-    ("panel::MoveToGroup", "Move to a folder"),
-    ("panel::EditClip", "Edit the text"),
-    ("panel::Rename", "Give it a name"),
-    ("panel::OpenClip", "Open the link or file"),
-    ("panel::SaveAs", "Save as a file"),
-    ("panel::DeleteClip", "Delete"),
-    ("panel::Undo", "Undo"),
-    ("panel::ExtendNext", "Mark the next clip too"),
-    ("panel::MarkAll", "Mark all"),
-    ("panel::PageNext", "One page down"),
-    ("panel::PagePrevious", "One page up"),
-    ("panel::NextPlace", "Next folder or place"),
-    ("panel::PreviousPlace", "Previous folder or place"),
-    ("panel::FocusSearch", "Search"),
-    ("panel::SwitchView", "The other view"),
-    ("panel::OpenSettings", "Settings"),
-    ("panel::Dismiss", "Close"),
+    ("panel::PasteClip", mark!("Paste")),
+    ("panel::PastePlain", mark!("Paste as plain text")),
+    ("panel::TypeClip", mark!("Type it out key by key")),
+    ("panel::PasteOneByOne", mark!("Paste its lines or cells one by one")),
+    ("panel::PasteNumber", mark!("Paste the clip with this number")),
+    ("panel::CopyClip", mark!("Copy")),
+    ("panel::TogglePreview", mark!("Show the details")),
+    ("panel::ShowAround", mark!("Show copies around it")),
+    ("panel::KeepOnScreen", mark!("Keep on screen")),
+    ("panel::ShowActions", mark!("Everything else you can do")),
+    ("panel::TogglePin", mark!("Pin")),
+    ("panel::MoveToGroup", mark!("Move to a folder")),
+    ("panel::EditClip", mark!("Edit the text")),
+    ("panel::Rename", mark!("Give it a name")),
+    ("panel::OpenClip", mark!("Open the link or file")),
+    ("panel::SaveAs", mark!("Save as a file")),
+    ("panel::DeleteClip", mark!("Delete")),
+    ("panel::Undo", mark!("Undo")),
+    ("panel::ExtendNext", mark!("Mark the next clip too")),
+    ("panel::MarkAll", mark!("Mark all")),
+    ("panel::PageNext", mark!("One page down")),
+    ("panel::PagePrevious", mark!("One page up")),
+    ("panel::NextPlace", mark!("Next folder or place")),
+    ("panel::PreviousPlace", mark!("Previous folder or place")),
+    ("panel::FocusSearch", mark!("Search")),
+    ("panel::SwitchView", mark!("The other view")),
+    ("panel::OpenSettings", mark!("Settings")),
+    ("panel::Dismiss", mark!("Close")),
 ];
 
 /// Pastes the clip with this number on screen.

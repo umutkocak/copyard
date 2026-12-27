@@ -2,7 +2,7 @@
 
 use std::sync::atomic::Ordering;
 
-use copyard_core::{exchange::Progress, time};
+use copyard_core::{exchange::Progress, t, time};
 use copyard_platform::download::Error;
 use gpui::{App, ClickEvent, ElementId, SharedString, Window, prelude::*, px};
 
@@ -32,7 +32,7 @@ pub fn line<R, E>(
     let line = Setting::new(label.clone())
         .help(how_far(*progress, stopping))
         .lead(tile(Tone::Normal, theme).child(Icon::Download.size(px(18.))))
-        .control(Button::new(id, "Stop").tab().disabled(stopping).on_click(stop))
+        .control(Button::new(id, t!("Stop")).tab().disabled(stopping).on_click(stop))
         .below(Some(bar(label, *progress, theme)));
     Some(line)
 }
@@ -40,28 +40,30 @@ pub fn line<R, E>(
 /// "3.2 of 10 MB"
 fn how_far(progress: Progress, stopping: bool) -> String {
     if stopping {
-        return "Stopping".to_owned();
+        return t!("Stopping").to_owned();
     }
     if progress.done == 0 {
-        return "Asking github.com".to_owned();
+        return t!("Asking github.com").to_owned();
     }
     let (done, total) = (time::bytes(progress.done), time::bytes(progress.total));
     match (done.split_once(' '), total.split_once(' ')) {
-        (Some((number, unit)), Some((_, other))) if unit == other => format!("{number} of {total}"),
-        _ => format!("{done} of {total}"),
+        (Some((number, unit)), Some((_, other))) if unit == other => {
+            t!("{done} of {total}", done = number, total)
+        }
+        _ => t!("{done} of {total}", done, total),
     }
 }
 
 /// Why it did not arrive.
 pub fn reason(error: &Error) -> String {
     match error {
-        Error::NoCurl => "This system has no curl. Copyard needs that program for it.".to_owned(),
-        Error::NoConnection(_) => "There is no connection to github.com.".to_owned(),
-        Error::NotThere(_) => "It is not on github.com any more.".to_owned(),
-        Error::TooLarge => "Something else is at its address.".to_owned(),
-        Error::BrokeOff(_) => "The connection broke off.".to_owned(),
-        Error::Stopped => "You stopped it.".to_owned(),
-        Error::Io(error) => format!("It could not be saved: {error}"),
+        Error::NoCurl => t!("This system has no curl. Copyard needs that program for it.").to_owned(),
+        Error::NoConnection(_) => t!("There is no connection to github.com.").to_owned(),
+        Error::NotThere(_) => t!("It is not on github.com any more.").to_owned(),
+        Error::TooLarge => t!("Something else is at its address.").to_owned(),
+        Error::BrokeOff(_) => t!("The connection broke off.").to_owned(),
+        Error::Stopped => t!("You stopped it.").to_owned(),
+        Error::Io(error) => t!("It could not be saved: {error}", error),
     }
 }
 

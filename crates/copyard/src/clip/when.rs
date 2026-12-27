@@ -1,26 +1,10 @@
 //! Wording for points in time, the way the user's own calendar and clock show them.
 
-use copyard_core::{Millis, meaning::Calendar};
+use copyard_core::{Millis, meaning::Calendar, t, time, tn};
 use copyard_platform::clock;
 
 const MINUTE: Millis = 60_000;
 const DAY: Millis = 24 * 60 * MINUTE;
-
-const WEEKDAYS: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
 
 /// A moment in local time.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -75,26 +59,22 @@ pub fn in_menu(then: Millis, now: Millis) -> String {
 /// As part of a sentence: `just now`, `41 min ago`, `yesterday`, `on 12 December`.
 pub fn ago(then: Millis, now: Millis) -> String {
     let (day, today) = (Local::new(then).day, Local::new(now).day);
-    match (today - day, age(then, now).as_str()) {
-        (0, "now") => "just now".into(),
-        (0, age) => format!("{age} ago"),
-        (1, _) => "yesterday".into(),
-        _ => format!("on {}", day_name(day, today)),
+    match today - day {
+        0 if now - then < MINUTE => t!("just now").into(),
+        0 => t!("{time} ago", time = age(then, now)),
+        1 => t!("yesterday").into(),
+        _ => t!("on {day}", day = day_name(day, today)),
     }
 }
 
 /// How long something still has, in a sentence: `in a moment`, `in 41 minutes`, `in 6 hours`.
 pub fn left(until: Millis, now: Millis) -> String {
-    let some = |number: i64, unit: &str| match number {
-        1 => format!("in 1 {unit}"),
-        number => format!("in {number} {unit}s"),
-    };
     // Rounded, so that a day that has just begun is still a day.
     match (until - now + MINUTE / 2) / MINUTE {
-        ..1 => "in a moment".into(),
-        minutes @ 1..90 => some(minutes, "minute"),
-        minutes @ 90..2_160 => some((minutes + 30) / 60, "hour"),
-        minutes => some((minutes + 720) / 1_440, "day"),
+        ..1 => t!("in a moment").into(),
+        minutes @ 1..90 => tn!(minutes as u32, "in {n} minute", "in {n} minutes"),
+        minutes @ 90..2_160 => tn!(((minutes + 30) / 60) as u32, "in {n} hour", "in {n} hours"),
+        minutes => tn!(((minutes + 720) / 1_440) as u32, "in {n} day", "in {n} days"),
     }
 }
 
@@ -107,26 +87,21 @@ pub fn exact(then: Millis, now: Millis) -> String {
 /// How long ago something was, for a narrow column: `now`, `9 min`, `6 h`.
 fn age(then: Millis, now: Millis) -> String {
     match (now - then) / MINUTE {
-        ..1 => "now".into(),
-        minutes @ 1..60 => format!("{minutes} min"),
-        minutes => format!("{} h", minutes / 60),
+        ..1 => t!("now").into(),
+        minutes @ 1..60 => t!("{minutes} min", minutes),
+        minutes => t!("{hours} h", hours = minutes / 60),
     }
 }
 
 /// The day as a headline: `Today`, `Yesterday`, `Monday`, `12 December`.
 pub fn day_name(day: i64, today: i64) -> String {
     match today - day {
-        0 => "Today".into(),
-        1 => "Yesterday".into(),
-        2..7 => weekday(day).into(),
+        0 => t!("Today").into(),
+        1 => t!("Yesterday").into(),
+        2..7 => time::weekday_name(weekday(day)).into(),
         _ => {
             let date = Date::of(day);
-            let month = MONTHS[date.month];
-            if date.year == Date::of(today).year {
-                format!("{} {month}", date.day)
-            } else {
-                format!("{} {month} {}", date.day, date.year)
-            }
+            time::long_date(date.day, date.month, (date.year != Date::of(today).year).then_some(date.year))
         }
     }
 }
@@ -134,20 +109,20 @@ pub fn day_name(day: i64, today: i64) -> String {
 /// The day for a narrow column: `Thu`, `12 Dec`, `Dec 2025`.
 fn short_day(day: i64, today: i64) -> String {
     if (0..7).contains(&(today - day)) {
-        return weekday(day)[..3].into();
+        return time::short_weekday_name(weekday(day)).into();
     }
     let date = Date::of(day);
-    let month = &MONTHS[date.month][..3];
     if date.year == Date::of(today).year {
-        format!("{} {month}", date.day)
+        time::short_date(date.day, date.month, None)
     } else {
-        format!("{month} {}", date.year)
+        time::short_month(date.month, date.year)
     }
 }
 
-fn weekday(day: i64) -> &'static str {
+/// Monday is 0.
+fn weekday(day: i64) -> usize {
     // 1 January 1970 was a Thursday.
-    WEEKDAYS[(day + 3).rem_euclid(7) as usize]
+    (day + 3).rem_euclid(7) as usize
 }
 
 fn clock_text(minute: i64, is_24_hour: bool) -> String {

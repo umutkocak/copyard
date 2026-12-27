@@ -5,7 +5,9 @@ use std::fmt;
 
 use copyard_core::{
     Kind, KindSet, Query,
+    lang::{self, inner},
     meaning::{Meaning, Sense},
+    t,
 };
 
 /// Typed words in a sentence are cut after this many letters.
@@ -50,62 +52,67 @@ impl Phrase {
 impl fmt::Display for Phrase {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let noun = |kind: Kind| match (kind, self.is_one) {
-            (Kind::Text, true) => "text",
-            (Kind::Text, false) => "texts",
-            (Kind::Link, true) => "link",
-            (Kind::Link, false) => "links",
-            (Kind::Email, true) => "email address",
-            (Kind::Email, false) => "email addresses",
-            (Kind::Phone, true) => "phone number",
-            (Kind::Phone, false) => "phone numbers",
-            (Kind::Color, true) => "color",
-            (Kind::Color, false) => "colors",
-            (Kind::Code, true) => "piece of code",
-            (Kind::Code, false) => "pieces of code",
-            (Kind::Image, true) => "image",
-            (Kind::Image, false) => "images",
-            (Kind::Files, true) => "clip with files",
-            (Kind::Files, false) => "files",
+            (Kind::Text, true) => t!("text"),
+            (Kind::Text, false) => t!("texts"),
+            (Kind::Link, true) => t!("link"),
+            (Kind::Link, false) => t!("links"),
+            (Kind::Email, true) => t!("email address"),
+            (Kind::Email, false) => t!("email addresses"),
+            (Kind::Phone, true) => t!("phone number"),
+            (Kind::Phone, false) => t!("phone numbers"),
+            (Kind::Color, true) => t!("color"),
+            (Kind::Color, false) => t!("colors"),
+            (Kind::Code, true) => t!("piece of code"),
+            (Kind::Code, false) => t!("pieces of code"),
+            (Kind::Image, true) => t!("image"),
+            (Kind::Image, false) => t!("images"),
+            (Kind::Files, true) => t!("clip with files"),
+            (Kind::Files, false) => t!("files"),
+        };
+        // Every step puts the sentence so far into the next pattern, because languages order these
+        // parts differently.
+        let nouns: Vec<_> = self.kinds.iter().map(noun).collect();
+        let mut what = match (nouns.is_empty(), self.is_one) {
+            (true, true) => t!("clip").to_owned(),
+            (true, false) => t!("clips").to_owned(),
+            (false, true) => {
+                let more = |one: String, other: &str| t!("{one} or {other}", one, other);
+                nouns[1..].iter().fold(nouns[0].to_owned(), |one, other| more(one, other))
+            }
+            (false, false) => joined(&nouns),
         };
         if self.is_pinned {
-            write!(f, "pinned ")?;
-        }
-        let nouns: Vec<_> = self.kinds.iter().map(noun).collect();
-        match (nouns.is_empty(), self.is_one) {
-            (true, true) => write!(f, "clip")?,
-            (true, false) => write!(f, "clips")?,
-            (false, true) => write!(f, "{}", nouns.join(" or "))?,
-            (false, false) => write!(f, "{}", joined(&nouns))?,
+            what = t!("pinned {clips}", clips = what);
         }
         if let Some(folder) = &self.folder {
-            write!(f, " in {folder}")?;
+            what = t!("{clips} in {folder}", clips = what, folder);
         }
-        match (&self.time, &self.app) {
-            (Some(time), Some(app)) => write!(f, " from {time}, copied in {app}")?,
-            (Some(from), None) | (None, Some(from)) => write!(f, " from {from}")?,
-            (None, None) => {}
-        }
+        what = match (&self.time, &self.app) {
+            (Some(time), Some(app)) => t!("{clips} from {time}, copied in {app}", clips = what, time, app),
+            (Some(time), None) => t!("{clips} from {time}", clips = what, time),
+            (None, Some(app)) => t!("{clips} from {app}", clips = what, app),
+            (None, None) => what,
+        };
         if self.is_here {
-            write!(f, " here")?;
+            what = t!("{clips} here", clips = what);
         }
         if !self.rest.is_empty() {
-            write!(f, " with {}", quoted(&self.rest))?;
+            what = t!("{clips} with {words}", clips = what, words = quoted(&self.rest));
         }
-        Ok(())
+        f.write_str(&what)
     }
 }
 
 /// `Links`, `Links and emails`, `Links, emails and files`.
 pub fn joined(names: &[&str]) -> String {
-    let mut text = String::new();
-    for (index, name) in names.iter().enumerate() {
-        match index {
-            0 => text += name,
-            _ => {
-                text += if index + 1 == names.len() { " and " } else { ", " };
-                text += &name.to_lowercase();
-            }
-        }
+    let Some((first, others)) = names.split_first() else { return String::new() };
+    let mut text = (*first).to_owned();
+    for (index, name) in others.iter().enumerate() {
+        let name = inner(name);
+        text = match index + 1 == others.len() {
+            true => t!("{names} and {last}", names = text, last = name),
+            false => format!("{text}{}{name}", lang::comma()),
+        };
     }
     text
 }
@@ -113,8 +120,8 @@ pub fn joined(names: &[&str]) -> String {
 /// Typed words, cut when they are long.
 pub fn quoted(text: &str) -> String {
     match text.char_indices().nth(QUOTED) {
-        Some((end, _)) => format!("“{}…”", text[..end].trim_end()),
-        None => format!("“{text}”"),
+        Some((end, _)) => lang::quoted(&format!("{}…", text[..end].trim_end())),
+        None => lang::quoted(text),
     }
 }
 

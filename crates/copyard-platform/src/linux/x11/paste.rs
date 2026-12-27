@@ -34,7 +34,7 @@ pub fn paste_into(display: &Display, target: Window) -> Result<()> {
     display
         .conn
         .xtest_get_version(2, 2)
-        .map_err(|_| Error::Unsupported("the X server does not let apps press keys"))?
+        .map_err(|_| Error::Unsupported(copyard_core::mark!("the X server does not let apps press keys")))?
         .reply()
         .map_err(failed)?;
     if !window::activate(display, target) {

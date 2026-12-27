@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use copyard_core::{ClipDetail, ClipId, ClipRow, Format, Kind, classify, pieces::Piece, time};
+use copyard_core::{ClipDetail, ClipId, ClipRow, Format, Kind, classify, lang, pieces::Piece, t, time};
 use gpui::{
     AnyElement, App, AppContext, AsyncApp, ClickEvent, Context, Div, Entity, EventEmitter, FontWeight,
     HighlightStyle, Hsla, InteractiveElement, IntoElement, Modifiers, ParentElement, Pixels, Point, Render,
@@ -378,7 +378,7 @@ impl Detail {
                     ),
             )
             .child(
-                IconButton::new("close", Icon::Dismiss, "Hide the details")
+                IconButton::new("close", Icon::Dismiss, t!("Hide the details"))
                     .keys("space")
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(DetailEvent::Close))),
             )
@@ -451,7 +451,7 @@ impl Detail {
                             div()
                                 .text_size(px(12.))
                                 .text_color(theme.ink3)
-                                .child("Only the beginning is shown. Pasting uses all of it."),
+                                .child(t!("Only the beginning is shown. Pasting uses all of it.")),
                         )
                     }),
             )
@@ -472,11 +472,12 @@ impl Detail {
         let theme = *cx.theme();
         let sentence = match self.due(clip, cx) {
             Some(due) => {
-                format!(
-                    "This looks like a password or key. It is hidden, and erased {due} unless you pin it."
+                t!(
+                    "This looks like a password or key. It is hidden, and erased {due} unless you pin it.",
+                    due
                 )
             }
-            None => "This looks like a password or key, so it is hidden.".into(),
+            None => t!("This looks like a password or key, so it is hidden.").into(),
         };
         column()
             .items_center()
@@ -494,7 +495,7 @@ impl Detail {
             .child(
                 row()
                     .gap(px(8.))
-                    .child(Button::new("reveal", "Show it").icon(Icon::Eye).on_click(cx.listener(
+                    .child(Button::new("reveal", t!("Show it")).icon(Icon::Eye).on_click(cx.listener(
                         |this, _, _, cx| {
                             this.revealed = true;
                             cx.notify();
@@ -507,8 +508,9 @@ impl Detail {
                                 cx.emit(DetailEvent::Act(Act::Type, event.position()));
                             }
                         });
-                        buttons
-                            .child(Button::new("type", "Type it out").icon(Icon::Keyboard).on_click(type_out))
+                        buttons.child(
+                            Button::new("type", t!("Type it out")).icon(Icon::Keyboard).on_click(type_out),
+                        )
                     }),
             )
     }
@@ -547,7 +549,7 @@ impl Detail {
             row()
                 .id(index)
                 .role(gpui::Role::Button)
-                .aria_label(format!("Copy {text}"))
+                .aria_label(t!("Copy {color}", color = text))
                 .justify_between()
                 .h(px(29.))
                 .px(px(8.))
@@ -610,18 +612,18 @@ impl Detail {
             })
         };
         let paste = match directly {
-            true => Button::new("paste", "Paste").icon(Icon::Paste),
-            false => Button::new("paste", "Copy").icon(Icon::Copy),
+            true => Button::new("paste", t!("Paste")).icon(Icon::Paste),
+            false => Button::new("paste", t!("Copy")).icon(Icon::Copy),
         };
         let plain = match (shown.clip.text.is_empty(), clip.kind) {
-            (true, _) => {
-                IconButton::new("open", Icon::Open, "Open").keys("secondary-o").on_click(act(Act::Open))
-            }
+            (true, _) => IconButton::new("open", Icon::Open, t!("Open", in "a button"))
+                .keys("secondary-o")
+                .on_click(act(Act::Open)),
             (false, kind) => {
                 let (label, about) = match kind {
-                    Kind::Image => ("Paste the text in it", ""),
-                    Kind::Files => ("Paste the paths", ""),
-                    _ => ("Paste as plain text", "Without colors, fonts and links."),
+                    Kind::Image => (t!("Paste the text in it"), ""),
+                    Kind::Files => (t!("Paste the paths"), ""),
+                    _ => (t!("Paste as plain text"), t!("Without colors, fonts and links.")),
                 };
                 IconButton::new("plain", Icon::Plain, label)
                     .about(about)
@@ -630,15 +632,19 @@ impl Detail {
             }
         };
         let change = match self.can_edit() {
-            true => IconButton::new("edit", Icon::Edit, "Edit").keys("secondary-e").on_click(act(Act::Edit)),
-            false => IconButton::new("rename", Icon::Rename, "Give it a name")
-                .about("The clip itself stays as it is.")
+            true => {
+                IconButton::new("edit", Icon::Edit, t!("Edit")).keys("secondary-e").on_click(act(Act::Edit))
+            }
+            false => IconButton::new("rename", Icon::Rename, t!("Give it a name"))
+                .about(t!("The clip itself stays as it is."))
                 .keys("f2")
                 .on_click(act(Act::Rename)),
         };
         let pin = match clip.pinned {
-            true => IconButton::new("pin", Icon::PinFilled, "Unpin").pinned(),
-            false => IconButton::new("pin", Icon::Pin, "Pin").about("Pinned clips are kept for good."),
+            true => IconButton::new("pin", Icon::PinFilled, t!("Unpin")).pinned(),
+            false => {
+                IconButton::new("pin", Icon::Pin, t!("Pin")).about(t!("Pinned clips are kept for good."))
+            }
         };
         row()
             .flex_none()
@@ -657,11 +663,11 @@ impl Detail {
             .child(change)
             .child(pin.keys("secondary-p").on_click(act(Act::Pin(!clip.pinned))))
             .child(
-                IconButton::new("move", Icon::FolderAdd, "Move to folder")
+                IconButton::new("move", Icon::FolderAdd, t!("Move to folder"))
                     .keys("secondary-g")
                     .on_click(act(Act::Move)),
             )
-            .child(IconButton::new("more", Icon::More, "More actions").keys("secondary-k").on_click(
+            .child(IconButton::new("more", Icon::More, t!("More actions")).keys("secondary-k").on_click(
                 cx.listener(|_, event: &ClickEvent, _, cx| cx.emit(DetailEvent::More(event.position()))),
             ))
     }
@@ -699,7 +705,7 @@ impl Detail {
             pieces::line().children(buttons).children(more)
         });
         let rows = pieces::frame().mx(self.look.margin()).children(rows.collect::<Vec<_>>());
-        Some(self.section("In this clip", &theme).pb(px(12.)).child(rows))
+        Some(self.section(t!("In this clip"), &theme).pb(px(12.)).child(rows))
     }
 
     fn point_at(&mut self, index: usize, hovered: bool, cx: &mut Context<Self>) {
@@ -738,43 +744,42 @@ impl Detail {
         let pane = self.look == Look::Pane;
         let model = self.model.read(cx);
         let clip = &shown.clip;
-        let mut facts = vec![Fact::new("Type", type_name(clip))];
+        let mut facts = vec![Fact::new(t!("Type"), type_name(clip))];
         if let Some((site, page)) = clip.row.site.as_deref().zip(clip.source_url.as_deref()) {
-            facts.push(Fact { page: Some(short_address(page).into()), ..Fact::new("From", site.to_owned()) });
+            facts.push(Fact {
+                page: Some(short_address(page).into()),
+                ..Fact::new(t!("From", in "a label, before a site"), site.to_owned())
+            });
         }
         if let Some(dimensions) = dimensions(&clip.row) {
-            facts.push(Fact::new("Dimensions", dimensions));
+            facts.push(Fact::new(t!("Dimensions"), dimensions));
         }
         if !matches!(clip.row.kind, Kind::Image | Kind::Files) {
             let words = clip.text.split_whitespace().count() as u32;
             facts.push(Fact::new(
-                "Length",
+                t!("Length"),
                 format!("{}, {}", count(clip.row.chars, "character"), count(words, "word")),
             ));
         }
-        facts.push(Fact::new("Size", time::bytes(clip.row.size)));
+        facts.push(Fact::new(t!("Size"), time::bytes(clip.row.size)));
         if pane {
-            facts.push(Fact::new("Copied", when::exact(clip.row.copied_at, time::now())));
+            facts.push(Fact::new(t!("Copied"), when::exact(clip.row.copied_at, time::now())));
         }
         if let Some(group) = clip.row.group.and_then(|group| model.group(group)) {
-            let fact = Fact::new("Folder", group.name.to_string());
+            let fact = Fact::new(t!("Folder"), group.name.to_string());
             facts.push(Fact { dot: Some(theme.group(group.color)), ..fact });
         }
         // While it is hidden, the words in its place say it.
         if let Some(due) = self.due(clip, cx).filter(|_| self.revealed) {
-            facts.push(Fact::new("Erased", due));
+            facts.push(Fact::new(t!("Erased", in "a label, before a time to come"), due));
         }
         if clip.row.kind == Kind::Image && !clip.text.is_empty() && !clip.row.sensitive {
             let words = clip.text.split_whitespace().take(12).collect::<Vec<_>>().join(" ");
-            facts.push(Fact::new("Text found", words));
+            facts.push(Fact::new(t!("Text found"), words));
         }
         if pane && clip.row.uses > 0 {
-            let times = if clip.row.uses == 1 {
-                "Once".into()
-            } else {
-                format!("{} times", thousands(clip.row.uses))
-            };
-            facts.push(Fact::new("Pasted", times));
+            let times = if clip.row.uses == 1 { t!("Once").into() } else { count(clip.row.uses, "time") };
+            facts.push(Fact::new(t!("Pasted"), times));
         }
         column()
             .flex_none()
@@ -790,7 +795,7 @@ impl Detail {
                         .text_size(px(11.5))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.ink2)
-                        .child("Details"),
+                        .child(t!("Details")),
                 )
             })
             .children(facts.into_iter().map(|fact| {
@@ -800,7 +805,7 @@ impl Detail {
                     Some(page) => value
                         .id("page")
                         .role(Role::Link)
-                        .aria_label(format!("Open the page on {}", fact.value))
+                        .aria_label(t!("Open the page on {site}", site = fact.value))
                         .gap(px(3.))
                         .cursor_pointer()
                         .hover(move |style| style.text_color(theme.accent_ink))
@@ -853,12 +858,16 @@ impl Detail {
                     .justify_end()
                     .gap(px(8.))
                     .p(self.look.margin())
-                    .child(Button::new("cancel", "Cancel").quiet().on_click(cx.listener(|this, _, _, cx| {
-                        this.cancel_edit(cx);
-                    })))
-                    .child(Button::new("save", "Save").primary().on_click(cx.listener(|this, _, _, cx| {
-                        this.save(cx);
-                    }))),
+                    .child(Button::new("cancel", t!("Cancel")).quiet().on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.cancel_edit(cx);
+                        },
+                    )))
+                    .child(Button::new("save", t!("Save")).primary().on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.save(cx);
+                        },
+                    ))),
             )
     }
 }
@@ -892,20 +901,20 @@ fn short_address(address: &str) -> String {
 fn kind_name(clip: &ClipRow) -> String {
     match clip.kind {
         Kind::Code => match clip.language.as_deref() {
-            Some(language) => format!("{language} code"),
-            None => "Code".into(),
+            Some(language) => t!("{language} code", language),
+            None => t!("Code").into(),
         },
-        Kind::Email => "Email address".into(),
-        Kind::Phone => "Phone number".into(),
+        Kind::Email => t!("Email address").into(),
+        Kind::Phone => t!("Phone number").into(),
         Kind::Files => count(clip.files, "file"),
-        kind => kind.label().into(),
+        kind => lang::text(kind.label()).into(),
     }
 }
 
 fn type_name(clip: &ClipDetail) -> String {
     match clip.row.kind {
-        Kind::Image => "Image, PNG".into(),
-        _ if clip.row.rich => format!("{}, with formatting", kind_name(&clip.row)),
+        Kind::Image => t!("Image, PNG").into(),
+        _ if clip.row.rich => t!("{kind}, with formatting", kind = kind_name(&clip.row)),
         _ => kind_name(&clip.row),
     }
 }
@@ -955,13 +964,13 @@ fn list_of_files(shown: &Shown, theme: &Theme) -> Div {
                     None | Some(Fate::There) => {
                         below.truncate().text_color(theme.ink3).child(file.folder.clone())
                     }
-                    Some(Fate::Gone) => below.text_color(theme.warning).child("Moved or deleted"),
-                    Some(Fate::OutOfReach) => below.text_color(theme.warning).child("Cannot be reached"),
+                    Some(Fate::Gone) => below.text_color(theme.warning).child(t!("Moved or deleted")),
+                    Some(Fate::OutOfReach) => below.text_color(theme.warning).child(t!("Cannot be reached")),
                 }),
         )
     });
     let left = shown.clip.files.len() - shown.files.len();
-    let more = format!("and {} more", thousands(left as u32));
+    let more = t!("and {number} more", number = thousands(left as u32));
     column()
         .gap(px(9.))
         .children(files)
@@ -1018,7 +1027,7 @@ impl Render for Detail {
                 .p(px(24.))
                 .text_size(px(13.))
                 .text_color(theme.ink3)
-                .child("Choose a clip to see it here");
+                .child(t!("Choose a clip to see it here"));
         };
         let base = match pane {
             true => base.child(self.header(shown, window, cx)),

@@ -1,6 +1,6 @@
 //! Drawings about what Copyard does on the screen itself.
 
-use copyard_core::GroupColor;
+use copyard_core::{GroupColor, lang::text, mark, t};
 use gpui::{Div, FontWeight, Hsla, ParentElement, Styled, black, div, rgb, white};
 
 use super::stage::{App, Area, ROUND, SIZE, Stage, between, flight, mix};
@@ -53,13 +53,13 @@ pub fn shot(s: &Stage) -> Div {
     const DONE: f32 = 5.75;
     let theme = &s.theme;
     let trip = s
-        .window((112., 12., 380., 206.), App::Browser, "Your trip")
-        .child(s.at((18., 32., 300., 24.)).child(s.strong("Lisbon, 14 to 21 March", 16., theme.ink)))
-        .child(s.at((18., 56., 300., 16.)).child(s.text("Two people, one bag each", 10.5, theme.ink2)))
+        .window((112., 12., 380., 206.), App::Browser, t!("Your trip"))
+        .child(s.at((18., 32., 300., 24.)).child(s.strong(t!("Lisbon, 14 to 21 March"), 16., theme.ink)))
+        .child(s.at((18., 56., 300., 16.)).child(s.text(t!("Two people, one bag each"), 10.5, theme.ink2)))
         .child(s.at((18., 80., 140., 74.)).child(s.beach((140., 74.), 6.)))
-        .child(s.at((180., 73., 160., 14.)).child(s.text("Booking code", 9.5, theme.ink3)))
+        .child(s.at((180., 73., 160., 14.)).child(s.text(t!("Booking code"), 9.5, theme.ink3)))
         .child(s.at((180., 90., 160., 20.)).child(s.strong("K7Q2MX", 14., theme.ink)))
-        .child(s.at((180., 117., 160., 14.)).child(s.text("Paid with", 9.5, theme.ink3)))
+        .child(s.at((180., 117., 160., 14.)).child(s.text(t!("Paid with"), 9.5, theme.ink3)))
         .child(s.at((180., 131., 180., 18.)).child(s.text("4539 1488 0343 6467", 11.5, theme.ink)))
         .child(
             s.at((18., 170., 120., 24.))
@@ -68,7 +68,7 @@ pub fn shot(s: &Stage) -> Div {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(s.text("Check in", 11., theme.on_accent)),
+                .child(s.text(t!("Check in"), 11., theme.on_accent)),
         );
     let pointer = s.along(&[
         (0., (540., 240.)),
@@ -136,7 +136,7 @@ pub fn shot(s: &Stage) -> Div {
                 .h(s.px(22.))
                 .rounded_full()
                 .bg(theme.accent.opacity(1. - 0.25 * copied))
-                .child(s.text("Copy", 11., theme.on_accent).font_weight(FontWeight::MEDIUM)),
+                .child(s.text(t!("Copy"), 11., theme.on_accent).font_weight(FontWeight::MEDIUM)),
         );
     // The finished picture becomes the newest clip.
     let leaves = s.way(DONE + 0.05, DONE + 0.6);
@@ -152,7 +152,7 @@ pub fn shot(s: &Stage) -> Div {
     let island = s
         .island(150., s.there(DONE + 0.15, 7.6))
         .child(s.pocket(usize::from(s.is_past(DONE + 0.5)), &[DONE + 0.5], &[]))
-        .child(s.strong("Copied", 11.5, white()))
+        .child(s.strong(t!("Copied"), 11.5, white()))
         .child(s.text("900 × 335", 10., white().opacity(0.6)));
     s.whole()
         .child(trip)
@@ -188,7 +188,7 @@ pub fn words(s: &Stage) -> Div {
     const CORNER: (f32, f32) = (166., 60.);
     const END: (f32, f32) = (402., 150.);
     const NAME: &str = "Praça do Comércio";
-    const TIMES: &str = "Tram 28, every 10 minutes";
+    const TIMES: &str = mark!("Tram 28, every 10 minutes");
     let theme = &s.theme;
     let blue: Hsla = rgb(0x2145AC).into();
     let wall = gpui::linear_gradient(
@@ -208,9 +208,9 @@ pub fn words(s: &Stage) -> Div {
         .border_color(rgb(0x4A7FEE))
         .shadow_md()
         .child(s.strong(NAME, 18., blue))
-        .child(s.text(TIMES, 11.5, blue));
+        .child(s.text(text(TIMES), 11.5, blue));
     let film = s
-        .window((134., 12., 300., 206.), App::Photos, "Walk through Lisbon")
+        .window((134., 12., 300., 206.), App::Photos, t!("Walk through Lisbon"))
         .child(s.at((0., 23., 298., 158.)).bg(wall).child(sign))
         .child(
             s.at((10., 184., 278., 16.))
@@ -250,8 +250,8 @@ pub fn words(s: &Stage) -> Div {
         .child(
             column()
                 .child(s.text(NAME, 12., theme.ink).font_weight(FontWeight::MEDIUM))
-                .child(s.text(TIMES, 11., theme.ink))
-                .child(s.text("Copied as text", 9.5, theme.ink3)),
+                .child(s.text(text(TIMES), 11., theme.ink))
+                .child(s.text(t!("Copied as text"), 9.5, theme.ink3)),
         );
     s.whole()
         .child(film)
@@ -269,12 +269,12 @@ pub fn keep(s: &Stage) -> Div {
     let theme = &s.theme;
     let change = s.way(2.3, 2.75);
     let mail = s
-        .window((WINDOW.0 - 26. * change, WINDOW.1, WINDOW.2, WINDOW.3), App::Mail, "Your booking")
+        .window((WINDOW.0 - 26. * change, WINDOW.1, WINDOW.2, WINDOW.3), App::Mail, t!("Your booking"))
         .opacity(1. - change)
-        .child(s.at((18., 34., 300., 22.)).child(s.strong("Thank you, Mara", 15., theme.ink)))
+        .child(s.at((18., 34., 300., 22.)).child(s.strong(t!("Thank you, Mara"), 15., theme.ink)))
         .child(s.at((18., 64., 260., 4.)).child(s.gray(250.)))
         .child(s.at((18., 76., 260., 4.)).child(s.gray(214.)))
-        .child(s.at((18., 98., 200., 14.)).child(s.text("Booking code", 10., theme.ink3)))
+        .child(s.at((18., 98., 200., 14.)).child(s.text(t!("Booking code"), 10., theme.ink3)))
         .child(
             s.at((18., 113., 200., 22.))
                 .flex()
@@ -286,10 +286,10 @@ pub fn keep(s: &Stage) -> Div {
     let typed = s.typed(CODE, 3.4, 4.4);
     let pressed = s.press(5.);
     let check_in = s
-        .window((WINDOW.0 + 26. * (1. - change), WINDOW.1, WINDOW.2, WINDOW.3), App::Browser, "Check in")
+        .window((WINDOW.0 + 26. * (1. - change), WINDOW.1, WINDOW.2, WINDOW.3), App::Browser, t!("Check in"))
         .opacity(change)
-        .child(s.at((18., 34., 300., 22.)).child(s.strong("Check in", 15., theme.ink)))
-        .child(s.at((18., 66., 200., 14.)).child(s.text("Booking code", 10., theme.ink3)))
+        .child(s.at((18., 34., 300., 22.)).child(s.strong(t!("Check in"), 15., theme.ink)))
+        .child(s.at((18., 66., 200., 14.)).child(s.text(t!("Booking code"), 10., theme.ink3)))
         .child(
             s.at((18., 82., 190., 30.))
                 .flex()
@@ -309,7 +309,7 @@ pub fn keep(s: &Stage) -> Div {
                 .justify_center()
                 .rounded(s.px(7.))
                 .bg(theme.accent.opacity(1. - 0.3 * pressed))
-                .child(s.text("Go on", 11., theme.on_accent)),
+                .child(s.text(t!("Go on"), 11., theme.on_accent)),
         )
         .child(
             s.at((120., 124., 200., 27.))
@@ -318,7 +318,7 @@ pub fn keep(s: &Stage) -> Div {
                 .gap(s.px(6.))
                 .opacity(s.pop(5.15))
                 .child(Icon::Check.size(s.px(14.)).text_color(theme.accent_ink))
-                .child(s.text("Seat 14A, by the window", 11., theme.ink)),
+                .child(s.text(t!("Seat 14A, by the window"), 11., theme.ink)),
         );
     let shown = s.pop(1.2);
     let card = s
@@ -350,15 +350,18 @@ pub fn keep(s: &Stage) -> Div {
 pub fn island(s: &Stage) -> Div {
     const SITE: &str = "visit-lisboa.example";
     const CHOSEN: f32 = 2.55;
-    const PLACES: [&str; 3] =
-        ["Tram 28 from Martim Moniz", "Custard tarts, best before ten", "Sunset at Miradouro da Graça"];
     const PASTES: [f32; 2] = [5.2, 6.];
+    let places = [
+        t!("Tram 28 from Martim Moniz"),
+        t!("Custard tarts, best before ten"),
+        t!("Sunset at Miradouro da Graça"),
+    ];
     let theme = &s.theme;
     let folder = theme.group(GroupColor::Orange);
     let copied = s.way(0.35, 0.7) * (1. - s.way(1.2, 1.6));
     let later = s.way(4.1, 4.45);
     let page = s
-        .window((92., 58., 420., 160.), App::Browser, "Lisbon in a week")
+        .window((92., 58., 420., 160.), App::Browser, t!("Lisbon in a week"))
         .child(
             s.at((14., 34., 390., 24.))
                 .flex()
@@ -374,7 +377,7 @@ pub fn island(s: &Stage) -> Div {
                 .map(|(top, width)| s.at((150., top, width, 4.)).child(s.gray(width))),
         );
     let pasted = PASTES.iter().filter(|paste| s.is_past(**paste)).count();
-    let note = s.window((92., 58., 420., 160.), App::Notes, "Day one").opacity(later).children(
+    let note = s.window((92., 58., 420., 160.), App::Notes, t!("Day one")).opacity(later).children(
         (0..=pasted).map(|index| {
             let shown = index.checked_sub(1).map_or(1., |paste| s.way(PASTES[paste], PASTES[paste] + 0.15));
             s.at((20., 42. + 27. * index as f32, 300., 18.))
@@ -383,7 +386,7 @@ pub fn island(s: &Stage) -> Div {
                 .gap(s.px(7.))
                 .opacity(shown)
                 .child(div().size(s.px(4.)).rounded_full().bg(theme.pin))
-                .child(s.text(PLACES[index], 11.5, theme.ink))
+                .child(s.text(places[index], 11.5, theme.ink))
         }),
     );
     let pointer = s.along(&[
@@ -398,21 +401,21 @@ pub fn island(s: &Stage) -> Div {
         .island(258., asks)
         .child(s.app(App::Browser, 18.))
         .child(s.strong(SITE, 11., white()))
-        .child(s.chip(folder, "Lisbon?", s.pop(CHOSEN)).ml_auto())
+        .child(s.chip(folder, t!("Lisbon?"), s.pop(CHOSEN)).ml_auto())
         .child(s.pocket(1, &[1.15], &[]));
     let answer = s
         .island(132., s.there(CHOSEN + 0.3, 4.1))
         .child(s.folder(folder, 18., s.shake(CHOSEN + 0.4).max(0.)))
-        .child(s.strong("In Lisbon", 11.5, white()))
+        .child(s.strong(t!("In Lisbon"), 11.5, white()))
         .child(div().flex_1())
         .child(Icon::Check.size(s.px(14.)).text_color(rgb(0x55CFA7)));
     let left = PASTES.len() - pasted;
     let next = s
         .island(262., s.there(4.4, 6.9))
         .child(s.pocket(left, &[], &PASTES))
-        .child(s.strong(format!("{left} left"), 11.5, white()))
-        .children(PLACES.get(pasted + 1).map(|next| {
-            s.text(format!("Next: {next}"), 10., white().opacity(0.6)).flex_1().min_w_0().truncate()
+        .child(s.strong(t!("{number} left", number = left), 11.5, white()))
+        .children(places.get(pasted + 1).map(|next| {
+            s.text(t!("Next: {clip}", clip = next), 10., white().opacity(0.6)).flex_1().min_w_0().truncate()
         }));
     s.whole()
         .child(page)

@@ -5,6 +5,7 @@
 //! dragging and the double click to the app. On Linux the window has to do everything itself,
 //! including the frame to resize it.
 
+use copyard_core::{lang::text, mark};
 use gpui::{
     AnyElement, App, Bounds, BoxShadow, CursorStyle, Decorations, Div, HitboxBehavior, InteractiveElement,
     IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point, ResizeEdge, Role, Size, Stateful,
@@ -52,7 +53,7 @@ pub fn caption_buttons(window: &Window, cx: &App) -> impl IntoElement {
         row()
             .id(name)
             .role(Role::Button)
-            .aria_label(name)
+            .aria_label(text(name))
             .window_control_area(area)
             .justify_center()
             .w(px(46.))
@@ -73,12 +74,12 @@ pub fn caption_buttons(window: &Window, cx: &App) -> impl IntoElement {
     row().flex_none().when(shown, |buttons| {
         buttons
             .when(cfg!(windows) || supported.minimize, |buttons| {
-                buttons.child(button("Minimize", Icon::WindowMinimize, WindowControlArea::Min))
+                buttons.child(button(mark!("Minimize"), Icon::WindowMinimize, WindowControlArea::Min))
             })
             .when(cfg!(windows) || supported.maximize, |buttons| {
-                buttons.child(button("Maximize", maximize, WindowControlArea::Max))
+                buttons.child(button(mark!("Maximize"), maximize, WindowControlArea::Max))
             })
-            .child(button("Close", Icon::Dismiss, WindowControlArea::Close))
+            .child(button(mark!("Close"), Icon::Dismiss, WindowControlArea::Close))
     })
 }
 

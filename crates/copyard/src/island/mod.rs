@@ -3,12 +3,13 @@
 //! user likes, it also confirms every copy.
 //!
 //! [`Island`] decides what is shown and when it leaves. [`face`] has the words, [`motion`] the
-//! movement, [`place`] the geometry, and [`view`] draws it.
+//! movement, [`place`] the geometry, [`outline`] the black shape, and [`view`] draws it.
 
 #[cfg(feature = "snapshots")]
 pub mod demo;
 mod face;
 mod motion;
+mod outline;
 mod place;
 mod pocket;
 mod view;
@@ -19,7 +20,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use copyard_core::{ClipId, ClipRow, GroupColor, settings::IslandMode, store::SkipReason};
+use copyard_core::{
+    ClipId, ClipRow, GroupColor,
+    settings::{IslandLook, IslandMode},
+    store::SkipReason,
+};
 use copyard_platform::{foreground, window::pointer_screen};
 use gpui::{
     App, AppContext, AsyncApp, Context, Entity, EventEmitter, Hsla, IntoElement, Styled, Subscription, Task,
@@ -38,7 +43,8 @@ use crate::{
 use face::{Choice, Face, Holds, Lead, Ruler, Steps, Subject};
 pub use motion::Pocket as PocketPose;
 use motion::{GONE_AFTER, Motion, Size};
-use place::{MAX_HEIGHT, Place, Shape};
+pub use outline::outline;
+use place::{Place, Shape};
 use window::IslandWindow;
 
 /// How long a receipt stays when nobody comes near it, and after the pointer left it.
@@ -153,6 +159,10 @@ impl Island {
 
     fn mode(&self, cx: &App) -> IslandMode {
         self.model.read(cx).settings().island.mode
+    }
+
+    fn look(&self, cx: &App) -> IslandLook {
+        self.model.read(cx).settings().island.look
     }
 
     fn subject(&self) -> Option<Subject> {
@@ -296,6 +306,19 @@ impl Island {
             && self.model.read(cx).stack_in_use().is_some()
         {
             self.on_stack(cx);
+        } else {
+            self.follow_look(cx);
+        }
+    }
+
+    /// Somebody chose another look while the island is there.
+    fn follow_look(&mut self, cx: &mut Context<Self>) {
+        let place = self.motion.place();
+        if self.subject().is_some()
+            && place != place.with_look(self.look(cx))
+            && let Some(face) = self.face.take()
+        {
+            self.show(face, self.cloth.1, cx);
         }
     }
 
@@ -319,7 +342,7 @@ impl Island {
 
     /// Puts something on the island: it comes in, or what it shows rolls away. Returns
     /// `false` where it must not appear.
-    fn show(&mut self, face: Face, color: Option<GroupColor>, cx: &mut Context<Self>) -> bool {
+    fn show(&mut self, mut face: Face, color: Option<GroupColor>, cx: &mut Context<Self>) -> bool {
         let screen = if self.clock.is_running() { pointer_screen() } else { None };
         // The frozen screens of a screenshot are not a program that fills the screen.
         if self.clock.is_running() && !shot::is_open(cx) && foreground::is_full_screen() {
@@ -327,11 +350,14 @@ impl Island {
             return false;
         }
         let now = self.clock.now();
-        let place = screen.as_ref().map_or(self.motion.place(), Place::on);
-        let moves = self.window.moves_to(screen.as_ref(), &place);
+        let (look, before) = (self.look(cx), self.motion.place());
+        let place = screen.as_ref().map_or(before.with_look(look), |screen| Place::on(screen, look));
+        let moves = place != before || self.window.moves_to(screen.as_ref(), &place);
         self.motion.calm = cx.reduce_motion() || !self.model.read(cx).settings().appearance.animations;
         self.is_open = false;
-        let size = Size { width: place.width(face.size().width), ..face.size() };
+        face.fit(&place, &Ruler::new(cx));
+        let size = face.size(&place.layout());
+        let size = Size { width: place.width(size.width), ..size };
         let side = if face.lead == Lead::Pocket { 1. } else { 0. };
         if !moves && !self.motion.is_gone(now) {
             self.last = self.face.take();
@@ -473,14 +499,14 @@ impl Island {
 
     /// The size for this face, with the second row when it is open.
     fn size_with(&self, face: &Face) -> Size {
-        let size = face.size();
         let place = self.motion.place();
+        let (layout, size) = (place.layout(), face.size(&place.layout()));
         if !self.is_open {
             return Size { width: place.width(size.width), ..size };
         }
         let second = self.steps.as_ref().map_or_else(|| face::choices_width(&self.choices), Steps::width);
         let width = size.width.max(second);
-        Size { width: place.width(width), height: MAX_HEIGHT }
+        Size { width: place.width(width), height: layout.open }
     }
 
     /// The shape once every movement is over, while the island is there.
@@ -604,6 +630,21 @@ mod tests {
         model.update(cx, |model, cx| model.toggle_stack(cx));
         end_screenshot(cx);
         assert_eq!(seen(&island, cx), None);
+    }
+
+    #[gpui::test]
+    fn another_look_is_there_at_once(cx: &mut TestAppContext) {
+        let (model, island) = island(Clock::Stopped(Instant::now()), cx);
+        let hangs = |cx: &mut TestAppContext| island.read_with(cx, |island, _| island.motion.place().hangs());
+        model.update(cx, |model, cx| model.toggle_stack(cx));
+        assert!(hangs(cx));
+        for look in [IslandLook::Floating, IslandLook::Notch] {
+            model.update(cx, |model, cx| {
+                model.update_settings(|settings| settings.island.look = look, cx);
+            });
+            assert_eq!(hangs(cx), look == IslandLook::Notch);
+            assert_eq!(seen(&island, cx), Some(Subject::Stack), "what it says stays the same");
+        }
     }
 
     #[gpui::test]

@@ -236,6 +236,8 @@ fn leaving_groups(store: &Store, scope: Scope) -> Result<Vec<(Group, Vec<String>
         let is_chosen = match scope {
             Scope::All | Scope::Pinned | Scope::For(_) => true,
             Scope::Ungrouped => false,
+            // They come along with the folders they are in.
+            Scope::Topic(_) => true,
             Scope::Group(chosen) => group.id == chosen || outer.is_some(),
         };
         if !is_chosen {

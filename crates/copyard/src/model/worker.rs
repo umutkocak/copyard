@@ -35,6 +35,8 @@ pub enum Event {
     Pruned,
     /// It was remembered which app clips were pasted into.
     Pasted,
+    /// Older clips are in their groups now.
+    Sorted,
     Failed(StoreError),
 }
 
@@ -211,9 +213,15 @@ impl State {
         self.clear_lent();
         self.tidy();
         loop {
-            let message = match self.next_tidy() {
-                None => inbox.recv().map_err(|_| mpsc::RecvTimeoutError::Disconnected),
-                Some(due) => inbox.recv_timeout(patience(due, self.tidied, time::now())),
+            let message = match (self.sort_some(), self.next_tidy()) {
+                // There is more to sort. Nobody waits for that, so whatever comes goes first.
+                (true, _) => match inbox.try_recv() {
+                    Ok(message) => Ok(message),
+                    Err(mpsc::TryRecvError::Empty) => continue,
+                    Err(mpsc::TryRecvError::Disconnected) => Err(mpsc::RecvTimeoutError::Disconnected),
+                },
+                (false, None) => inbox.recv().map_err(|_| mpsc::RecvTimeoutError::Disconnected),
+                (false, Some(due)) => inbox.recv_timeout(patience(due, self.tidied, time::now())),
             };
             match message {
                 Ok(message) => self.handle(message),
@@ -307,8 +315,34 @@ impl State {
         let _ = self.events.unbounded_send(event);
     }
 
+    /// Finds out what some clips are about. Returns whether there may be more of them.
+    fn sort_some(&mut self) -> bool {
+        const SOME: usize = 100;
+        if !self.settings.smart.topics {
+            return false;
+        }
+        match self.store.sort_by_topic(SOME) {
+            Ok((clips, has_topics)) => {
+                if has_topics {
+                    self.tell(Event::Sorted);
+                }
+                clips == SOME
+            }
+            Err(error) => {
+                log::warn!("the clips were not sorted into groups: {error}");
+                false
+            }
+        }
+    }
+
     fn ingest(&mut self, capture: &Capture) -> Option<ClipId> {
         let stored = self.store.ingest(capture, &self.settings.capture);
+        // Before anyone hears of the clip, so that it is in its group at once.
+        if self.settings.smart.topics
+            && let Err(error) = self.store.sort_by_topic(1)
+        {
+            log::warn!("the clip was not sorted into a group: {error}");
+        }
         let clip = self.report(stored);
         if let Some(source) = &capture.source {
             self.remember_icon(source);

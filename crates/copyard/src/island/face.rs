@@ -3,13 +3,13 @@
 use std::sync::Arc;
 
 use copyard_core::{
-    AppId, ClipId, ClipRow, GroupColor, GroupId, Kind, Query, smart::Reason, store::SkipReason,
+    AppId, ClipId, ClipRow, GroupColor, GroupId, Kind, Query, lang, smart::Reason, store::SkipReason, t,
 };
 use gpui::{App, Font, FontWeight, SharedString, TextRun, WindowTextSystem, black, font, px};
 
 use super::{
     motion::Size,
-    place::{MAX_WIDTH, MIN_WIDTH, ROW},
+    place::{Layout, MAX_WIDTH, MIN_WIDTH, Place},
 };
 use crate::{
     clip::{Item, item::Piece, kind_icon, words},
@@ -20,15 +20,12 @@ use crate::{
     ui::{ENTER, FONT, Icon, MONO, shortcut_label},
 };
 
-/// The space around the parts of a row, and the size of its picture.
+/// The space around the second row.
 pub const INSET: f32 = 8.;
-pub const LEAD: f32 = 22.;
-pub const GAP: f32 = 9.;
-pub const POCKET: f32 = 24.;
-/// Right of the pocket. Its corners are round, so it needs a little more than a circle.
-pub const POCKET_INSET: f32 = 11.;
-/// The button that ends a stack.
-pub const BUTTON: f32 = 28.;
+/// Between the lead and the words after it.
+const GAP: f32 = 9.;
+/// Beside the words that stand alone below a camera housing, away from the round corners.
+const BESIDE: f32 = 20.;
 
 pub const TEXT: f32 = 13.;
 pub const CODE: f32 = 12.;
@@ -131,7 +128,7 @@ pub struct Face {
     /// The width of the text when nothing is cut off.
     pub text_width: f32,
     pub tail_width: f32,
-    /// How many lines the text has. Only messages have more than one.
+    /// How many lines the text has. Only messages have more than one. See [`Face::fit`].
     pub lines: usize,
     /// Cards that lie in the pocket, for the stack.
     pub cards: usize,
@@ -257,8 +254,8 @@ impl Face {
         let fits = fits.and_then(|suggestion| model.group(suggestion.group));
         let tail = match folder {
             None if let Some(group) = fits => Tail::Question(format!("{}?", group.name).into(), group.color),
-            Some(group) if again => Tail::Words(format!("Already in {}", group.name).into()),
-            None if again => Tail::Words("Already there".into()),
+            Some(group) if again => Tail::Words(t!("Already in {folder}", folder = group.name).into()),
+            None if again => Tail::Words(t!("Already there").into()),
             Some(group) => Tail::Folder(SharedString::new(group.name.clone()), group.color),
             None => about(row).map_or(Tail::Nothing, |words| Tail::Words(words.into())),
         };
@@ -273,45 +270,46 @@ impl Face {
     }
 
     pub fn filed(name: &str, color: GroupColor, ruler: &Ruler) -> Face {
-        let text = plain(format!("Moved to {name}"));
+        let text = plain(t!("Moved to {folder}", folder = name));
         Face::new(Subject::Done, Lead::Folder(color), text, Tail::Nothing, ruler)
     }
 
     pub fn pinned(ruler: &Ruler) -> Face {
-        Face::new(Subject::Done, Lead::Pin, plain("Pinned"), Tail::Nothing, ruler)
+        Face::new(Subject::Done, Lead::Pin, plain(t!("Pinned", in "a message")), Tail::Nothing, ruler)
     }
 
     pub fn stack(stack: &Stack, model: &Model, ruler: &Ruler) -> Face {
         let left = stack.left();
+        let number = words::thousands(left as u32);
         let text = match stack {
             stack if stack.is_empty() && stack.has_ended_pause() => {
-                "Recording again. Copy things one after another"
+                t!("Recording again. Copy things one after another").to_owned()
             }
-            stack if stack.is_empty() => "Copy things one after another",
-            stack if stack.is_collecting() && left == 1 => "clip",
-            stack if stack.is_collecting() => "clips",
-            stack if !stack.has_begun() => "to paste",
-            _ => "left",
+            stack if stack.is_empty() => t!("Copy things one after another").to_owned(),
+            stack if stack.is_collecting() => words::count(left as u32, "clip"),
+            stack if !stack.has_begun() => t!("{number} to paste", number),
+            _ => t!("{number} left", number),
         };
-        let next = |label: &str| match stack.next() {
-            Some(next) => {
-                let start: String = beginning(next, model).chars().take(36).collect();
-                Tail::Words(format!("{label}: {start}").into())
-            }
+        // The number rolls on its own, so the text goes on after it.
+        let (count, text) = match text.strip_prefix(&number) {
+            Some(rest) => (Some(SharedString::from(number)), rest.trim_start().to_owned()),
+            None => (None, text),
+        };
+        let next = |say: fn(String) -> String| match stack.next() {
+            Some(next) => Tail::Words(say(beginning(next, model).chars().take(36).collect()).into()),
             None => Tail::Nothing,
         };
         let tail = match stack {
-            stack if stack.is_sleeping() => Tail::Words("Paused".into()),
+            stack if stack.is_sleeping() => Tail::Words(t!("Paused").into()),
             stack if stack.is_collecting() => Tail::Nothing,
             // Whoever does this for the first time does not know yet how it goes on.
-            stack if !stack.has_begun() => next(&shortcut_label("secondary-v")),
-            _ => next("Next"),
+            stack if !stack.has_begun() => next(|clip| format!("{}: {clip}", shortcut_label("secondary-v"))),
+            _ => next(|clip| t!("Next: {clip}", clip)),
         };
         let mut face = Face::new(Subject::Stack, Lead::Pocket, plain(text), tail, ruler);
         face.tail_width = face.tail_width.min(210.);
         face.cards = left;
-        if !stack.is_empty() {
-            let count = SharedString::from(words::thousands(left as u32));
+        if let Some(count) = count {
             face.count_width = ruler.width(&count, strong(FONT), TEXT) + WORD_GAP;
             face.count = Some(count);
         }
@@ -321,8 +319,8 @@ impl Face {
     /// Says that a copy is not in the history, unless the user knows that well enough.
     pub fn not_kept(reason: SkipReason, ruler: &Ruler) -> Option<Face> {
         let (lead, text) = match reason {
-            SkipReason::Secret => (Lead::Secret, "Not kept, it looks like a password"),
-            SkipReason::TooLarge => (Lead::Problem, "Not kept, it is too large"),
+            SkipReason::Secret => (Lead::Secret, t!("Not kept, it looks like a password")),
+            SkipReason::TooLarge => (Lead::Problem, t!("Not kept, it is too large")),
             SkipReason::Empty | SkipReason::TypeOff => return None,
         };
         Some(Face::new(Subject::Problem, lead, plain(text), Tail::Nothing, ruler))
@@ -331,9 +329,28 @@ impl Face {
     pub fn problem(text: &str, ruler: &Ruler) -> Face {
         // Line breaks would leave gaps where the text wraps by itself.
         let text = plain(text.split_whitespace().collect::<Vec<_>>().join(" "));
-        let mut face = Face::new(Subject::Problem, Lead::Problem, text, Tail::Nothing, ruler);
-        face.lines = ruler.lines(&face.text.text, face.text_room()).clamp(1, MESSAGE_LINES);
-        face
+        Face::new(Subject::Problem, Lead::Problem, text, Tail::Nothing, ruler)
+    }
+
+    /// Breaks a message into lines for the place it is shown on.
+    pub fn fit(&mut self, place: &Place, ruler: &Ruler) {
+        if self.subject != Subject::Problem {
+            return;
+        }
+        let (text, room) = (&self.text.text, self.text_room(&place.layout()));
+        let lines = ruler.lines(text, room);
+        self.lines = lines.clamp(1, MESSAGE_LINES);
+        if !place.has_housing() || !(2..=MESSAGE_LINES).contains(&lines) {
+            return;
+        }
+        // Lines in the middle look best when they are about as long as each other, so they get only as
+        // much width as they need.
+        let (mut narrow, mut wide) = (room / 2., room);
+        while wide - narrow > 2. {
+            let width = (narrow + wide) / 2.;
+            if ruler.lines(text, width) > lines { narrow = width } else { wide = width }
+        }
+        self.text_width = (wide + 2.).ceil().min(room);
     }
 
     /// Whether the line looks the same.
@@ -351,39 +368,61 @@ impl Face {
         }
     }
 
-    /// Where the text begins, after the number.
-    pub fn text_at(&self) -> f32 {
-        let lead = match self.lead {
-            Lead::Pocket => POCKET_INSET + POCKET,
-            _ => INSET + LEAD,
-        };
-        lead + GAP + self.count_width
+    /// Where the text begins, after the number, on an island of this width.
+    pub fn text_at(&self, layout: &Layout, width: f32) -> f32 {
+        if layout.head > 0. {
+            return (width - self.words(layout)) / 2. + self.count_width;
+        }
+        let end = if self.lead == Lead::Pocket { layout.pocket } else { layout.lead };
+        end.inset + end.side + GAP + self.count_width
+    }
+
+    /// The width of the number, the text and what stands after it.
+    fn words(&self, layout: &Layout) -> f32 {
+        self.count_width + self.text_shown(layout) + self.after_text()
+    }
+
+    /// The tail with the space before it.
+    fn after_text(&self) -> f32 {
+        if self.tail_width > 0. { self.tail_width + TAIL_GAP } else { 0. }
     }
 
     /// What is needed right of the words.
-    fn after_words(&self) -> f32 {
+    fn after_words(&self, layout: &Layout) -> f32 {
         match self.subject {
-            Subject::Receipt(_) | Subject::Done => GAP + 3. + POCKET + POCKET_INSET,
-            Subject::Stack => GAP - 3. + BUTTON + (ROW - BUTTON) / 2.,
-            Subject::Problem => 2. * INSET,
+            Subject::Receipt(_) | Subject::Done => GAP + 3. + layout.pocket.side + layout.pocket.inset,
+            Subject::Stack => GAP - 3. + layout.button.side + layout.button.inset,
+            Subject::Problem => layout.lead.inset + INSET,
         }
     }
 
     /// The most the text can get.
-    fn text_room(&self) -> f32 {
-        let tail = if self.tail_width > 0. { self.tail_width + TAIL_GAP } else { 0. };
-        MAX_WIDTH - self.text_at() - tail - self.after_words()
+    fn text_room(&self, layout: &Layout) -> f32 {
+        let around = match layout.head > 0. {
+            true => 2. * BESIDE + self.count_width,
+            false => self.text_at(layout, MAX_WIDTH) + self.after_words(layout),
+        };
+        MAX_WIDTH - around - self.after_text()
     }
 
     /// The width of the text on the island.
-    pub fn text_shown(&self) -> f32 {
-        self.text_width.min(self.text_room())
+    pub fn text_shown(&self, layout: &Layout) -> f32 {
+        self.text_width.min(self.text_room(layout))
     }
 
-    pub fn size(&self) -> Size {
-        let tail = if self.tail_width > 0. { self.tail_width + TAIL_GAP } else { 0. };
-        let width = self.text_at() + self.text_shown() + tail + self.after_words();
-        Size { width: width.clamp(MIN_WIDTH, MAX_WIDTH), height: ROW + (self.lines - 1) as f32 * LINE }
+    /// The room for all of it. Below a housing nothing but the words needs any.
+    pub fn size(&self, layout: &Layout) -> Size {
+        let width = match layout.head > 0. {
+            true => self.words(layout) + 2. * BESIDE,
+            false => {
+                self.text_at(layout, MAX_WIDTH)
+                    + self.text_shown(layout)
+                    + self.after_text()
+                    + self.after_words(layout)
+            }
+        };
+        let height = layout.row + (self.lines - 1) as f32 * LINE;
+        Size { width: width.clamp(MIN_WIDTH, MAX_WIDTH), height }
     }
 
     pub fn clip(&self) -> Option<ClipId> {
@@ -399,9 +438,9 @@ fn headline(row: &ClipRow, item: Item) -> Piece {
     match row.kind {
         _ if row.sensitive => match &row.title {
             Some(title) => plain(SharedString::new(title.clone())),
-            None => plain("Password or key"),
+            None => plain(t!("Password or key")),
         },
-        Kind::Image if row.title.is_none() => plain(row.kind.label()),
+        Kind::Image if row.title.is_none() => plain(lang::text(row.kind.label())),
         // A long line was cut after its first sentence, and there is room for the rest.
         Kind::Text if row.lines <= 1 && row.title.is_none() => plain(opening_words(row)),
         _ => item.head,
@@ -412,11 +451,11 @@ fn headline(row: &ClipRow, item: Item) -> Piece {
 fn opening_words(row: &ClipRow) -> String {
     const ENOUGH: usize = 160;
     if row.sensitive {
-        return row.title.as_deref().unwrap_or("Password or key").to_owned();
+        return row.title.as_deref().unwrap_or(t!("Password or key")).to_owned();
     }
     let words = words::words(row);
     let text = match row.kind {
-        Kind::Image if row.title.is_none() => row.kind.label().to_owned(),
+        Kind::Image if row.title.is_none() => lang::text(row.kind.label()).to_owned(),
         Kind::Text if row.title.is_none() => format!("{} {}", words.head, words.body),
         _ => words.head,
     };
@@ -430,16 +469,16 @@ fn beginning(entry: &Entry, model: &Model) -> String {
         Entry::Clip(clip) | Entry::Fresh(Some(clip)) => {
             model.detail(*clip).map(|clip| opening_words(&clip.row)).unwrap_or_default()
         }
-        Entry::Fresh(None) => "What you just copied".into(),
+        Entry::Fresh(None) => t!("What you just copied").into(),
     };
-    if words.is_empty() { "Empty".into() } else { words }
+    if words.is_empty() { t!("Empty").into() } else { words }
 }
 
 /// What the line does not say about a new clip.
 fn about(row: &ClipRow) -> Option<String> {
     match row.kind {
-        _ if row.sensitive => Some("Hidden".into()),
-        Kind::Files if row.files > 1 => Some(format!("and {} more", row.files - 1)),
+        _ if row.sensitive => Some(t!("Hidden").into()),
+        Kind::Files if row.files > 1 => Some(t!("and {number} more", number = row.files - 1)),
         Kind::Image => words::dimensions(row),
         Kind::Text | Kind::Code if row.lines > 1 => Some(words::count(row.lines, "line")),
         _ => None,
@@ -530,13 +569,13 @@ impl Steps {
             let (words, width) = label(words);
             (then, words, width + 2. * KEY_PAD + 2.)
         };
-        let then = SharedString::from("then");
+        let then = SharedString::from(t!("then"));
         let mut steps = Steps {
             goes_back: stack.can_go_back(),
             next: Vec::new(),
             then: stack.then(),
             lead: (then.clone(), ruler.quiet(&then)),
-            keys: [key(Then::Tab, "Tab"), key(Then::Enter, ENTER)],
+            keys: [key(Then::Tab, t!("Tab")), key(Then::Enter, lang::text(ENTER))],
         };
         for (index, entry) in stack.waiting() {
             let words: String = beginning(entry, model).chars().take(40).collect();
@@ -573,10 +612,12 @@ pub fn choices_width(choices: &[Choice]) -> f32 {
 /// Why Copyard thinks so, in one or two words.
 fn reason(reason: &Reason, model: &Model) -> Option<SharedString> {
     match reason {
-        Reason::Rule => Some("your rule".into()),
-        Reason::App(key) => model.app_by_key(key).map(|app| SharedString::from(format!("from {}", app.name))),
+        Reason::Rule => Some(t!("your rule").into()),
+        Reason::App(key) => {
+            model.app_by_key(key).map(|app| SharedString::from(t!("from {app}", app = app.name)))
+        }
         Reason::Site(host) => Some(host.strip_prefix("www.").unwrap_or(host).to_owned().into()),
         Reason::Words(words) => words.first().map(|word: &Arc<str>| SharedString::new(word.clone())),
-        Reason::Meaning => Some("similar".into()),
+        Reason::Meaning => Some(t!("similar").into()),
     }
 }

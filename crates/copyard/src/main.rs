@@ -29,14 +29,14 @@ mod welcome;
 use std::{error::Error, path::Path, time::Duration};
 
 use copyard_core::{
-    Store, StoreError, exchange,
+    Store, StoreError, exchange, lang,
     message::Message,
     settings::{PATIENCE, SettingsFile},
 };
 use copyard_platform::{
     dirs, foreground,
     instance::{self, Instance},
-    window,
+    language, window,
 };
 use futures::channel::mpsc;
 use gpui::{App, AppContext, Application, QuitMode, WindowingRequest};
@@ -57,6 +57,8 @@ fn main() {
         let only = arguments.get(position + 2).cloned();
         application().run(move |cx: &mut App| {
             cx.set_quit_mode(QuitMode::Explicit);
+            // English, unless the pictures are to show how a translation fits.
+            lang::choose(&std::env::var("COPYARD_LANGUAGE").unwrap_or_default(), &[]);
             start_interface(cx);
             snapshot::run(dir.into(), only, cx);
         });
@@ -75,6 +77,8 @@ fn main() {
         }
         None => Order::Open,
     };
+    // Until the settings are read, and for good when they cannot be.
+    lang::choose("", &language::preferred());
     let data = dirs::data();
     if let Err(error) = std::fs::create_dir_all(&data) {
         eprintln!("{} cannot be used: {error}", data.display());
@@ -158,6 +162,7 @@ fn start_interface(cx: &mut App) {
 
 fn open_model(data: &Path, cx: &mut App) -> Result<gpui::Entity<Model>, Box<dyn Error>> {
     let (settings_file, settings) = SettingsFile::open(data.join("settings.json"), PATIENCE);
+    lang::choose(&settings.general.language, &language::preferred());
     let clips = shell::clips_dir();
     let store = damaged::open_store(&clips)?;
     let reader = Store::open_reader(&clips)?;

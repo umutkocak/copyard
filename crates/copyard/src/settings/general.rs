@@ -2,26 +2,31 @@
 
 use std::path::{Path, PathBuf};
 
-use copyard_core::{Query, Scope, time};
+use copyard_core::{
+    Query, Scope,
+    lang::{LANGUAGES, text},
+    mark, t, time,
+};
 use gpui::{Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, px};
 
 use super::{
     Content,
     page::{Section, Setting, sections, set},
+    updates,
 };
 use crate::{
     clip::words::{count, thousands},
     model::{Change, DeletedClips, Model},
     shell,
-    ui::{Button, Switch, row},
+    ui::{Button, Select, Switch, row},
 };
 
 const AT_LOGIN: &str = if cfg!(windows) {
-    "Start with Windows"
+    mark!("Start with Windows")
 } else if cfg!(target_os = "macos") {
-    "Open at login"
+    mark!("Open at login")
 } else {
-    "Start when I log in"
+    mark!("Start when I log in")
 };
 
 pub struct General {
@@ -81,34 +86,46 @@ impl General {
         cx.notify();
     }
 
+    /// Every language calls itself by its own name, so that people find theirs in any other.
+    fn render_languages(&self, chosen: &str) -> Select {
+        let names = LANGUAGES.iter().map(|language| (language.code, language.name.into()));
+        let options: Vec<_> = [("", t!("Like the system").into())].into_iter().chain(names).collect();
+        let chosen = options.iter().map(|(code, _)| *code).find(|code| *code == chosen).unwrap_or_default();
+        let model = self.model.clone();
+        Select::new("language", t!("Language"), options, chosen, move |code, _, cx| {
+            model.update(cx, |model, cx| {
+                model.update_settings(|settings| settings.general.language = code.to_owned(), cx);
+            });
+        })
+    }
+
     fn render_clearing(&self, cx: &mut Context<Self>) -> Setting {
-        const WHAT_STAYS: &str = "Pinned clips and clips in folders stay.";
         match &self.clearing {
             Clearing::No => {
                 let counts = self.model.read(cx).counts();
                 // Only when every clip may be a pinned one, it takes a look into the store.
                 let empty = counts.ungrouped <= counts.pinned && loose_clips(&self.model, cx) == 0;
-                Setting::new("Clear history").help(WHAT_STAYS).control(
-                    Button::new("clear", "Clear")
+                Setting::new(t!("Clear history")).help(t!("Pinned clips and clips in folders stay.")).control(
+                    Button::new("clear", t!("Clear", in "a button"))
                         .tab()
                         .disabled(empty)
                         .on_click(cx.listener(|page, _, _, cx| page.ask(cx))),
                 )
             }
-            &Clearing::Asked(clips) => Setting::new(format!("Clear {}?", count(clips, "clip")))
-                .help(format!("{WHAT_STAYS} You can undo this for ten minutes."))
+            &Clearing::Asked(clips) => Setting::new(t!("Clear {clips}?", clips = count(clips, "clip")))
+                .help(t!("Pinned clips and clips in folders stay. You can undo this for ten minutes."))
                 .control(
                     row()
                         .flex_none()
                         .gap(px(6.))
-                        .child(Button::new("keep", "Cancel").quiet().tab().on_click(cx.listener(
+                        .child(Button::new("keep", t!("Cancel")).quiet().tab().on_click(cx.listener(
                             |page, _, _, cx| {
                                 page.clearing = Clearing::No;
                                 cx.notify();
                             },
                         )))
                         .child(
-                            Button::new("clear", format!("Clear {}", count(clips, "clip")))
+                            Button::new("clear", t!("Clear {clips}", clips = count(clips, "clip")))
                                 .danger()
                                 .tab()
                                 .on_click(cx.listener(move |page, _, _, cx| page.clear(clips, cx))),
@@ -116,10 +133,10 @@ impl General {
                 ),
             Clearing::Done(clips, cleared) => {
                 let cleared = cleared.clone();
-                Setting::new(format!("{} cleared", count(*clips, "clip")))
-                    .help("You can undo this for ten minutes.")
+                Setting::new(t!("{clips} cleared", clips = count(*clips, "clip")))
+                    .help(t!("You can undo this for ten minutes."))
                     .control(
-                        Button::new("undo", "Undo")
+                        Button::new("undo", t!("Undo"))
                             .tab()
                             .on_click(cx.listener(move |page, _, _, cx| page.take_back(cleared.clone(), cx))),
                     )
@@ -131,37 +148,44 @@ impl General {
 impl Render for General {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let clearing = self.render_clearing(cx);
+        let updates = updates::switches(&self.model, cx);
         let model = self.model.read(cx);
         let (settings, counts) = (model.settings(), model.counts());
         let folder = shell::clips_dir();
-        let mut clips = format!("{} in {}", count(counts.all, "clip"), time::bytes(counts.bytes));
+        let mut clips =
+            t!("{clips} in {size}", clips = count(counts.all, "clip"), size = time::bytes(counts.bytes));
         if let Some(kept) = kept(counts.pinned, counts.all - counts.ungrouped) {
             clips = format!("{clips}, {kept}");
         }
         sections()
             .child(
                 Section::new("")
-                    .line(Setting::new(AT_LOGIN).control(Switch::new(
+                    .line(
+                        Setting::new(t!("Language"))
+                            .control(self.render_languages(&settings.general.language)),
+                    )
+                    .line(Setting::new(text(AT_LOGIN)).control(Switch::new(
                         "start",
-                        AT_LOGIN,
+                        text(AT_LOGIN),
                         settings.general.launch_at_login,
                         set(&self.model, |settings, on| settings.general.launch_at_login = on),
                     )))
                     .line(
-                        Setting::new("Clear the history when Copyard quits")
-                            .help("Pinned clips and clips in folders stay.")
+                        Setting::new(t!("Clear the history when Copyard quits"))
+                            .help(t!("Pinned clips and clips in folders stay."))
                             .control(Switch::new(
                                 "clear-on-quit",
-                                "Clear the history when Copyard quits",
+                                t!("Clear the history when Copyard quits"),
                                 settings.history.clear_on_quit,
                                 set(&self.model, |settings, on| settings.history.clear_on_quit = on),
                             )),
                     ),
             )
+            .child(updates)
             .child(
-                Section::new("Storage")
+                Section::new(t!("Storage"))
                     .line(Setting::new(clips).help(shown_path(&folder)).control(
-                        Button::new("folder", "Show folder").tab().on_click(move |_, _, cx| {
+                        Button::new("folder", t!("Show folder")).tab().on_click(move |_, _, cx| {
                             cx.open_with_system(&folder);
                         }),
                     ))
@@ -174,9 +198,13 @@ impl Render for General {
 fn kept(pinned: u32, filed: u32) -> Option<String> {
     match (pinned, filed) {
         (0, 0) => None,
-        (pinned, 0) => Some(format!("{} pinned", thousands(pinned))),
-        (0, filed) => Some(format!("{} in folders", thousands(filed))),
-        (pinned, filed) => Some(format!("{} pinned, {} in folders", thousands(pinned), thousands(filed))),
+        (pinned, 0) => Some(t!("{number} pinned", number = thousands(pinned))),
+        (0, filed) => Some(t!("{number} in folders", number = thousands(filed))),
+        (pinned, filed) => Some(t!(
+            "{pinned} pinned, {filed} in folders",
+            pinned = thousands(pinned),
+            filed = thousands(filed)
+        )),
     }
 }
 

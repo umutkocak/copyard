@@ -24,6 +24,13 @@
 	<string>@VERSION@</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>LSArchitecturePriority</key>
+	<array>
+		<string>arm64</string>
+		<string>x86_64</string>
+	</array>
+	<key>LSRequiresNativeExecution</key>
+	<true/>
 	<key>LSMinimumSystemVersion</key>
 	<string>@MINIMUM_SYSTEM@</string>
 	<!-- Copyard lives in the menu bar and has no Dock icon. -->

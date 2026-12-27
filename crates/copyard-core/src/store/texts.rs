@@ -92,6 +92,9 @@ fn write(conn: &Connection, clip: i64, entry: &Entry) -> Result<()> {
     let entry = params![clip, entry.body, entry.extra];
     conn.prepare_cached("INSERT INTO texts (clip, body, extra) VALUES (?, ?, ?)")?.execute(entry)?;
     conn.prepare_cached("INSERT INTO search (rowid, body, extra) VALUES (?, ?, ?)")?.execute(entry)?;
+    // Other words may mean another topic.
+    conn.prepare_cached("UPDATE clips SET topic = NULL WHERE id = ? AND topic IS NOT NULL")?
+        .execute([clip])?;
     Ok(())
 }
 

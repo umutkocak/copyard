@@ -5,7 +5,10 @@ use std::borrow::Cow;
 
 use copyard_core::{
     Kind, KindSet,
+    lang::text,
+    mark,
     settings::{Density, OnClick},
+    t,
 };
 use gpui::{
     AnyElement, ClickEvent, Context, CursorStyle, Div, FontWeight, InteractiveElement, IntoElement,
@@ -32,13 +35,13 @@ pub(super) const RADIUS: f32 = 18.;
 
 /// The tabs above the list and the kinds of clips each stands for.
 const TYPES: [(&str, Option<Icon>, &[Kind]); 7] = [
-    ("All", None, &[]),
-    ("Text", Some(Icon::Text), &[Kind::Text, Kind::Email, Kind::Phone]),
-    ("Links", Some(Icon::Link), &[Kind::Link]),
-    ("Images", Some(Icon::Image), &[Kind::Image]),
-    ("Code", Some(Icon::Code), &[Kind::Code]),
-    ("Files", Some(Icon::Files), &[Kind::Files]),
-    ("Colors", Some(Icon::Color), &[Kind::Color]),
+    (mark!("All"), None, &[]),
+    (mark!("Text"), Some(Icon::Text), &[Kind::Text, Kind::Email, Kind::Phone]),
+    (mark!("Links"), Some(Icon::Link), &[Kind::Link]),
+    (mark!("Images"), Some(Icon::Image), &[Kind::Image]),
+    (mark!("Code"), Some(Icon::Code), &[Kind::Code]),
+    (mark!("Files"), Some(Icon::Files), &[Kind::Files]),
+    (mark!("Colors"), Some(Icon::Color), &[Kind::Color]),
 ];
 
 /// The tabs need this much room to have words on them.
@@ -113,7 +116,7 @@ impl Panel {
             let tab = row()
                 .id(name)
                 .role(gpui::Role::Tab)
-                .aria_label(name)
+                .aria_label(text(name))
                 .aria_selected(index == active)
                 .flex_none()
                 .h_full()
@@ -130,8 +133,8 @@ impl Panel {
                 .children(icon.map(|icon| icon.size(px(16.))))
                 .on_click(cx.listener(move |this, _, _, cx| this.set_kinds(KindSet::of(kinds), cx)));
             match with_word {
-                true => tab.child(name),
-                false => tab.tooltip(Tooltip::build(name, "")),
+                true => tab.child(text(name)),
+                false => tab.tooltip(Tooltip::build(text(name), "")),
             }
         });
         let tabs: Vec<_> = tabs.collect();
@@ -199,22 +202,22 @@ impl Panel {
             // Without the folders, their button for the other view is missing too.
             .when(!has_folders, |header| {
                 header.child(
-                    IconButton::new("view", Icon::Sidebar, "Compact view")
-                        .about("A short menu at the pointer.")
+                    IconButton::new("view", Icon::Sidebar, t!("Compact view"))
+                        .about(t!("A short menu at the pointer."))
                         .keys("secondary-b")
                         .on_click(cx.listener(|this, _, window, cx| this.switch_view(window, cx))),
                 )
             })
-            .child(IconButton::new("filter", Icon::Filter, "Filter and size").on_click(cx.listener(
+            .child(IconButton::new("filter", Icon::Filter, t!("Filter and size")).on_click(cx.listener(
                 |this, event: &ClickEvent, window, cx| this.show_filters(event.position(), window, cx),
             )))
             .child(
-                IconButton::new("keep-open", Icon::Pin, "Keep this window open")
-                    .about("It stays when you paste or click somewhere else.")
+                IconButton::new("keep-open", Icon::Pin, t!("Keep this window open"))
+                    .about(t!("It stays when you paste or click somewhere else."))
                     .active(self.keep_open)
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_keep_open(cx))),
             )
-            .child(IconButton::new("more", Icon::More, "More").on_click(cx.listener(
+            .child(IconButton::new("more", Icon::More, t!("More")).on_click(cx.listener(
                 |this, event: &ClickEvent, window, cx| this.show_more(event.position(), window, cx),
             )))
     }
@@ -364,8 +367,8 @@ impl Panel {
     /// The buttons that appear on a card below the pointer.
     fn quick_actions(&self, index: usize, pinned: bool, cx: &mut Context<Self>) -> Div {
         let pin = match pinned {
-            true => IconButton::new("pin", Icon::PinFilled, "Unpin").pinned(),
-            false => IconButton::new("pin", Icon::Pin, "Pin"),
+            true => IconButton::new("pin", Icon::PinFilled, t!("Unpin")).pinned(),
+            false => IconButton::new("pin", Icon::Pin, t!("Pin")),
         };
         row()
             .child(pin.size(26.).on_click(cx.listener(move |this, _, window, cx| {
@@ -373,7 +376,7 @@ impl Panel {
                     this.act_on(Act::Pin(!pinned), vec![clip], gpui::Point::default(), window, cx);
                 }
             })))
-            .child(IconButton::new("more", Icon::More, "More actions").size(26.).on_click(cx.listener(
+            .child(IconButton::new("more", Icon::More, t!("More actions")).size(26.).on_click(cx.listener(
                 move |this, event: &ClickEvent, window, cx| {
                     this.choose(index, cx);
                     let clips = this.feed.targets();
@@ -391,39 +394,45 @@ impl Panel {
         let (icon, title, hint): (Icon, String, Cow<str>) = if !search.is_empty() {
             let hint = match &missed {
                 Some(missed) => missed.as_str(),
-                None if narrowed => "Only a part of your clips was searched.",
-                None => "Try fewer letters.",
+                None if narrowed => t!("Only a part of your clips was searched."),
+                None => t!("Try fewer letters."),
             };
-            (Icon::Search, format!("Nothing found for “{search}”"), hint.into())
+            (Icon::Search, t!("Nothing found for “{search}”", search), hint.into())
         } else if is_filtered {
             (
                 Icon::Filter,
-                "Nothing here fits all of that".into(),
-                "Remove a filter in front of the text.".into(),
+                t!("Nothing here fits all of that").into(),
+                t!("Remove a filter in front of the text.").into(),
             )
         } else if !self.kinds.is_empty() {
-            (Icon::Filter, "No clips of this type".into(), "Choose another type above.".into())
+            (Icon::Filter, t!("No clips of this type").into(), t!("Choose another type above.").into())
         } else {
             match self.spot {
                 Spot::Folder(_) => {
-                    let title = format!("Nothing in {} yet", self.place_name(self.spot, cx));
+                    let title = t!("Nothing in {folder} yet", folder = self.place_name(self.spot, cx));
                     let keys = shortcut_label("secondary-g");
-                    let hint = format!("Drag a clip onto the folder, or press {keys} on one.");
+                    let hint = t!("Drag a clip onto the folder, or press {keys} on one.", keys);
                     (Icon::Folder, title, hint.into())
                 }
-                Spot::Pinned => {
-                    (Icon::Pin, "Nothing pinned yet".into(), "Pinned clips stay here for good.".into())
-                }
+                Spot::Pinned => (
+                    Icon::Pin,
+                    t!("Nothing pinned yet").into(),
+                    t!("Pinned clips stay here for good.").into(),
+                ),
                 Spot::Latest => (
                     Icon::Clipboard,
-                    "Your clipboard starts here".into(),
-                    "Copy something and it shows up in this list.".into(),
+                    t!("Your clipboard starts here").into(),
+                    t!("Copy something and it shows up in this list.").into(),
                 ),
-                _ => (Icon::Clock, "Nothing copied here".into(), "Choose another place on the left.".into()),
+                _ => (
+                    Icon::Clock,
+                    t!("Nothing copied here").into(),
+                    t!("Choose another place on the left.").into(),
+                ),
             }
         };
         let everywhere = (narrowed && !search.is_empty()).then(|| {
-            Button::new("everywhere", "Search all clips").on_click(cx.listener(|this, _, _, cx| {
+            Button::new("everywhere", t!("Search all clips")).on_click(cx.listener(|this, _, _, cx| {
                 this.kinds = KindSet::EMPTY;
                 this.finding.clear();
                 this.set_spot(Spot::Latest, cx);
@@ -462,18 +471,21 @@ impl Panel {
                 .child(div().min_w_0().truncate().child(notice.text.clone()))
                 .children(self.offer_button(theme, cx));
         }
-        let paste = if self.model.read(cx).settings().panel.paste_directly { "Paste" } else { "Copy" };
+        let pastes = self.model.read(cx).settings().panel.paste_directly;
         let (left, paste) = match self.feed.has_marks() {
-            true => (format!("{} chosen", self.feed.targets().len()), format!("{paste} all")),
-            false => (count(self.feed.total() as u32, "clip"), paste.to_owned()),
+            true => (
+                t!("{number} chosen", number = self.feed.targets().len()),
+                if pastes { t!("Paste all") } else { t!("Copy all") },
+            ),
+            false => (count(self.feed.total() as u32, "clip"), if pastes { t!("Paste") } else { t!("Copy") }),
         };
         let wide = self.parts().list >= 400.;
         footer.child(SharedString::from(left)).child(
             row()
                 .gap(px(14.))
                 .child(KeyHint::new("enter", paste))
-                .when(wide, |hints| hints.child(KeyHint::new("shift-enter", "Plain")))
-                .child(KeyHint::new("space", if self.details { "Close" } else { "Preview" })),
+                .when(wide, |hints| hints.child(KeyHint::new("shift-enter", t!("Plain"))))
+                .child(KeyHint::new("space", if self.details { t!("Close") } else { t!("Preview") })),
         )
     }
 
@@ -514,7 +526,7 @@ fn tag(id: &'static str, text: SharedString, icon: Option<AnyElement>, theme: &T
     row()
         .id(id)
         .role(gpui::Role::Button)
-        .aria_label(format!("Stop showing only: {text}"))
+        .aria_label(t!("Stop showing only: {filter}", filter = text))
         .min_w_0()
         .h(px(26.))
         .pl(px(8.))

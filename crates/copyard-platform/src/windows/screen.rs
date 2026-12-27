@@ -88,8 +88,13 @@ fn frame_of(rect: RECT) -> Frame {
 }
 
 pub fn capture(screen: &Screen) -> Result<Vec<u8>> {
+    capture_area(screen.frame)
+}
+
+/// The same for any part of the screens.
+pub fn capture_area(frame: Frame) -> Result<Vec<u8>> {
     let _pixels = RealPixels::new();
-    let Frame { x, y, width, height } = screen.frame;
+    let Frame { x, y, width, height } = frame;
     if width <= 0 || height <= 0 {
         return Err(Error::System("the screen has no size".into()));
     }

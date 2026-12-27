@@ -1,19 +1,20 @@
 //! Draws the island. Where everything stands comes from [`super::motion::Pose`]; nothing here
 //! depends on the frame before.
 
-use copyard_core::{AppId, ClipId, GroupColor};
+use copyard_core::{AppId, ClipId, GroupColor, t};
 use gpui::{
-    AnyElement, App, BoxShadow, Context, Div, Entity, FontWeight, Hsla, InteractiveElement, IntoElement,
-    ObjectFit, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, StyledImage,
-    Toggled, Window, black, div, img, linear_color_stop, linear_gradient, prelude::FluentBuilder, px, rgb,
-    white,
+    AnyElement, App, Bounds, BoxShadow, Context, Div, Entity, FontWeight, Hsla, InteractiveElement,
+    IntoElement, ObjectFit, ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement,
+    Styled, StyledImage, Toggled, Window, black, canvas, div, img, linear_color_stop, linear_gradient,
+    prelude::FluentBuilder, px, rgb, white,
 };
 
 use super::{
     Island,
     face::{self, Choice, Face, Holds, Lead, Step, Steps, Subject, Tail},
     motion::Pose,
-    place::{ROW, Shape},
+    outline,
+    place::{End, Layout, Place, Shape},
     pocket::{self, Card, Cloth, Contents},
 };
 use crate::{
@@ -41,10 +42,10 @@ impl Render for Island {
         let pose = self.motion.pose(now);
         let shape = pose.shape;
         self.window.cut.begin(window);
-        self.window.cut.commit([(shape.bounds(), px(shape.radius))]);
+        self.window.cut.commit(shape.pieces());
         root.opacity(pose.opacity)
             .child(forget_pointer())
-            .child(body(&shape, self.motion.place().head_room() > 0., &theme))
+            .child(body(&shape, &self.motion.place(), &theme))
             .child(
                 // Everything inside is cut off at the edge of the island.
                 placed(shape.left, shape.top, shape.width, shape.height)
@@ -60,25 +61,36 @@ fn placed(left: f32, top: f32, width: f32, height: f32) -> Div {
     div().absolute().left(px(left)).top(px(top)).w(px(width)).h(px(height))
 }
 
-/// The shape itself: near black with a hint of denim, a fine light edge and a soft shadow.
-/// Where it hangs from a camera housing it is as black as that, and one with it.
-fn body(shape: &Shape, hangs: bool, theme: &Theme) -> Div {
-    // Behind the edge of the screen it throws no shadow.
-    let out = (shape.bottom() / 40.).clamp(0., 1.);
-    let shadow = |y: f32, blur: f32, strength: f32| BoxShadow {
+/// The shape itself. Where it hangs from the edge of the screen it is as black as a camera housing,
+/// and one with it.
+fn body(shape: &Shape, place: &Place, theme: &Theme) -> Div {
+    let shadow = |y: f32, blur: f32, spread: f32, strength: f32| BoxShadow {
         blur_radius: px(blur),
-        ..BoxShadow::new(px(0.), px(y), black().opacity(strength * out))
+        spread_radius: px(spread),
+        ..BoxShadow::new(px(0.), px(y), black().opacity(strength))
     };
-    let bottom: Hsla = rgb(0x0B0E17).into();
-    let (top, edge) = if hangs { (black(), 0.) } else { (rgb(0x171E2E).into(), 1.) };
-    placed(shape.left, shape.top, shape.width, shape.height)
-        .rounded_b(px(shape.radius))
-        .rounded_t(px(shape.top_radius))
-        .bg(linear_gradient(180., linear_color_stop(top, 0.), linear_color_stop(bottom, 1.)))
+    let body = placed(shape.left, shape.top, shape.width, shape.height).rounded_b(px(shape.radius));
+    if place.hangs() {
+        // The shadow grows with what comes out, and lies below the island only: beside it, it would
+        // show where the edge of the screen ends.
+        let out = ((shape.height - place.head_room()) / 24.).clamp(0., 1.);
+        let below = body.shadow(vec![shadow(9., 22., -7., 0.42 * out), shadow(3., 7., -3., 0.3 * out)]);
+        let shape = *shape;
+        let paint = move |view: Bounds<Pixels>, (), window: &mut Window, _: &mut App| {
+            outline::paint(shape.bounds() + view.origin, shape.ear, shape.radius, black(), window);
+        };
+        return div().absolute().inset_0().child(below).child(canvas(|_, _, _| (), paint).size_full());
+    }
+    // Near black with a hint of denim, a fine light edge and a soft shadow. Behind the edge of the
+    // screen it throws none.
+    let out = (shape.bottom() / 40.).clamp(0., 1.);
+    let shades =
+        linear_gradient(180., linear_color_stop(rgb(0x171E2E), 0.), linear_color_stop(rgb(0x0B0E17), 1.));
+    body.rounded_t(px(shape.top_radius))
+        .bg(shades)
         .border_1()
-        .border_t(px(edge))
         .border_color(theme.rim.opacity(1.3))
-        .shadow(vec![shadow(1., 2., 0.32), shadow(6., 20., 0.36)])
+        .shadow(vec![shadow(1., 2., 0., 0.32 * out), shadow(6., 20., 0., 0.36 * out)])
 }
 
 impl Island {
@@ -92,7 +104,8 @@ impl Island {
         cx: &mut Context<Self>,
     ) -> Div {
         let shape = &pose.shape;
-        let head_room = self.motion.place().head_room();
+        let layout = self.motion.place().layout();
+        let is_split = layout.head > 0.;
         let seat_left = shape_left(pose);
         // It counts up from below, and down from above.
         let last = self.last.as_ref().filter(|_| pose.roll != 1.);
@@ -110,29 +123,34 @@ impl Island {
         let here = |stays: bool| if last.is_none() || stays { Layer::Still } else { Layer::Coming };
         let gone = |stays: bool| last.filter(|_| !stays);
         let mut lead = |face: &Face| {
-            let lead = self.lead(face, theme, window, cx)?;
-            Some(lead.opacity(inside(seat_left + face::INSET, face::LEAD, shape)))
+            let lead = self.lead(face, &layout, seat_left, theme, window, cx)?;
+            Some(lead.opacity(inside(seat_left + layout.lead.inset, layout.lead.side, shape)))
         };
         put(here(same_lead), lead(face));
         put(Layer::Going, gone(same_lead).and_then(&mut lead));
-        // The word after the number makes room for a longer one.
-        let slid = last.filter(|_| same_text).map_or(0., |last| last.text_at() - face.text_at());
-        let text_at = face.text_at() + slid * (1. - pose.roll);
-        put(here(same_text), Some(text(face, theme).left(px(text_at))));
-        put(Layer::Going, gone(same_text).map(|last| text(last, theme)));
-        put(here(false), count(face, theme));
-        put(Layer::Going, last.and_then(|last| count(last, theme)));
-        put(here(false), tail(face, theme));
-        put(Layer::Going, last.and_then(|last| tail(last, theme)));
+        // Text that stays goes from where it was to where it will be, and takes along what stands
+        // around it. It makes room for a longer number, or for other words when all are centered.
+        let words = Words { layout: &layout, width: pose.seat, theme };
+        let still_there = last.filter(|_| same_text);
+        let slid = still_there.map_or(0., |last| words.at(last) - words.at(face));
+        let began = still_there.map_or(0., |last| slid - last.count_width + face.count_width);
+        let (to_come, gone_by) = (1. - pose.roll, -pose.roll);
+        put(here(same_text), Some(words.text(face, slid * to_come)));
+        put(Layer::Going, gone(same_text).map(|last| words.text(last, 0.)));
+        put(here(false), words.count(face, began * to_come));
+        put(Layer::Going, last.and_then(|last| words.count(last, began * gone_by)));
+        put(here(false), words.tail(face, slid * to_come));
+        put(Layer::Going, last.and_then(|last| words.tail(last, slid * gone_by)));
 
-        // Words never run under the pocket while the island changes its width.
-        let pocket_at = pocket_left(pose);
+        // Words never run under the pocket while the island changes its width. Below a camera housing
+        // they have a row of their own.
+        let pocket_at = pocket_left(pose, layout.pocket);
         let has_pocket = |face: &Face| face.subject != Subject::Problem;
-        let room =
-            if has_pocket(face) && pose.side < 0.5 { pocket_at - 6. - shape.left } else { shape.width };
-        let height = (shape.height - head_room).max(ROW);
+        let ends_there = has_pocket(face) && pose.side < 0.5 && !is_split;
+        let room = if ends_there { pocket_at - 6. - shape.left } else { shape.width };
+        let height = shape.height.max(layout.head + layout.row);
         let [still, going_away, coming_in] = layers.map(|layer| layer.left(px(seat_left - shape.left)));
-        let lines = placed(0., head_room, room.max(0.), height)
+        let lines = placed(0., 0., room.max(0.), height)
             .overflow_hidden()
             .opacity(pose.words)
             .child(still)
@@ -147,26 +165,39 @@ impl Island {
             _ => 0.,
         };
         let pocket_share =
-            share(has_pocket(face), last.map(has_pocket)) * inside(pocket_at, face::POCKET, shape);
+            share(has_pocket(face), last.map(has_pocket)) * inside(pocket_at, layout.pocket.side, shape);
         let pocket = (pocket_share > 0.).then(|| {
             let of = if has_pocket(face) { face } else { last.unwrap_or(face) };
-            placed(pocket_at - shape.left, head_room, face::POCKET, ROW)
+            placed(pocket_at - shape.left, 0., layout.pocket.side, layout.band)
                 .opacity(pose.words * pocket_share)
-                .child(self.pocket(of, pose, theme, cx))
+                .child(self.pocket(of, layout.pocket.side, pose, theme, cx))
         });
         let is_stack = |face: &Face| face.subject == Subject::Stack;
         let button_share = share(is_stack(face), last.map(is_stack));
         let button = (button_share > 0.).then(|| {
-            let inset = (ROW - face::BUTTON) / 2.;
-            let left = seat_left + pose.seat - face::BUTTON - inset - shape.left;
-            placed(left, head_room + inset, face::BUTTON, face::BUTTON)
+            let End { side, inset } = layout.button;
+            let left = seat_left + pose.seat - side - inset - shape.left;
+            placed(left, (layout.band - side) / 2., side, side)
                 .opacity(pose.words * button_share)
                 .child(end_button(theme, cx))
         });
         div().child(lines).children(pocket).children(button)
     }
 
-    fn lead(&self, face: &Face, theme: &Theme, window: &Window, cx: &mut Context<Self>) -> Option<Div> {
+    fn lead(
+        &self,
+        face: &Face,
+        layout: &Layout,
+        seat_left: f32,
+        theme: &Theme,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Div> {
+        // Between two pixels of the screen, a small picture would be blurred.
+        let scale = window.scale_factor();
+        let sharp = |at: f32| (at * scale).round() / scale;
+        let End { side, inset } = layout.lead;
+        let side = sharp(side);
         let tile = |color: Hsla, icon: Icon| {
             row()
                 .justify_center()
@@ -178,25 +209,27 @@ impl Island {
         };
         let picture: AnyElement = match face.lead {
             Lead::Pocket => return None,
-            Lead::App(app, fallback) => app_icon(app, fallback, &self.model, theme, window, cx),
+            Lead::App(app, fallback) => app_icon(app, fallback, side, &self.model, theme, window, cx),
             Lead::Picture(clip) => thumbnail(clip, &self.model, theme, cx),
             Lead::Swatch(color) => {
-                let swatch = parts::swatch(color, 20., false, theme);
+                let swatch = parts::swatch(color, side - 2., false, theme);
                 row().size_full().justify_center().child(swatch).into_any_element()
             }
             Lead::Secret => tile(theme.ink2, Icon::Lock).into_any_element(),
-            Lead::Folder(color) => parts::folder_icon(theme.group(color), face::LEAD).into_any_element(),
+            Lead::Folder(color) => parts::folder_icon(theme.group(color), side).into_any_element(),
             Lead::Pin => tile(theme.pin, Icon::PinFilled).into_any_element(),
             Lead::Problem => tile(theme.warning, Icon::Warning).into_any_element(),
         };
         // Next to a long message, the sign stays with the first line.
-        let top = if face.lines > 1 { face::INSET + 1. } else { face::INSET };
-        Some(placed(face::INSET, top, face::LEAD, face::LEAD).child(picture))
+        let lower = if face.lines > 1 && layout.head == 0. { 1. } else { 0. };
+        let (left, top) = (sharp(seat_left + inset) - seat_left, sharp((layout.band - side) / 2. + lower));
+        Some(placed(left, top, side, side).child(picture))
     }
 
     fn pocket(
         &self,
         face: &Face,
+        width: f32,
         pose: &Pose,
         theme: &Theme,
         cx: &mut Context<Self>,
@@ -222,7 +255,7 @@ impl Island {
             color.map_or_else(Cloth::denim, |color| Cloth::of(theme.group(color)))
         };
         let cloth = pocket::dyed(cloth(self.cloth.0), cloth(self.cloth.1), pose.pocket.dye);
-        pocket::pocket(face::POCKET, contents, pose.pocket, cloth, theme.pin).size_full()
+        pocket::pocket(width, contents, pose.pocket, cloth, theme.pin).size_full()
     }
 
     /// The folders, or the way through a stack, one click away.
@@ -233,7 +266,9 @@ impl Island {
         if is_empty && !self.is_open || share <= 0. {
             return None;
         }
-        let top = self.motion.place().head_room() + ROW + 2. - (1. - pose.open.min(1.)) * 10.;
+        let layout = self.motion.place().layout();
+        let rest = layout.head + layout.open - face::CHIP - face::INSET;
+        let top = rest - (1. - pose.open.min(1.)) * 10.;
         // Set for the whole width from the start, so nothing in it moves while it opens. What
         // the island is still too narrow for comes last.
         let start = shape_left(pose);
@@ -300,8 +335,8 @@ impl Island {
     ) -> impl IntoElement + Styled + use<> {
         let color = theme.group(choice.color);
         let label = match &choice.reason {
-            Some(reason) => format!("Move to {}, suggested: {reason}", choice.name),
-            None => format!("Move to {}", choice.name),
+            Some(reason) => t!("Move to {folder}, suggested: {reason}", folder = choice.name, reason),
+            None => t!("Move to {folder}", folder = choice.name),
         };
         let picked = choice.clone();
         row()
@@ -350,7 +385,7 @@ impl Island {
         row()
             .id("pin")
             .role(Role::Button)
-            .aria_label("Pin")
+            .aria_label(t!("Pin"))
             .flex_none()
             .justify_center()
             .size(px(face::CHIP))
@@ -370,13 +405,18 @@ impl Island {
     /// a movement never pulls it away from under the pointer.
     fn sensor(&self, face: &Face, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let rest = self.rest_shape()?;
+        let layout = self.motion.place().layout();
         let is_receipt = matches!(face.subject, Subject::Receipt(_));
-        let line = placed(0., 0., rest.width, if self.is_open { rest.height - ROW } else { rest.height })
+        let row = if self.is_open { layout.head + layout.row } else { rest.height };
+        let line = placed(0., 0., rest.width, row)
             .id("line")
             .when(is_receipt && self.is_open, |line| {
-                line.role(Role::Button).aria_label("Open Copyard").cursor_pointer()
+                line.role(Role::Button).aria_label(t!("Open Copyard")).cursor_pointer()
             })
-            .when(face.subject == Subject::Stack, |line| line.w(px(rest.width - ROW)))
+            .when(face.subject == Subject::Stack, |line| {
+                let End { side, inset } = layout.button;
+                line.w(px(rest.width - side - inset))
+            })
             .on_click(cx.listener(|this, _, _, cx| this.on_line_clicked(cx)));
         let sensor = placed(rest.left, rest.top, rest.width, rest.height)
             .id("island")
@@ -394,7 +434,7 @@ fn back_chip(goes_back: bool, theme: &Theme, cx: &mut Context<Island>) -> impl I
     let chip = row()
         .id("back")
         .role(Role::Button)
-        .aria_label("Paste the one before again")
+        .aria_label(t!("Paste the one before again"))
         .flex_none()
         .justify_center()
         .size(px(face::CHIP))
@@ -424,7 +464,7 @@ fn step_chip(
     row()
         .id(("step", index))
         .role(Role::Button)
-        .aria_label(format!("Go on with {}", step.words))
+        .aria_label(t!("Go on with {clip}", clip = step.words))
         .flex_none()
         .h(px(face::CHIP))
         .w(px(step.width()))
@@ -462,7 +502,7 @@ fn key_chip(
     row()
         .id(words.clone())
         .role(Role::Switch)
-        .aria_label(format!("Press {words} after every paste"))
+        .aria_label(t!("Press {key} after every paste", key = words))
         .aria_toggled(if on { Toggled::True } else { Toggled::False })
         .flex_none()
         .justify_center()
@@ -528,62 +568,82 @@ impl Turn {
     }
 }
 
-/// A part of a line, in the height of the row and as wide as its words.
-fn part(left: f32, width: f32, height: f32) -> Div {
-    placed(left, 0., width, height).flex().items_center().line_height(px(face::LINE))
+/// Puts the words of a line to their places, or a little beside them while they are on their way.
+struct Words<'a> {
+    layout: &'a Layout,
+    /// The width of the island they are set for.
+    width: f32,
+    theme: &'a Theme,
 }
 
-/// The number that stands before the text.
-fn count(face: &Face, theme: &Theme) -> Option<Div> {
-    let count = face.count.clone()?;
-    let count = part(face.text_at() - face.count_width, face.count_width, ROW)
-        .text_size(px(face::TEXT))
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(theme.ink)
-        .child(count);
-    Some(count)
-}
+impl Words<'_> {
+    /// Where the text of a line begins.
+    fn at(&self, face: &Face) -> f32 {
+        face.text_at(self.layout, self.width)
+    }
 
-fn text(face: &Face, theme: &Theme) -> Div {
-    let words = match face.lines {
-        1 => div().truncate().child(parts::styled(&face.text, false, theme)),
-        lines => div().line_clamp(lines).text_ellipsis().child(face.text.text.clone()),
-    };
-    let height = ROW + (face.lines - 1) as f32 * face::LINE;
-    part(face.text_at(), face.text_shown(), height)
-        .text_size(px(if face.code { face::CODE } else { face::TEXT }))
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(theme.ink)
-        .when(face.code, |words| words.font_family(MONO))
-        .child(words.w_full())
-}
+    /// A part of a line, in the height of the row and as wide as its words.
+    fn part(&self, left: f32, width: f32, height: f32) -> Div {
+        let part = placed(left, self.layout.head, width, height);
+        part.flex().items_center().line_height(px(face::LINE))
+    }
 
-/// The quiet words, or the folder, after the text.
-fn tail(face: &Face, theme: &Theme) -> Option<Div> {
-    let left = face.text_at() + face.text_shown() + face::TAIL_GAP;
-    let tail = part(left, face.tail_width, ROW).text_size(px(face::QUIET));
-    let words = |words: &SharedString| div().min_w_0().truncate().child(words.clone());
-    match &face.tail {
-        Tail::Nothing => None,
-        Tail::Words(text) => Some(tail.text_color(theme.ink3).child(words(text))),
-        Tail::Folder(name, color) => {
-            let icon = parts::folder_icon(theme.group(*color), 14.);
-            Some(tail.gap(px(5.)).text_color(theme.ink2).child(icon).child(words(name)))
-        }
-        Tail::Question(name, color) => {
-            let icon = parts::folder_icon(theme.group(*color), 14.);
-            // Stitched on loosely, as every suggestion is.
-            let patch = row()
-                .w_full()
-                .h(px(22.))
-                .px(px(face::QUESTION_PAD))
-                .gap(px(5.))
-                .rounded_full()
-                .border_1()
-                .border_dashed()
-                .border_color(theme.pin.opacity(0.75))
-                .bg(theme.pin.opacity(0.09));
-            Some(tail.text_color(theme.ink).child(patch.child(icon).child(words(name))))
+    /// The number that stands before the text.
+    fn count(&self, face: &Face, beside: f32) -> Option<Div> {
+        let count = face.count.clone()?;
+        let left = self.at(face) - face.count_width + beside;
+        let count = self
+            .part(left, face.count_width, self.layout.words)
+            .text_size(px(face::TEXT))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(self.theme.ink)
+            .child(count);
+        Some(count)
+    }
+
+    fn text(&self, face: &Face, beside: f32) -> Div {
+        let words = match face.lines {
+            1 => div().truncate().child(parts::styled(&face.text, false, self.theme)),
+            lines => div().line_clamp(lines).text_ellipsis().child(face.text.text.clone()),
+        };
+        let height = self.layout.words + (face.lines - 1) as f32 * face::LINE;
+        self.part(self.at(face) + beside, face.text_shown(self.layout), height)
+            .text_size(px(if face.code { face::CODE } else { face::TEXT }))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(self.theme.ink)
+            .when(face.code, |words| words.font_family(MONO))
+            .when(self.layout.head > 0., |words| words.text_center())
+            .child(words.w_full())
+    }
+
+    /// The quiet words, or the folder, after the text.
+    fn tail(&self, face: &Face, beside: f32) -> Option<Div> {
+        let theme = self.theme;
+        let left = self.at(face) + face.text_shown(self.layout) + face::TAIL_GAP + beside;
+        let tail = self.part(left, face.tail_width, self.layout.words).text_size(px(face::QUIET));
+        let words = |words: &SharedString| div().min_w_0().truncate().child(words.clone());
+        match &face.tail {
+            Tail::Nothing => None,
+            Tail::Words(text) => Some(tail.text_color(theme.ink3).child(words(text))),
+            Tail::Folder(name, color) => {
+                let icon = parts::folder_icon(theme.group(*color), 14.);
+                Some(tail.gap(px(5.)).text_color(theme.ink2).child(icon).child(words(name)))
+            }
+            Tail::Question(name, color) => {
+                let icon = parts::folder_icon(theme.group(*color), 14.);
+                // Stitched on loosely, as every suggestion is.
+                let patch = row()
+                    .w_full()
+                    .h(px(if self.layout.head > 0. { 20. } else { 22. }))
+                    .px(px(face::QUESTION_PAD))
+                    .gap(px(5.))
+                    .rounded_full()
+                    .border_1()
+                    .border_dashed()
+                    .border_color(theme.pin.opacity(0.75))
+                    .bg(theme.pin.opacity(0.09));
+                Some(tail.text_color(theme.ink).child(patch.child(icon).child(words(name))))
+            }
         }
     }
 }
@@ -593,10 +653,10 @@ fn shape_left(pose: &Pose) -> f32 {
     pose.shape.left + (pose.shape.width - pose.seat) / 2.
 }
 
-fn pocket_left(pose: &Pose) -> f32 {
+fn pocket_left(pose: &Pose, pocket: End) -> f32 {
     let left = shape_left(pose);
-    let right_end = left + pose.seat - face::POCKET_INSET - face::POCKET;
-    let left_end = left + face::POCKET_INSET;
+    let right_end = left + pose.seat - pocket.inset - pocket.side;
+    let left_end = left + pocket.inset;
     right_end + (left_end - right_end) * pose.side
 }
 
@@ -625,7 +685,7 @@ fn end_button(theme: &Theme, cx: &mut Context<Island>) -> impl IntoElement {
     row()
         .id("end")
         .role(Role::Button)
-        .aria_label("End the stack")
+        .aria_label(t!("End the stack"))
         .justify_center()
         .size_full()
         .rounded_full()
@@ -640,13 +700,14 @@ fn end_button(theme: &Theme, cx: &mut Context<Island>) -> impl IntoElement {
 fn app_icon(
     app: Option<AppId>,
     fallback: Icon,
+    side: f32,
     model: &Entity<Model>,
     theme: &Theme,
     window: &Window,
     cx: &mut App,
 ) -> AnyElement {
-    let side = (face::LEAD * window.scale_factor()).round() as u32;
-    match app.and_then(|app| model.update(cx, |model, cx| model.icon(app, side, cx))) {
+    let pixels = (side * window.scale_factor()).round() as u32;
+    match app.and_then(|app| model.update(cx, |model, cx| model.icon(app, pixels, cx))) {
         Some(icon) => img(icon).size_full().into_any_element(),
         None => row()
             .justify_center()
