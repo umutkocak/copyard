@@ -1,5 +1,7 @@
 //! The icon in the notification area or menu bar.
 
+use copyard_core::{t, tn};
+
 use crate::{Result, sys};
 
 /// What the user chose from the icon or its menu.
@@ -66,41 +68,38 @@ pub(crate) struct MenuItem<'a> {
 
 pub(crate) fn menu(state: &TrayState) -> Vec<MenuItem<'_>> {
     let item = |event, label| MenuItem { event, label, shortcut: "", checked: false, starts_section: false };
-    let clear = state.has_cards.then(|| item(TrayEvent::ClearScreen, "Put away what is on the screen"));
-    let update = state.has_update.then(|| item(TrayEvent::Update, "A new version is out"));
-    let mut items = vec![MenuItem { shortcut: &state.shortcut, ..item(TrayEvent::Open, "Open Copyard") }];
+    let clear = state.has_cards.then(|| item(TrayEvent::ClearScreen, t!("Put away what is on the screen")));
+    let update = state.has_update.then(|| item(TrayEvent::Update, t!("A new version is out")));
+    let mut items = vec![MenuItem { shortcut: &state.shortcut, ..item(TrayEvent::Open, t!("Open Copyard")) }];
     items.extend(
         state
             .screenshot_shortcut
             .as_deref()
-            .map(|shortcut| MenuItem { shortcut, ..item(TrayEvent::Screenshot, "Take a screenshot") }),
+            .map(|shortcut| MenuItem { shortcut, ..item(TrayEvent::Screenshot, t!("Take a screenshot")) }),
     );
     items.extend(clear);
     items.extend([
         MenuItem {
             checked: state.stack.is_some(),
             starts_section: true,
-            ..item(TrayEvent::ToggleStack, "Collect a stack")
+            ..item(TrayEvent::ToggleStack, t!("Collect a stack"))
         },
-        MenuItem { checked: state.paused, ..item(TrayEvent::TogglePause, "Pause recording") },
-        MenuItem { starts_section: true, ..item(TrayEvent::Settings, "Settings") },
+        MenuItem { checked: state.paused, ..item(TrayEvent::TogglePause, t!("Pause recording")) },
+        MenuItem { starts_section: true, ..item(TrayEvent::Settings, t!("Settings")) },
     ]);
     items.extend(update);
-    items.push(item(TrayEvent::Quit, "Quit Copyard"));
+    items.push(item(TrayEvent::Quit, t!("Quit Copyard")));
     items
 }
 
 /// The text shown when the pointer rests on the icon.
 pub(crate) fn tooltip(state: &TrayState) -> String {
-    let stack = state.stack.map(|clips| match clips {
-        1 => "1 clip in the stack".to_owned(),
-        _ => format!("{clips} clips in the stack"),
-    });
+    let stack = state.stack.map(|clips| tn!(clips, "{n} clip in the stack", "{n} clips in the stack"));
     match (stack, state.paused) {
         (None, false) => "Copyard".to_owned(),
-        (None, true) => "Copyard: paused".to_owned(),
+        (None, true) => format!("Copyard: {}", t!("paused")),
         (Some(stack), false) => format!("Copyard: {stack}"),
-        (Some(stack), true) => format!("Copyard: {stack}, paused"),
+        (Some(stack), true) => format!("Copyard: {stack}, {}", t!("paused")),
     }
 }
 

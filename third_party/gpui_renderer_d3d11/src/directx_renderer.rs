@@ -55,7 +55,7 @@ use windows::{
                 },
                 DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_PRESENT, DXGI_SCALING_NONE, DXGI_SCALING_STRETCH,
                 DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_CHAIN_FLAG, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
-                DXGI_USAGE_RENDER_TARGET_OUTPUT, IDXGIAdapter1, IDXGIDevice, IDXGIFactory6,
+                DXGI_USAGE_RENDER_TARGET_OUTPUT, IDXGIAdapter1, IDXGIDevice, IDXGIDevice3, IDXGIFactory6,
                 IDXGISwapChain1,
             },
         },
@@ -85,6 +85,8 @@ pub struct D3D11Renderer {
 
     width: u32,
     height: u32,
+    /// Copyard's addition: the size the window really has, while it rests.
+    resting: Option<Size<DevicePixels>>,
 
     /// Whether we want to skip drwaing due to device lost events.
     ///
@@ -234,6 +236,7 @@ impl D3D11Renderer {
             invalidate_devices,
             width: 1,
             height: 1,
+            resting: None,
             skip_draws: false,
         })
     }
@@ -619,6 +622,7 @@ impl D3D11Renderer {
 
     /// Resizes the render target, requesting device recovery if the resize fails.
     pub fn resize(&mut self, new_size: Size<DevicePixels>) {
+        self.resting = None;
         if let Err(error) = self.try_resize(new_size) {
             log::error!("Failed to resize renderer, invalidating devices: {error}");
             // The vsync thread must recreate the devices because the window lost its render target.
@@ -940,6 +944,38 @@ impl D3D11Renderer {
             driver_name,
             driver_info: driver_version,
         })
+    }
+
+    /// Copyard's addition, for a window that will stay hidden for a while: the picture of the window becomes
+    /// tiny, and the driver gives back what it keeps for the next frames.
+    pub fn rest(&mut self) -> Result<()> {
+        if self.resting.is_none() && self.width > 1 && self.height > 1 {
+            let full = Size {
+                width: DevicePixels(self.width as i32),
+                height: DevicePixels(self.height as i32),
+            };
+            self.try_resize(Size {
+                width: DevicePixels(1),
+                height: DevicePixels(1),
+            })?;
+            self.resting = Some(full);
+        }
+        let devices = self.devices.as_ref().context("devices missing")?;
+        unsafe {
+            devices.device_context.OMSetRenderTargets(None, None);
+            devices.device_context.Flush();
+            devices.device.cast::<IDXGIDevice3>()?.Trim();
+        }
+        Ok(())
+    }
+
+    /// Ends [`rest`](Self::rest). Afterwards everything has to be drawn again if this says so.
+    pub fn wake(&mut self) -> bool {
+        let Some(full) = self.resting.take() else {
+            return false;
+        };
+        self.resize(full);
+        true
     }
 
     /// Resumes drawing after the scene has been rebuilt with the recovered device.

@@ -1,6 +1,6 @@
 //! Small pieces that cards, lines and the details of a clip have in common.
 
-use copyard_core::{AppId, ClipId};
+use copyard_core::{AppId, ClipId, GroupColor, topics::Topic};
 use gpui::{
     App, Div, Entity, HighlightStyle, Hsla, InteractiveElement, ObjectFit, ParentElement, SharedString,
     Styled, StyledImage, StyledText, Transformation, Window, div, img, point, prelude::FluentBuilder, px,
@@ -232,6 +232,26 @@ fn stab(time: f32) -> Transformation {
         .with_translation(point(px(3. * away), px(-11. * away)))
         .with_rotation(radians(tremble))
         .with_alpha((time / 0.03).min(1.))
+}
+
+/// How a group that made itself looks: its icon, and the color a folder made of it gets.
+pub fn topic_look(topic: Topic) -> (Icon, GroupColor) {
+    match topic {
+        Topic::Prompts => (Icon::Sparkle, GroupColor::Violet),
+        Topic::Code => (Icon::Code, GroupColor::Blue),
+        Topic::Social => (Icon::Chat, GroupColor::Pink),
+        Topic::Media => (Icon::Movies, GroupColor::Red),
+        Topic::Shopping => (Icon::Cart, GroupColor::Orange),
+        Topic::Money => (Icon::Wallet, GroupColor::Green),
+        Topic::Travel => (Icon::Airplane, GroupColor::Teal),
+        Topic::Food => (Icon::Food, GroupColor::Amber),
+        Topic::Work => (Icon::Briefcase, GroupColor::Slate),
+        Topic::Learning => (Icon::Book, GroupColor::Blue),
+        Topic::Design => (Icon::PaintBrush, GroupColor::Violet),
+        Topic::Health => (Icon::HeartPulse, GroupColor::Red),
+        Topic::Games => (Icon::Games, GroupColor::Green),
+        Topic::Contacts => (Icon::ContactCard, GroupColor::Teal),
+    }
 }
 
 #[cfg(test)]

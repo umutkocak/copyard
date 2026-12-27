@@ -1,8 +1,10 @@
 //! What is kept of everything that is copied, and for how long.
 
 use copyard_core::{
+    lang::text,
+    mark,
     settings::{History, Settings},
-    time,
+    t, time,
 };
 use copyard_platform::{clipboard, ocr};
 use gpui::{
@@ -73,7 +75,7 @@ const SECRETS: [u32; 5] = [60, 8 * 60, 24 * 60, 7 * 24 * 60, 0];
 const TEXT: [u64; 4] = [MB, 4 * MB, 16 * MB, 64 * MB];
 const PICTURE: [u64; 5] = [8 * MB, 16 * MB, 32 * MB, 64 * MB, 128 * MB];
 
-const NO_LIMIT: &str = "No limit";
+const NO_LIMIT: &str = mark!("No limit");
 /// Where macOS lets the user decide which apps may read the clipboard.
 const ACCESS: &str =
     "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Pasteboard";
@@ -89,33 +91,33 @@ fn steps<T: Copy + Ord + Default>(all: &[T], now: T) -> Vec<T> {
 }
 
 fn clips_name(clips: u32) -> SharedString {
-    if clips == 0 { NO_LIMIT.into() } else { count(clips, "clip").into() }
+    if clips == 0 { text(NO_LIMIT).into() } else { count(clips, "clip").into() }
 }
 
 fn days_name(days: u32) -> SharedString {
     match days {
-        0 => NO_LIMIT.into(),
-        7 => "1 week".into(),
-        30 => "1 month".into(),
-        90 => "3 months".into(),
-        180 => "6 months".into(),
-        365 => "1 year".into(),
+        0 => text(NO_LIMIT).into(),
+        7 => t!("1 week").into(),
+        30 => t!("1 month").into(),
+        90 => t!("3 months").into(),
+        180 => t!("6 months").into(),
+        365 => t!("1 year").into(),
         days => count(days, "day").into(),
     }
 }
 
 fn secrets_name(minutes: u32) -> SharedString {
     let after = match minutes {
-        0 => return "Never".into(),
+        0 => return t!("Never").into(),
         minutes if minutes.is_multiple_of(24 * 60) => count(minutes / (24 * 60), "day"),
         minutes if minutes.is_multiple_of(60) => count(minutes / 60, "hour"),
         minutes => count(minutes, "minute"),
     };
-    format!("After {after}").into()
+    t!("After {time}", time = after).into()
 }
 
 fn bytes_name(bytes: u64) -> SharedString {
-    if bytes == 0 { NO_LIMIT.into() } else { time::bytes(bytes).into() }
+    if bytes == 0 { text(NO_LIMIT).into() } else { time::bytes(bytes).into() }
 }
 
 impl Content for Recording {
@@ -159,12 +161,15 @@ impl Recording {
         let (limit, loss) = self.asked.filter(|(limit, _)| belongs(limit))?;
         let (question, agree) = match (limit, loss) {
             (_, Loss::Clips(clips)) => (
-                format!("This removes {} for good.", count(clips, "clip")),
-                format!("Remove {}", count(clips, "clip")),
+                t!("This removes {clips} for good.", clips = count(clips, "clip")),
+                t!("Remove {clips}", clips = count(clips, "clip")),
             ),
             (Limit::Bytes(bytes), _) => (
-                format!("This removes the oldest clips for good, until {} are left.", time::bytes(bytes)),
-                "Remove them".to_owned(),
+                t!(
+                    "This removes the oldest clips for good, until {size} are left.",
+                    size = time::bytes(bytes)
+                ),
+                t!("Remove them").to_owned(),
             ),
             _ => return None,
         };
@@ -174,10 +179,12 @@ impl Recording {
                 .pb(px(4.))
                 .gap(px(6.))
                 .child(div().flex_1().min_w_0().text_size(px(12.)).text_color(theme.danger).child(question))
-                .child(Button::new("keep", "Cancel").quiet().tab().on_click(cx.listener(|page, _, _, cx| {
-                    page.asked = None;
-                    cx.notify();
-                })))
+                .child(Button::new("keep", t!("Cancel")).quiet().tab().on_click(cx.listener(
+                    |page, _, _, cx| {
+                        page.asked = None;
+                        cx.notify();
+                    },
+                )))
                 .child(
                     Button::new("agree", agree)
                         .danger()
@@ -193,7 +200,7 @@ impl Recording {
         let lines = ignored.iter().map(|key| {
             let app = self.model.read(cx).app_by_key(key).cloned();
             let name = app.as_ref().map_or_else(|| file_name(key).to_owned(), |app| app.name.to_string());
-            let (remove, label) = (key.clone(), format!("Record {name} again"));
+            let (remove, label) = (key.clone(), t!("Record {app} again", app = &name));
             let icon = app_icon(app.map(|app| app.id), Icon::Apps, 20., false, &self.model, window, cx);
             Setting::new(name).lead(icon).control(
                 IconButton::new(SharedString::from(key.clone()), Icon::DismissSmall, label)
@@ -213,8 +220,11 @@ impl Recording {
         let lines: Vec<Setting> = lines.collect();
         let empty = lines.is_empty();
         let model = self.model.clone();
-        let add =
-            Select::menu("add-app", "Add an app that is never recorded", "Add an app", move |menu, _, cx| {
+        let add = Select::menu(
+            "add-app",
+            t!("Add an app that is never recorded"),
+            t!("Add an app"),
+            move |menu, _, cx| {
                 let ignored = model.read(cx).settings().capture.ignored_apps.clone();
                 let apps: Vec<_> = model.read(cx).apps_by_count().into_iter().cloned().collect();
                 let items =
@@ -230,12 +240,13 @@ impl Recording {
                         .picture(icon)
                     });
                 let items: Vec<Item> = items.collect();
-                menu.filter("Find an app").items(items)
-            })
-            .icon(Icon::AddSmall)
-            .empty(true)
-            .menu_width(240.);
-        Section::new("Apps that are never recorded").lines(lines).line(
+                menu.filter(t!("Find an app")).items(items)
+            },
+        )
+        .icon(Icon::AddSmall)
+        .empty(true)
+        .menu_width(240.);
+        Section::new(t!("Apps that are never recorded")).lines(lines).line(
             row()
                 .justify_between()
                 .px(px(14.))
@@ -243,7 +254,7 @@ impl Recording {
                 .min_h(px(46.))
                 .gap(px(16.))
                 .child(help(
-                    if empty { "A password manager or a banking app, for example." } else { "" },
+                    if empty { t!("A password manager or a banking app, for example.") } else { "" },
                     &theme,
                 ))
                 .child(add),
@@ -265,13 +276,13 @@ impl Recording {
             steps.into_iter().map(move |step| (step, name(step)))
         };
         let sizes = |steps: Vec<u64>| steps.into_iter().map(|step| (step, bytes_name(step)));
-        Section::new("How much is kept")
-            .note("Pinned clips and clips in folders do not count and always stay.")
+        Section::new(t!("How much is kept"))
+            .note(t!("Pinned clips and clips in folders do not count and always stay."))
             .line(
-                Setting::new("Number of clips")
+                Setting::new(t!("Number of clips"))
                     .control(Select::new(
                         "max-clips",
-                        "Number of clips",
+                        t!("Number of clips"),
                         names(steps(&CLIPS, history.max_clips), clips_name),
                         history.max_clips,
                         move |value, _, cx| clips(Limit::Clips(value), cx),
@@ -279,11 +290,11 @@ impl Recording {
                     .below(self.question(|limit| matches!(limit, Limit::Clips(_)), cx)),
             )
             .line(
-                Setting::new("Age")
-                    .help("Counted from when a clip was last used.")
+                Setting::new(t!("Age"))
+                    .help(t!("Counted from when a clip was last used."))
                     .control(Select::new(
                         "max-days",
-                        "Age",
+                        t!("Age"),
                         names(steps(&DAYS, history.max_days), days_name),
                         history.max_days,
                         move |value, _, cx| days(Limit::Days(value), cx),
@@ -291,26 +302,26 @@ impl Recording {
                     .below(self.question(|limit| matches!(limit, Limit::Days(_)), cx)),
             )
             .line(
-                Setting::new("Space")
+                Setting::new(t!("Space"))
                     .control(Select::new(
                         "max-bytes",
-                        "Space",
+                        t!("Space"),
                         sizes(steps(&SPACE, history.max_bytes)),
                         history.max_bytes,
                         move |value, _, cx| bytes(Limit::Bytes(value), cx),
                     ))
                     .below(self.question(|limit| matches!(limit, Limit::Bytes(_)), cx)),
             )
-            .line(Setting::new("Largest text").control(Select::new(
+            .line(Setting::new(t!("Largest text")).control(Select::new(
                 "max-text",
-                "Largest text",
+                t!("Largest text"),
                 sizes(steps(&TEXT, capture.max_text)),
                 capture.max_text,
                 set(&self.model, |settings, bytes| settings.capture.max_text = bytes),
             )))
-            .line(Setting::new("Largest picture").control(Select::new(
+            .line(Setting::new(t!("Largest picture")).control(Select::new(
                 "max-picture",
-                "Largest picture",
+                t!("Largest picture"),
                 sizes(steps(&PICTURE, capture.max_image)),
                 capture.max_image,
                 set(&self.model, |settings, bytes| settings.capture.max_image = bytes),
@@ -327,85 +338,99 @@ impl Render for Recording {
         };
         let recording = Section::new("")
             .line(
-                Setting::new("Keep what I copy")
+                Setting::new(t!("Keep what I copy"))
                     .when(capture.paused, |line| {
-                        line.help("Paused. Copyard keeps nothing until you turn this on.")
+                        line.help(t!("Paused. Copyard keeps nothing until you turn this on."))
                     })
-                    .control(switch("record", "Keep what I copy", !capture.paused, |settings, on| {
+                    .control(switch("record", t!("Keep what I copy"), !capture.paused, |settings, on| {
                         settings.capture.paused = !on;
                     })),
             )
             .lines((!capture.paused && !clipboard::is_allowed()).then(|| {
-                Setting::new("macOS does not let Copyard see every copy")
-                    .help("System Settings has it under Privacy & Security, Paste from Other Apps.")
-                    .control(Button::new("allow", "Allow").tab().on_click(|_, _, cx| cx.open_url(ACCESS)))
+                Setting::new(t!("macOS does not let Copyard see every copy"))
+                    .help(t!("System Settings has it under Privacy & Security, Paste from Other Apps."))
+                    .control(Button::new("allow", t!("Allow")).tab().on_click(|_, _, cx| cx.open_url(ACCESS)))
             }));
-        let kinds = Section::new("What is kept")
-            .line(Setting::new("Text").control(switch("text", "Text", capture.text, |settings, on| {
-                settings.capture.text = on;
-            })))
+        let kinds = Section::new(t!("What is kept"))
+            .line(Setting::new(t!("Text")).control(switch(
+                "text",
+                t!("Text"),
+                capture.text,
+                |settings, on| {
+                    settings.capture.text = on;
+                },
+            )))
             .line(
-                Setting::new("Formatting")
-                    .help("Fonts, colors and tables of a text, so it can be pasted the way it was.")
+                Setting::new(t!("Formatting"))
+                    .help(t!("Fonts, colors and tables of a text, so it can be pasted the way it was."))
                     .control(
-                        switch("formatting", "Formatting", capture.formatting && capture.text, |settings, on| {
-                            settings.capture.formatting = on;
-                        })
+                        switch(
+                            "formatting",
+                            t!("Formatting"),
+                            capture.formatting && capture.text,
+                            |settings, on| settings.capture.formatting = on,
+                        )
                         .disabled(!capture.text),
                     ),
             )
-            .line(Setting::new("Pictures").control(switch(
+            .line(Setting::new(t!("Pictures")).control(switch(
                 "pictures",
-                "Pictures",
+                t!("Pictures"),
                 capture.images,
                 |settings, on| settings.capture.images = on,
             )))
             .lines(ocr::is_available().then(|| {
-                Setting::new("Words in pictures")
-                    .help("Search then finds a picture by what is written in it. This happens on your computer.")
+                Setting::new(t!("Words in pictures"))
+                    .help(t!(
+                        "Search then finds a picture by what is written in it. This happens on your computer."
+                    ))
                     .control(
                         switch(
                             "picture-words",
-                            "Words in pictures",
+                            t!("Words in pictures"),
                             capture.image_text && capture.images,
                             |settings, on| settings.capture.image_text = on,
                         )
                         .disabled(!capture.images),
                     )
             }))
-            .line(Setting::new("Files").control(switch("files", "Files", capture.files, |settings, on| {
-                settings.capture.files = on;
-            })))
+            .line(Setting::new(t!("Files")).control(switch(
+                "files",
+                t!("Files"),
+                capture.files,
+                |settings, on| settings.capture.files = on,
+            )))
             .line(
-                Setting::new("The page it is from")
-                    .help("Search then finds what you copied on a site. Sign-in data in the address is left out.")
-                    .control(switch("pages", "The page it is from", capture.pages, |settings, on| {
+                Setting::new(t!("The page it is from"))
+                    .help(t!("Search then finds what you copied on a site. Sign-in data in the address is \
+                         left out."))
+                    .control(switch("pages", t!("The page it is from"), capture.pages, |settings, on| {
                         settings.capture.pages = on;
                     })),
             );
         let secret_minutes = self.model.read(cx).settings().history.max_secret_minutes;
-        let erased = Setting::new("Erase it")
-            .help("Counted from when it was last used. Pinned ones and ones in folders stay.")
+        let erased = Setting::new(t!("Erase it"))
+            .help(t!("Counted from when it was last used. Pinned ones and ones in folders stay."))
             .control(Select::new(
                 "secret-minutes",
-                "Erase text that looks like a password or a key",
+                t!("Erase text that looks like a password or a key"),
                 steps(&SECRETS, secret_minutes).into_iter().map(|step| (step, secrets_name(step))),
                 secret_minutes,
                 set(model, |settings, minutes| settings.history.max_secret_minutes = minutes),
             ));
-        let private = Section::new("Private things")
-            .line(Setting::new("Leave out what password managers mark as private").control(switch(
+        let private = Section::new(t!("Private things"))
+            .line(Setting::new(t!("Leave out what password managers mark as private")).control(switch(
                 "private",
-                "Leave out what password managers mark as private",
+                t!("Leave out what password managers mark as private"),
                 capture.respect_private,
                 |settings, on| settings.capture.respect_private = on,
             )))
             .line(
-                Setting::new("Text that looks like a password or a key").control(
+                Setting::new(t!("Text that looks like a password or a key")).control(
                     Segmented::new(
                         "secrets",
-                        "Text that looks like a password or a key",
-                        &[(false, "Hide it"), (true, "Do not keep it")],
+                        t!("Text that looks like a password or a key"),
+                        &[(false, t!("Hide it")), (true, t!("Do not keep it"))],
                         capture.skip_secrets,
                         set(model, |settings, skip| settings.capture.skip_secrets = skip),
                     )

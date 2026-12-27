@@ -87,7 +87,7 @@ fn send_all(strokes: &[Vec<INPUT>], at_once: usize, target: &Target) -> Result<(
     for some in strokes.chunks(at_once) {
         wait_for_free_keys()?;
         if !target.is_in_front() {
-            return Err(Error::Stopped("another window came to the front"));
+            return Err(Error::Stopped(copyard_core::mark!("another window came to the front")));
         }
         send(&some.concat())?;
         thread::sleep(PAUSE);
@@ -102,13 +102,13 @@ fn wait_for_free_keys() -> Result<()> {
     let start = Instant::now();
     loop {
         if is_down(VK_ESCAPE) {
-            return Err(Error::Stopped("you pressed Esc"));
+            return Err(Error::Stopped(copyard_core::mark!("you pressed Esc")));
         }
         if !MODIFIERS.into_iter().chain([VK_RETURN]).any(is_down) {
             return Ok(());
         }
         if start.elapsed() > RELEASE {
-            return Err(Error::Stopped("a key was held down"));
+            return Err(Error::Stopped(copyard_core::mark!("a key was held down")));
         }
         thread::sleep(Duration::from_millis(5));
     }

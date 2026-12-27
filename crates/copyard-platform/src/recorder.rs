@@ -72,7 +72,7 @@ mod native {
 
     impl Recorder {
         pub fn start(_: impl Fn(Press) + 'static) -> Result<Recorder> {
-            Err(Error::Unsupported("reading keys for a shortcut"))
+            Err(Error::Unsupported(copyard_core::mark!("reading keys for a shortcut")))
         }
     }
 

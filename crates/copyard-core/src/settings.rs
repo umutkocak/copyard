@@ -31,9 +31,13 @@ pub struct Settings {
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct General {
+    /// The language of the interface, such as `tr`. Empty for the one of the system.
+    pub language: String,
     pub launch_at_login: bool,
     /// Asks GitHub for a newer release once a day. Off until the user turns it on.
     pub check_for_updates: bool,
+    /// Also puts a newer version in place while nobody uses Copyard, where it can do that.
+    pub install_updates: bool,
     /// The welcome clips were added once.
     pub welcomed: bool,
     /// The guide was open once, or the user did not want it.
@@ -123,6 +127,8 @@ pub struct Panel {
     pub details: bool,
     /// Today, yesterday and the last week are listed below the whole history.
     pub days: bool,
+    /// The groups that make themselves are listed below their title.
+    pub topics: bool,
     /// Shared screens, recordings and screenshots leave out the windows that show clips.
     pub hidden_in_captures: bool,
     /// Folders whose inner folders are hidden.
@@ -162,6 +168,8 @@ pub struct Appearance {
     pub accent: Accent,
     /// Blurred glass behind the panel. Off means solid surfaces.
     pub glass: bool,
+    /// Clearer glass with light on its edges. macOS brings its own since version 26.
+    pub liquid: bool,
     pub animations: bool,
 }
 
@@ -217,10 +225,21 @@ pub enum IslandMode {
     Always,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IslandLook {
+    /// Black and one with the edge of the screen, like the notch of a MacBook.
+    #[default]
+    Notch,
+    /// A pill a little below the edge. A screen with a real notch never shows it.
+    Floating,
+}
+
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Island {
     pub mode: IslandMode,
+    pub look: IslandLook,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -232,6 +251,8 @@ pub struct Smart {
     pub file_automatically: bool,
     /// Use the downloaded language model for suggestions.
     pub use_model: bool,
+    /// Sort clips by what they are about, without folders. See [`crate::topics`].
+    pub topics: bool,
 }
 
 /// Pictures of the screen.
@@ -285,6 +306,7 @@ impl Default for Panel {
             height: 592.0,
             details: true,
             days: true,
+            topics: true,
             hidden_in_captures: false,
             folded: Vec::new(),
             place: None,
@@ -294,7 +316,13 @@ impl Default for Panel {
 
 impl Default for Appearance {
     fn default() -> Self {
-        Appearance { theme: ThemeMode::System, accent: Accent::Denim, glass: true, animations: true }
+        Appearance {
+            theme: ThemeMode::System,
+            accent: Accent::Denim,
+            glass: true,
+            liquid: cfg!(target_os = "macos"),
+            animations: true,
+        }
     }
 }
 
@@ -340,6 +368,6 @@ impl History {
 
 impl Default for Smart {
     fn default() -> Self {
-        Smart { suggest: true, file_automatically: false, use_model: false }
+        Smart { suggest: true, file_automatically: false, use_model: false, topics: true }
     }
 }

@@ -1,6 +1,6 @@
 //! What goes on the clipboard when clips are pasted.
 
-use copyard_core::{ClipId, Format, Payload, transform::TransformError};
+use copyard_core::{ClipId, Format, Payload, t, transform::TransformError};
 
 use crate::{model::Model, request::Form};
 
@@ -10,7 +10,7 @@ pub enum ContentError {
     Store(#[from] copyard_core::StoreError),
     #[error("{0}")]
     Transform(#[from] TransformError),
-    #[error("There is no text to paste")]
+    #[error("{}", t!("There is no text to paste"))]
     NoText,
 }
 

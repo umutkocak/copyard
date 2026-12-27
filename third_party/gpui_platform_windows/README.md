@@ -29,6 +29,12 @@ movements. What lay below the pointer stayed highlighted. So the copy also chang
 
 - `src/events.rs`, `handle_mouse_leave_msg`: tells the window that the pointer is gone.
 
+`crates/copyard-platform/src/windows/memory.rs` gives memory back while nobody needs the panel. The windows
+take part in that:
+
+- `src/events.rs`, `handle_compacting`: a hidden window that gets `WM_COMPACTING` lets its renderer rest,
+  and `draw_window` wakes it. See the README of `gpui_renderer_d3d11`.
+
 This folder goes away with the first release of GPUI that has all of this.
 
 The copy is used through `[patch.crates-io]` in the workspace's `Cargo.toml`.

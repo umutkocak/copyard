@@ -2,7 +2,12 @@
 
 use std::{io, time::Duration};
 
-use copyard_core::settings::{self, Settings, SettingsFile};
+use copyard_core::{
+    lang::text,
+    mark,
+    settings::{self, Settings, SettingsFile},
+    t,
+};
 use gpui::{AppContext, AsyncApp, Context, Task, WeakEntity};
 
 use super::{Change, Model};
@@ -14,8 +19,9 @@ const PATIENCE: Duration = if cfg!(test) { Duration::ZERO } else { settings::PAT
 const PAUSE: Duration = Duration::from_secs(2);
 const LONGEST_PAUSE: Duration = Duration::from_secs(60);
 
-const UNREAD: &str = "The settings cannot be read right now. Until they can, Copyard uses the standard ones.";
-const UNSAVED: &str = "This change is not saved yet. Copyard keeps trying to write the settings file.";
+const UNREAD: &str =
+    mark!("The settings cannot be read right now. Until they can, Copyard uses the standard ones.");
+const UNSAVED: &str = mark!("This change is not saved yet. Copyard keeps trying to write the settings file.");
 
 /// The file of the settings, and what still has to be done with it.
 pub(super) struct Saving {
@@ -65,7 +71,7 @@ impl Model {
 
     /// What is wrong with the file of the settings at the moment.
     pub fn settings_trouble(&self) -> Option<&'static str> {
-        self.saving.as_ref()?.trouble
+        self.saving.as_ref()?.trouble.map(text)
     }
 
     /// Says what happened to settings that could not be used, and goes on trying to read them.
@@ -75,7 +81,7 @@ impl Model {
         let is_unread = saving.is_unread;
         tell_of_kept(kept, cx);
         if is_unread {
-            cx.emit(Change::Problem(UNREAD.into()));
+            cx.emit(Change::Problem(text(UNREAD).into()));
             self.keep_trying(cx);
         }
     }
@@ -192,7 +198,7 @@ impl Model {
         let Some(saving) = self.saving.as_mut().filter(|saving| saving.is_pending) else { return };
         saving.trouble = Some(UNSAVED);
         if is_first {
-            cx.emit(Change::Problem(UNSAVED.into()));
+            cx.emit(Change::Problem(text(UNSAVED).into()));
         }
         cx.notify();
     }
@@ -201,9 +207,10 @@ impl Model {
 /// Settings that could not be used are still there, next to the new ones.
 fn tell_of_kept(name: Option<&str>, cx: &mut Context<Model>) {
     if let Some(name) = name {
-        let text = format!(
+        let text = t!(
             "The settings could not be read, so Copyard has new ones, without limits for the history. \
-             The old file is now {name}."
+             The old file is now {name}.",
+            name
         );
         cx.emit(Change::Problem(text.into()));
     }

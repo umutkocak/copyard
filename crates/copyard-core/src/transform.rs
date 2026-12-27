@@ -7,7 +7,7 @@ use std::ops::Range;
 
 use serde::de::IgnoredAny;
 
-use crate::{classify, search};
+use crate::{classify, mark, search, t};
 
 #[cfg(test)]
 mod tests;
@@ -44,13 +44,13 @@ pub enum Transform {
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum TransformError {
-    #[error("This text is not valid JSON")]
+    #[error("{}", t!("This text is not valid JSON"))]
     Json,
-    #[error("This text is not valid Base64")]
+    #[error("{}", t!("This text is not valid Base64"))]
     Base64,
-    #[error("This text is not a valid encoded URL")]
+    #[error("{}", t!("This text is not a valid encoded URL"))]
     Url,
-    #[error("This text has no link")]
+    #[error("{}", t!("This text has no link"))]
     NoLink,
 }
 
@@ -91,31 +91,31 @@ impl Transform {
     /// The words in the menu, for example "Remove empty lines".
     pub fn label(self) -> &'static str {
         match self {
-            Transform::Trim => "Trim both ends",
-            Transform::Upper => "Upper case",
-            Transform::Lower => "Lower case",
-            Transform::Title => "Title case",
-            Transform::Sentence => "Sentence case",
-            Transform::Camel => "Camel case",
-            Transform::Snake => "Snake case",
-            Transform::Kebab => "Kebab case",
-            Transform::CollapseSpaces => "Remove extra spaces",
-            Transform::RemoveEmptyLines => "Remove empty lines",
-            Transform::JoinLines => "Join lines",
-            Transform::SortLines => "Sort lines",
-            Transform::ReverseLines => "Reverse lines",
-            Transform::UniqueLines => "Remove duplicate lines",
-            Transform::NumberLines => "Number lines",
-            Transform::Quote => "Add quotes",
-            Transform::Unquote => "Remove quotes",
-            Transform::FormatJson => "Format JSON",
-            Transform::MinifyJson => "Minify JSON",
-            Transform::UrlEncode => "URL encode",
-            Transform::UrlDecode => "URL decode",
-            Transform::Base64Encode => "Base64 encode",
-            Transform::Base64Decode => "Base64 decode",
-            Transform::HtmlToText => "HTML to text",
-            Transform::StripTracking => "Remove link tracking",
+            Transform::Trim => mark!("Trim both ends"),
+            Transform::Upper => mark!("Upper case"),
+            Transform::Lower => mark!("Lower case"),
+            Transform::Title => mark!("Title case"),
+            Transform::Sentence => mark!("Sentence case"),
+            Transform::Camel => mark!("Camel case"),
+            Transform::Snake => mark!("Snake case"),
+            Transform::Kebab => mark!("Kebab case"),
+            Transform::CollapseSpaces => mark!("Remove extra spaces"),
+            Transform::RemoveEmptyLines => mark!("Remove empty lines"),
+            Transform::JoinLines => mark!("Join lines"),
+            Transform::SortLines => mark!("Sort lines"),
+            Transform::ReverseLines => mark!("Reverse lines"),
+            Transform::UniqueLines => mark!("Remove duplicate lines"),
+            Transform::NumberLines => mark!("Number lines"),
+            Transform::Quote => mark!("Add quotes"),
+            Transform::Unquote => mark!("Remove quotes"),
+            Transform::FormatJson => mark!("Format JSON"),
+            Transform::MinifyJson => mark!("Minify JSON"),
+            Transform::UrlEncode => mark!("URL encode"),
+            Transform::UrlDecode => mark!("URL decode"),
+            Transform::Base64Encode => mark!("Base64 encode"),
+            Transform::Base64Decode => mark!("Base64 decode"),
+            Transform::HtmlToText => mark!("HTML to text"),
+            Transform::StripTracking => mark!("Remove link tracking"),
         }
     }
 
@@ -128,16 +128,16 @@ impl Transform {
             | Transform::Sentence
             | Transform::Camel
             | Transform::Snake
-            | Transform::Kebab => "Case",
+            | Transform::Kebab => mark!("Case"),
             Transform::JoinLines
             | Transform::SortLines
             | Transform::ReverseLines
             | Transform::UniqueLines
-            | Transform::NumberLines => "Lines",
+            | Transform::NumberLines => mark!("Lines"),
             Transform::Trim
             | Transform::CollapseSpaces
             | Transform::RemoveEmptyLines
-            | Transform::StripTracking => "Clean up",
+            | Transform::StripTracking => mark!("Clean up"),
             Transform::Quote
             | Transform::Unquote
             | Transform::FormatJson
@@ -146,7 +146,7 @@ impl Transform {
             | Transform::UrlDecode
             | Transform::Base64Encode
             | Transform::Base64Decode
-            | Transform::HtmlToText => "Convert",
+            | Transform::HtmlToText => mark!("Convert"),
         }
     }
 

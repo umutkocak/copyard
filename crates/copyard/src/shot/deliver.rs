@@ -7,7 +7,7 @@ use std::{
     sync::Arc,
 };
 
-use copyard_core::{Capture, Format, Millis, Payload, SourceApp, time};
+use copyard_core::{Capture, Format, Millis, Payload, SourceApp, t, time};
 use copyard_platform::{
     clock, ocr,
     screen::{self, AppWindow},
@@ -29,12 +29,16 @@ use crate::{
 /// Why there is no picture, in words for the user.
 #[derive(Debug, thiserror::Error)]
 enum Trouble {
-    #[error("The picture could not be made")]
+    #[error("{}", t!("The picture could not be made"))]
     Picture,
-    #[error("The picture could not be saved: {0}")]
+    #[error("{}", not_saved(.0))]
     File(#[from] std::io::Error),
-    #[error("There is no folder for screenshots")]
+    #[error("{}", t!("There is no folder for screenshots"))]
     Folder,
+}
+
+fn not_saved(problem: &std::io::Error) -> String {
+    t!("The picture could not be saved: {problem}", problem)
 }
 
 impl Overlay {
@@ -97,10 +101,10 @@ impl Overlay {
             let png = order
                 .picture()
                 .and_then(|picture| picture.png().ok())
-                .ok_or("The picture could not be made")?;
+                .ok_or(t!("The picture could not be made"))?;
             ocr::recognize(&png).map_err(|error| {
                 log::warn!("no words were read: {error}");
-                "This system cannot read words in pictures"
+                t!("This system cannot read words in pictures")
             })
         });
         self.reading =
@@ -122,7 +126,7 @@ impl Overlay {
                 });
                 cx.emit(Event::Closed);
             }
-            Ok(_) => self.message = Some("No words found here".into()),
+            Ok(_) => self.message = Some(t!("No words found here").into()),
             Err(trouble) => self.message = Some(trouble.into()),
         }
         self.settle(cx);
@@ -199,7 +203,7 @@ fn remember(
 /// Writes the picture under a name that is not taken yet.
 fn save_file(folder: &Path, png: &[u8], at: Millis) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(folder)?;
-    let name = format!("Screenshot {}", time::file_stamp(at, clock::utc_offset_minutes_at(at)));
+    let name = t!("Screenshot {time}", time = time::file_stamp(at, clock::utc_offset_minutes_at(at)));
     for number in 1.. {
         let name = if number == 1 { format!("{name}.png") } else { format!("{name} ({number}).png") };
         let path = folder.join(name);

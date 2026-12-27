@@ -1,7 +1,7 @@
 //! The words around a clip: its headline, its body, and the line below them.
 
 pub use copyard_core::words::{capitalized, count, thousands};
-use copyard_core::{ClipRow, Kind, classify, time};
+use copyard_core::{ClipRow, Kind, classify, lang, t, time};
 
 /// The two parts of a card's text.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -87,8 +87,10 @@ fn files(paths: &str) -> Words {
 pub fn tail(row: &ClipRow, words: &Words) -> String {
     const ENOUGH: usize = 90;
     match row.kind {
-        _ if row.sensitive => "Password or key".into(),
-        Kind::Files if row.files > 1 && row.title.is_none() => format!("and {} more", row.files - 1),
+        _ if row.sensitive => t!("Password or key").into(),
+        Kind::Files if row.files > 1 && row.title.is_none() => {
+            t!("and {number} more", number = row.files - 1)
+        }
         Kind::Files if row.title.is_none() => file_name(&words.body).to_owned(),
         Kind::Image => String::new(),
         _ => {
@@ -112,19 +114,19 @@ pub fn folder(path: &str) -> &str {
 /// Facts about the content in a few words: `Rust · 14 lines`, `1280 × 720 · 412 KB`.
 pub fn facts(row: &ClipRow) -> Vec<String> {
     if row.sensitive {
-        return vec!["Looks like a password or key".into()];
+        return vec![t!("Looks like a password or key").into()];
     }
     match row.kind {
         Kind::Image => dimensions(row).into_iter().chain([time::bytes(row.size)]).collect(),
-        Kind::Files if row.files == 1 => vec!["File".into()],
+        Kind::Files if row.files == 1 => vec![t!("File").into()],
         Kind::Files => vec![count(row.files, "file")],
         Kind::Code => {
-            let language = row.language.as_deref().unwrap_or("Code").to_owned();
+            let language = row.language.as_deref().unwrap_or(t!("Code")).to_owned();
             vec![language, count(row.lines, "line")]
         }
-        Kind::Text if row.lines > 1 => vec!["Text".into(), count(row.lines, "line")],
-        Kind::Text => vec!["Text".into(), count(row.chars, "character")],
-        kind => vec![kind.label().into()],
+        Kind::Text if row.lines > 1 => vec![t!("Text").into(), count(row.lines, "line")],
+        Kind::Text => vec![t!("Text").into(), count(row.chars, "character")],
+        kind => vec![lang::text(kind.label()).into()],
     }
 }
 

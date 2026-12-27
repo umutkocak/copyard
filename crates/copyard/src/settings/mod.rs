@@ -27,6 +27,7 @@ mod words;
 
 use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 
+use copyard_core::{lang::text, mark, t};
 use copyard_platform::foreground;
 use gpui::{
     Animation, AnimationExt, AnyView, App, AppContext, AsyncApp, Bounds, Context, Entity, FocusHandle,
@@ -88,16 +89,16 @@ struct Page {
 
 /// The pages in the order of the navigation. A page that is not here cannot be opened.
 const PAGES: &[Page] = &[
-    page::<general::General>(SettingsPage::General, "General", Icon::Settings),
-    page::<shortcuts::Shortcuts>(SettingsPage::Shortcuts, "Shortcuts", Icon::Keyboard),
-    page::<panel::PanelPage>(SettingsPage::Panel, "Panel", Icon::Sidebar),
-    page::<appearance::AppearancePage>(SettingsPage::Appearance, "Appearance", Icon::Palette),
-    page::<recording::Recording>(SettingsPage::Recording, "Recording", Icon::Clipboard),
-    page::<folders::Folders>(SettingsPage::Folders, "Folders", Icon::Folder),
-    page::<screenshots::Screenshots>(SettingsPage::Screenshots, "Screenshots", Icon::Screenshot),
-    page::<exchange::ExchangePage>(SettingsPage::Import, "Import and export", Icon::ArrowSwap),
-    page::<assistants::Assistants>(SettingsPage::Assistants, "Assistants", Icon::Bot),
-    page::<about::About>(SettingsPage::About, "About", Icon::Info),
+    page::<general::General>(SettingsPage::General, mark!("General"), Icon::Settings),
+    page::<shortcuts::Shortcuts>(SettingsPage::Shortcuts, mark!("Shortcuts"), Icon::Keyboard),
+    page::<panel::PanelPage>(SettingsPage::Panel, mark!("Panel"), Icon::Sidebar),
+    page::<appearance::AppearancePage>(SettingsPage::Appearance, mark!("Appearance"), Icon::Palette),
+    page::<recording::Recording>(SettingsPage::Recording, mark!("Recording"), Icon::Clipboard),
+    page::<folders::Folders>(SettingsPage::Folders, mark!("Folders"), Icon::Folder),
+    page::<screenshots::Screenshots>(SettingsPage::Screenshots, mark!("Screenshots"), Icon::Screenshot),
+    page::<exchange::ExchangePage>(SettingsPage::Import, mark!("Import and export"), Icon::ArrowSwap),
+    page::<assistants::Assistants>(SettingsPage::Assistants, mark!("Assistants"), Icon::Bot),
+    page::<about::About>(SettingsPage::About, mark!("About"), Icon::Info),
 ];
 
 const fn page<C: Content>(page: SettingsPage, title: &'static str, icon: Icon) -> Page {
@@ -165,7 +166,7 @@ fn open_window(model: Entity<Model>, page: SettingsPage, cx: &mut App) {
     cx.set_global(Opened::Soon(page));
     let options = window_options(cx);
     let opened = cx.open_window(options, move |window, cx| {
-        window.set_window_title("Copyard settings");
+        window.set_window_title(t!("Copyard settings"));
         cx.new(|cx| {
             let mut settings = SettingsWindow::new(model, window, cx);
             settings.show(page, window, cx);
@@ -198,7 +199,7 @@ fn window_options(cx: &App) -> WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         window_min_size: Some(size(px(720.), px(480.))),
         titlebar: Some(TitlebarOptions {
-            title: Some("Copyard settings".into()),
+            title: Some(t!("Copyard settings").into()),
             appears_transparent: true,
             traffic_light_position: Some(point(px(16.), px(16.))),
         }),
@@ -411,7 +412,7 @@ impl SettingsWindow {
             row()
                 .id(entry.title)
                 .role(Role::Tab)
-                .aria_label(entry.title)
+                .aria_label(text(entry.title))
                 .aria_selected(active)
                 .relative()
                 .flex_none()
@@ -427,7 +428,7 @@ impl SettingsWindow {
                 })
                 .on_click(cx.listener(move |settings, _, window, cx| settings.show(page, window, cx)))
                 .child(entry.icon.size(px(18.)))
-                .child(div().flex_1().child(entry.title))
+                .child(div().flex_1().child(text(entry.title)))
                 .when(has_news && page == SettingsPage::About, |line| line.child(news_dot(&theme)))
         });
         column()
@@ -435,7 +436,7 @@ impl SettingsWindow {
             .key_context("Navigation")
             .track_focus(&self.navigation)
             .role(Role::TabList)
-            .aria_label("Pages")
+            .aria_label(t!("Pages"))
             .relative()
             .px(px(TABS_EDGE))
             .gap(px(TAB_GAP))
@@ -446,7 +447,7 @@ impl SettingsWindow {
     /// The way into the guide, apart from the pages, because it changes nothing.
     fn render_way_to_guide(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.theme();
-        let line = row().id("guide").role(Role::Button).aria_label("Guide");
+        let line = row().id("guide").role(Role::Button).aria_label(t!("Guide"));
         focus_ring(line, &"guide".into(), window, cx)
             .flex_none()
             .mx(px(TABS_EDGE))
@@ -460,7 +461,7 @@ impl SettingsWindow {
             .hover(|style| style.bg(theme.field).text_color(theme.ink))
             .on_click(cx.listener(|settings, _, window, cx| settings.show_guide(window, cx)))
             .child(Icon::Lightbulb.size(px(18.)).text_color(theme.pin))
-            .child(div().flex_1().child("Guide"))
+            .child(div().flex_1().child(t!("Guide")))
             .child(Icon::ChevronRight.size(px(14.)).text_color(theme.ink3))
     }
 
@@ -475,7 +476,7 @@ impl SettingsWindow {
             .pb(px(bottom))
             .gap(px(6.))
             .child(
-                IconButton::new("back", Icon::ArrowLeft, "Back to the settings")
+                IconButton::new("back", Icon::ArrowLeft, t!("Back to the settings"))
                     .tab()
                     .on_click(cx.listener(|settings, _, window, cx| settings.go_back(window, cx))),
             )
@@ -483,7 +484,7 @@ impl SettingsWindow {
                 titlebar::move_area("guide-strip")
                     .flex_1()
                     .h_full()
-                    .child(row().size_full().font_weight(FontWeight::SEMIBOLD).child("Guide")),
+                    .child(row().size_full().font_weight(FontWeight::SEMIBOLD).child(t!("Guide"))),
             )
     }
 
@@ -505,7 +506,7 @@ impl SettingsWindow {
                     .text_size(px(22.))
                     .line_height(px(28.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(title),
+                    .child(text(title)),
             )
             .child(self.content.clone())
             .with_animation(
@@ -553,7 +554,7 @@ impl SettingsWindow {
                 .child(div().flex_1().min_w_0().line_height(px(18.)).child(problem))
                 .when(can_close, |line| {
                     line.child(
-                        IconButton::new("dismiss", Icon::DismissSmall, "Close").size(26.).tab().on_click(
+                        IconButton::new("dismiss", Icon::DismissSmall, t!("Close")).size(26.).tab().on_click(
                             cx.listener(|settings, _, _, cx| {
                                 settings.problem = None;
                                 cx.notify();
@@ -619,7 +620,7 @@ impl Render for SettingsWindow {
                         .text_size(px(13.))
                         .font_weight(FontWeight::MEDIUM)
                         .opacity(small_title)
-                        .child(entry(self.page).title),
+                        .child(text(entry(self.page).title)),
                 ),
             )
             .child(titlebar::caption_buttons(window, cx));

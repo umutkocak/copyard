@@ -139,7 +139,8 @@ pub fn press(target: &Target, key: Key) -> Result<()> {
     }
     wait_for_focus(FOCUS);
     let layout = layout_of(target);
-    let key = virtual_key(key, layout).ok_or(Error::Unsupported("this keyboard has no such key"))?;
+    let key = virtual_key(key, layout)
+        .ok_or(Error::Unsupported(copyard_core::mark!("this keyboard has no such key")))?;
     let held = wait_for_release(VK_LCONTROL, RELEASE);
     if !target.is_in_front() {
         return Err(not_in_front());

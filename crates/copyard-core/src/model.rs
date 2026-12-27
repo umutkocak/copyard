@@ -4,6 +4,8 @@ use std::{fmt, sync::Arc};
 
 use serde::{Deserialize, Serialize};
 
+use crate::{mark, topics::Topic};
+
 /// Milliseconds since the Unix epoch.
 pub type Millis = i64;
 
@@ -65,17 +67,18 @@ impl Kind {
         Kind::ALL.into_iter().find(|kind| *kind as u8 == value).unwrap_or(Kind::Text)
     }
 
-    /// The word shown in the interface.
+    /// The word shown in the interface, in English. It is also stored, so [`text`](crate::lang::text)
+    /// translates it where it is shown.
     pub fn label(self) -> &'static str {
         match self {
-            Kind::Text => "Text",
-            Kind::Link => "Link",
-            Kind::Email => "Email",
-            Kind::Phone => "Phone",
-            Kind::Color => "Color",
-            Kind::Code => "Code",
-            Kind::Image => "Image",
-            Kind::Files => "Files",
+            Kind::Text => mark!("Text"),
+            Kind::Link => mark!("Link"),
+            Kind::Email => mark!("Email"),
+            Kind::Phone => mark!("Phone"),
+            Kind::Color => mark!("Color"),
+            Kind::Code => mark!("Code"),
+            Kind::Image => mark!("Image"),
+            Kind::Files => mark!("Files"),
         }
     }
 }
@@ -408,6 +411,8 @@ pub enum Scope {
     Ungrouped,
     /// Clips that are usually pasted into this app, then the ones copied from it.
     For(AppId),
+    /// Clips that are about this.
+    Topic(Topic),
 }
 
 /// A list request. The default asks for the whole history, newest first.
@@ -448,4 +453,6 @@ pub struct Counts {
     pub kinds: [u32; 8],
     /// Bytes on disk, database and image files together.
     pub bytes: u64,
+    /// How many clips are about what, the most first.
+    pub topics: Vec<(Topic, u32)>,
 }

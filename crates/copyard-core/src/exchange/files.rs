@@ -136,13 +136,17 @@ impl File {
     /// The name of the file, unless it only repeats how the text begins.
     fn title(&self, capture: &Capture) -> Option<String> {
         let name = self.path.file_stem()?.to_string_lossy().trim().to_owned();
-        let letters = |text: &str| -> String {
-            text.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).take(200).collect()
-        };
         let text = capture.payload(&Format::Text).and_then(Payload::as_str).unwrap_or_default();
-        let repeats = letters(text.get(..text.floor_char_boundary(2_000))?).starts_with(&letters(&name));
-        (!repeats).then_some(name)
+        (!is_start(&name, text)).then_some(name)
     }
+}
+
+/// Whether the text begins with these words, however they are written.
+pub fn is_start(words: &str, text: &str) -> bool {
+    let letters = |text: &str| -> String {
+        text.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).take(200).collect()
+    };
+    letters(&text[..text.floor_char_boundary(2_000)]).starts_with(&letters(words))
 }
 
 /// Where a saved link leads: a line on Windows, part of a small XML file on macOS.

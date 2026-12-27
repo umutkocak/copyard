@@ -53,6 +53,14 @@ mod unavailable {
             match *self {}
         }
 
+        pub(crate) fn rest(&mut self) -> Result<()> {
+            match *self {}
+        }
+
+        pub(crate) fn wake(&mut self) -> bool {
+            match *self {}
+        }
+
         pub(crate) fn draw(
             &mut self,
             _scene: &Scene,

@@ -18,10 +18,13 @@ use crate::{
 
 mod archive;
 pub mod command;
+mod copyq;
 mod ditto;
 mod ecopaste;
 mod files;
 mod formats;
+mod maccy;
+mod offer;
 mod rtf;
 mod run;
 mod sqlite;
@@ -64,6 +67,8 @@ pub enum App {
     Ditto,
     EcoPaste,
     KwikPaste,
+    CopyQ,
+    Maccy,
     /// What Windows shows for Win+V. The clips come from `copyard-platform`.
     WindowsHistory,
     /// A file that [`export`] wrote, or the folder it was unpacked into.
@@ -74,24 +79,29 @@ pub enum App {
 
 impl App {
     /// The programs [`find`] looks for.
-    pub const PROGRAMS: [App; 3] = [App::Ditto, App::EcoPaste, App::KwikPaste];
+    pub const PROGRAMS: [App; 5] = [App::Ditto, App::EcoPaste, App::KwikPaste, App::CopyQ, App::Maccy];
 
     pub fn name(self) -> &'static str {
         match self {
             App::Ditto => "Ditto",
             App::EcoPaste => "EcoPaste",
             App::KwikPaste => "KwikPaste",
+            App::CopyQ => "CopyQ",
+            App::Maccy => "Maccy",
             App::WindowsHistory => "Windows clipboard history",
             App::Copyard => "Copyard",
             App::Folder => "Folder",
         }
     }
 
-    /// The databases it uses unless its user chose another place, the likeliest first.
+    /// The databases it uses unless its user chose another place, the likeliest first. For
+    /// CopyQ, which has none, these are folders.
     fn places(self, homes: &Homes) -> Vec<PathBuf> {
         match self {
             App::Ditto => ditto::places(homes),
             App::EcoPaste | App::KwikPaste => ecopaste::places(self, homes),
+            App::CopyQ => copyq::places(homes),
+            App::Maccy => maccy::places(homes),
             App::WindowsHistory | App::Copyard | App::Folder => Vec::new(),
         }
     }
@@ -111,6 +121,10 @@ pub struct Homes {
     /// `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS and
     /// `~/.local/share` on Linux.
     pub local: Option<PathBuf>,
+    /// `%APPDATA%` on Windows and `~/.config` on macOS and Linux.
+    pub config: Option<PathBuf>,
+    /// `~` on macOS and Linux, for programs that are kept apart from the others.
+    pub home: Option<PathBuf>,
     /// Where Ditto says its database is, if its user moved it.
     pub ditto: Option<PathBuf>,
 }
@@ -119,15 +133,20 @@ impl Homes {
     /// The folders of the person who is logged in.
     pub fn here() -> Homes {
         let folder = |name: &str| env::var_os(name).filter(|path| !path.is_empty()).map(PathBuf::from);
-        let home = || folder("HOME");
-        let local = if cfg!(windows) {
-            folder("LOCALAPPDATA")
-        } else if cfg!(target_os = "macos") {
-            home().map(|home| home.join("Library/Application Support"))
+        if cfg!(windows) {
+            let roaming = folder("APPDATA");
+            let config = roaming.clone();
+            return Homes { roaming, local: folder("LOCALAPPDATA"), config, home: None, ditto: None };
+        }
+        let home = folder("HOME");
+        let at_home = |path: &str| home.as_ref().map(|home| home.join(path));
+        let local = if cfg!(target_os = "macos") {
+            at_home("Library/Application Support")
         } else {
-            folder("XDG_DATA_HOME").or_else(|| home().map(|home| home.join(".local/share")))
+            folder("XDG_DATA_HOME").or_else(|| at_home(".local/share"))
         };
-        Homes { roaming: folder("APPDATA").filter(|_| cfg!(windows)), local, ditto: None }
+        let config = folder("XDG_CONFIG_HOME").or_else(|| at_home(".config"));
+        Homes { roaming: None, local, config, home, ditto: None }
     }
 }
 
@@ -203,7 +222,7 @@ pub fn to_png(file: Vec<u8>) -> Option<Vec<u8>> {
 pub fn find(homes: &Homes) -> Vec<Found> {
     let mut found = Vec::new();
     for app in App::PROGRAMS {
-        for path in app.places(homes).into_iter().filter(|path| path.is_file()) {
+        for path in app.places(homes).into_iter().filter(|path| path.exists()) {
             match open(app, &path).and_then(|source| source.found()) {
                 Ok(one) if one.clips > 0 => found.push(one),
                 Ok(_) => {}
@@ -218,10 +237,20 @@ pub fn find(homes: &Homes) -> Vec<Found> {
 pub fn recognise(path: &Path) -> Result<Box<dyn Source>> {
     let unknown = || Error::Unknown(path.to_owned());
     if path.is_dir() {
-        return if archive::is_unpacked(path) { open(App::Copyard, path) } else { open(App::Folder, path) };
+        let app = if archive::is_unpacked(path) {
+            App::Copyard
+        } else if copyq::is_one(path) {
+            App::CopyQ
+        } else {
+            App::Folder
+        };
+        return open(app, path);
     }
     if archive::is_zip(path)? {
         return open(App::Copyard, path);
+    }
+    if copyq::is_one(path) {
+        return open(App::CopyQ, path);
     }
     if !sqlite::is_database(path)? {
         return Err(unknown());
@@ -231,6 +260,8 @@ pub fn recognise(path: &Path) -> Result<Box<dyn Source>> {
         App::Ditto
     } else if ecopaste::is_one(&conn) {
         ecopaste::which(&conn)
+    } else if maccy::is_one(&conn) {
+        App::Maccy
     } else {
         return Err(unknown());
     };
@@ -242,6 +273,8 @@ pub fn open(app: App, path: &Path) -> Result<Box<dyn Source>> {
     match app {
         App::Ditto => Ok(Box::new(ditto::Ditto::open(path)?)),
         App::EcoPaste | App::KwikPaste => Ok(Box::new(ecopaste::EcoPaste::open(app, path)?)),
+        App::CopyQ => Ok(Box::new(copyq::CopyQ::open(path)?)),
+        App::Maccy => Ok(Box::new(maccy::Maccy::open(path)?)),
         App::Copyard => Ok(Box::new(archive::Archive::open(path)?)),
         App::Folder => Ok(Box::new(files::Files::open(path)?)),
         App::WindowsHistory => Err(Error::Unknown(path.to_owned())),

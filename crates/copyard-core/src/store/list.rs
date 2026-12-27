@@ -149,6 +149,7 @@ impl Store {
                 "SELECT ifnull(sum(size), 0)
                  FROM (SELECT DISTINCT file, size FROM payloads WHERE file IS NOT NULL)",
             )?;
+        counts.topics = self.topic_counts()?;
         Ok(counts)
     }
 

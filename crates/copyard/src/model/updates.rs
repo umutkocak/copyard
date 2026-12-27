@@ -37,6 +37,9 @@ const ANSWER: &str = "releases.json";
 /// The installer among the files of a release. Its name is the same in every version.
 const SETUP: &str = "Copyard-windows-x64-setup.exe";
 
+/// The version that was last tried without the user.
+const TRIED: &str = "tried";
+
 const DAY: Millis = 24 * 60 * 60 * 1000;
 
 /// How often Copyard looks whether a day is over, and how long it lets the start alone.
@@ -181,7 +184,8 @@ impl Model {
 
     /// Follows the setting that lets Copyard look for a newer version once a day.
     pub(super) fn look_daily(&mut self, wait: Duration, cx: &mut Context<Self>) {
-        let wanted = self.settings.general.check_for_updates && self.updates.folder.is_some();
+        let general = &self.settings.general;
+        let wanted = (general.check_for_updates || general.install_updates) && self.updates.folder.is_some();
         if wanted == self.updates.daily.is_some() {
             return;
         }
@@ -250,8 +254,34 @@ impl Model {
         }
     }
 
+    /// Whether a newer version can come now without anyone doing something. One that did not get here
+    /// that way is not tried again. Otherwise Copyard would end and start for ever.
+    pub fn has_update_to_install(&self) -> bool {
+        let Some(newer) = self.updates.newer.as_ref().filter(|newer| newer.installs_itself()) else {
+            return false;
+        };
+        let tried =
+            self.updates.folder.as_ref().and_then(|folder| fs::read_to_string(folder.join(TRIED)).ok());
+        self.settings.general.install_updates && tried.is_none_or(|tried| tried != newer.tag)
+    }
+
+    /// The same as [`Model::install_update`] while nobody looks.
+    pub fn install_update_unseen(&mut self, cx: &mut Context<Self>) {
+        let Some((folder, newer)) = self.updates.folder.as_ref().zip(self.updates.newer.as_ref()) else {
+            return;
+        };
+        if let Err(error) = fs::write(folder.join(TRIED), &newer.tag) {
+            return log::warn!("the update waits, because nothing can be noted: {error}");
+        }
+        self.install(true, cx);
+    }
+
     /// Gets the installer of the newer version, which then takes the place of this one.
     pub fn install_update(&mut self, cx: &mut Context<Self>) {
+        self.install(false, cx);
+    }
+
+    fn install(&mut self, unseen: bool, cx: &mut Context<Self>) {
         let is_busy = self.updates.arrival.as_ref().is_some_and(Job::is_running);
         let Some(folder) = self.updates.folder.clone().filter(|_| !is_busy) else { return };
         let Some(Release { tag, setup: Some(setup), .. }) = self.updates.newer.clone() else { return };
@@ -259,7 +289,8 @@ impl Model {
         let progress = Progress { done: 0, total: setup.bytes };
         self.updates.arrival = Some(Job::Running { progress, stop: stop.clone() });
         cx.notify();
-        let work = move |report: &mut dyn FnMut(Progress)| install(&folder, &tag, &setup, &stop, report);
+        let work =
+            move |report: &mut dyn FnMut(Progress)| install(&folder, &tag, &setup, unseen, &stop, report);
         in_background("update", work, cx, |this, report, cx| {
             match report {
                 Report::End(Err(Trouble::Download(download::Error::Stopped))) => this.updates.arrival = None,
@@ -351,6 +382,7 @@ fn install(
     folder: &Path,
     tag: &str,
     setup: &Setup,
+    unseen: bool,
     stop: &AtomicBool,
     report: &mut dyn FnMut(Progress),
 ) -> Result<(), Trouble> {
@@ -358,7 +390,7 @@ fn install(
     let address = format!("{REPOSITORY}/releases/download/{tag}/{SETUP}");
     let mut report = |done| report(Progress { done, total: setup.bytes });
     download::fetch(&address, &file, setup.bytes, stop, &mut report)?;
-    Ok(setup::run(&file, setup.sha256)?)
+    Ok(setup::run(&file, setup.sha256, unseen)?)
 }
 
 /// Installers have done their work once Copyard runs again.

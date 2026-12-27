@@ -11,7 +11,7 @@ mod words;
 
 use std::{collections::HashSet, ops::Range};
 
-use crate::{Kind, classify::classify, search::fold};
+use crate::{Kind, classify::classify, mark, search::fold};
 use labels::Labels;
 
 /// What a piece is, in the order in which people look for them.
@@ -35,17 +35,17 @@ pub enum PieceKind {
 impl PieceKind {
     pub fn label(self) -> &'static str {
         match self {
-            PieceKind::Code => "Code",
-            PieceKind::Iban => "IBAN",
-            PieceKind::Phone => "Phone number",
-            PieceKind::Email => "Email address",
-            PieceKind::Link => "Link",
-            PieceKind::Reference => "Reference",
-            PieceKind::Amount => "Amount",
-            PieceKind::Date => "Date",
-            PieceKind::Time => "Time",
-            PieceKind::Color => "Color",
-            PieceKind::Path => "File path",
+            PieceKind::Code => mark!("Code"),
+            PieceKind::Iban => mark!("IBAN"),
+            PieceKind::Phone => mark!("Phone number"),
+            PieceKind::Email => mark!("Email address"),
+            PieceKind::Link => mark!("Link"),
+            PieceKind::Reference => mark!("Reference"),
+            PieceKind::Amount => mark!("Amount"),
+            PieceKind::Date => mark!("Date"),
+            PieceKind::Time => mark!("Time"),
+            PieceKind::Color => mark!("Color"),
+            PieceKind::Path => mark!("File path"),
         }
     }
 

@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use copyard_core::{
     ClipId, GroupId, Kind, KindSet,
     settings::{Density, PanelView},
+    t,
 };
 use copyard_platform::window::is_key_repeated;
 use gpui::{App, Context, Div, Entity, InteractiveElement, Pixels, Point, Stateful, Window, px};
@@ -107,7 +108,7 @@ impl Panel {
                 let selected = gpui_base::TextSelection::selected_text(window, cx);
                 if !selected.is_empty() {
                     cx.emit(Request::CopyText(selected.into()));
-                    this.tell("Copied the selected text", false, cx);
+                    this.tell(t!("Copied the selected text"), false, cx);
                 } else if this.search.read(cx).selected_range().is_empty() {
                     this.act(Act::Copy(Form::Original), window, cx);
                 } else {
@@ -198,19 +199,19 @@ impl Panel {
             Act::Rename | Act::Note => return self.show_text_form(act, one, at, window, cx),
             Act::Edit => return self.edit(one, window, cx),
             Act::Around => return self.show_around(one, window, cx),
-            Act::Delete => self.tell(format!("Deleted {number}"), true, cx),
-            Act::Copy(_) => self.tell(format!("Copied {number}"), false, cx),
-            Act::Pin(true) => self.tell(format!("Pinned {number}"), true, cx),
-            Act::Pin(false) => self.tell(format!("Unpinned {number}"), true, cx),
+            Act::Delete => self.tell(t!("Deleted {clips}", clips = number), true, cx),
+            Act::Copy(_) => self.tell(t!("Copied {clips}", clips = number), false, cx),
+            Act::Pin(true) => self.tell(t!("Pinned {clips}", clips = number), true, cx),
+            Act::Pin(false) => self.tell(t!("Unpinned {clips}", clips = number), true, cx),
             _ => {}
         }
         let model = self.model.clone();
         match actions::perform(act, clips, &model, cx) {
             Some(request) => cx.emit(request),
             None if matches!(act, Act::OneByOne(_)) => {
-                self.tell("There are no lines or cells in it to paste one by one", false, cx);
+                self.tell(t!("There are no lines or cells in it to paste one by one"), false, cx);
             }
-            None if act == Act::Type => self.tell("Only a short text can be typed out", false, cx),
+            None if act == Act::Type => self.tell(t!("Only a short text can be typed out"), false, cx),
             None => {}
         }
     }
@@ -351,10 +352,12 @@ impl Panel {
         let Some(detail) = self.model.read(cx).detail(clip) else { return };
         let model = self.model.clone();
         let form = if act == Act::Note {
-            TextForm::build("Note").placeholder("Why you kept this").text(detail.note.unwrap_or_default())
+            TextForm::build(t!("Note"))
+                .placeholder(t!("Why you kept this"))
+                .text(detail.note.unwrap_or_default())
         } else {
             let name = detail.row.title.as_deref().unwrap_or_default().to_owned();
-            TextForm::build("Name").placeholder("A name you will search for").text(name)
+            TextForm::build(t!("Name")).placeholder(t!("A name you will search for")).text(name)
         };
         let form = form.allow_empty().keep_changes().open(
             move |entry, cx| {
@@ -384,7 +387,7 @@ impl Panel {
     fn delete_folder(&mut self, group: GroupId, cx: &mut Context<Self>) {
         let Some(name) = self.model.read(cx).group(group).map(|group| group.name.clone()) else { return };
         self.model.update(cx, |model, cx| model.delete_group(group, cx));
-        self.tell(format!("Deleted the folder {name}"), true, cx);
+        self.tell(t!("Deleted the folder {folder}", folder = name), true, cx);
     }
 
     pub(super) fn show_new_folder(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
@@ -418,18 +421,18 @@ impl Panel {
         };
         let menu = Menu::build()
             .width(px(230.))
-            .section("Only show")
+            .section(t!("Only show"))
             .item(
-                Item::new("Not in a folder", on(&panel, move |panel, _, cx| panel.set_spot(next, cx)))
+                Item::new(t!("Not in a folder"), on(&panel, move |panel, _, cx| panel.set_spot(next, cx)))
                     .icon(Icon::Archive)
                     .checked(unfiled),
             )
-            .item(kind("Email addresses", Icon::Mail, Kind::Email))
-            .item(kind("Phone numbers", Icon::Phone, Kind::Phone))
-            .section("Clips")
-            .item(size("Lines", Icon::List, Density::OneLine))
-            .item(size("Cards", Icon::Grid, Density::Standard))
-            .item(size("Large cards", Icon::TextMore, Density::Roomy))
+            .item(kind(t!("Email addresses"), Icon::Mail, Kind::Email))
+            .item(kind(t!("Phone numbers"), Icon::Phone, Kind::Phone))
+            .section(t!("Clips"))
+            .item(size(t!("Lines"), Icon::List, Density::OneLine))
+            .item(size(t!("Cards"), Icon::Grid, Density::Standard))
+            .item(size(t!("Large cards"), Icon::TextMore, Density::Roomy))
             .open(window, cx);
         Overlay::show(menu, at, self, cx);
     }
@@ -441,8 +444,8 @@ impl Panel {
         let paused = model.settings().capture.paused;
         let shortcuts = &model.settings().shortcuts;
         let view = match self.view {
-            PanelView::Hybrid => "Compact view",
-            PanelView::Compact => "Folders and details",
+            PanelView::Hybrid => t!("Compact view"),
+            PanelView::Compact => t!("Folders and details"),
         };
         let menu = Menu::build()
             .width(px(260.))
@@ -452,44 +455,46 @@ impl Panel {
                     .keys("secondary-b"),
             )
             .item(
-                Item::new("Keep this window open", on(&panel, |panel, _, cx| panel.toggle_keep_open(cx)))
+                Item::new(t!("Keep this window open"), on(&panel, |panel, _, cx| panel.toggle_keep_open(cx)))
                     .icon(Icon::PinSmall)
                     .checked(self.keep_open),
             )
             .line()
             .item(
                 Item::new(
-                    if model.stack_in_use().is_some() { "End the stack" } else { "Collect a stack" },
+                    if model.stack_in_use().is_some() { t!("End the stack") } else { t!("Collect a stack") },
                     on(&panel, |panel, _, cx| panel.toggle_stack(cx)),
                 )
                 .icon(Icon::Stack),
             )
             .items(Purpose::Picture.is_available().then(|| {
-                Item::new("Take a screenshot", request(Request::Screenshot(Purpose::Picture)))
+                Item::new(t!("Take a screenshot"), request(Request::Screenshot(Purpose::Picture)))
                     .icon(Icon::Screenshot)
                     .keys(shortcuts.screenshot.clone())
             }))
             .items(Purpose::Words.is_available().then(|| {
-                Item::new("Copy words from the screen", request(Request::Screenshot(Purpose::Words)))
+                Item::new(t!("Copy words from the screen"), request(Request::Screenshot(Purpose::Words)))
                     .icon(Icon::ScanText)
                     .keys(shortcuts.read_screen.clone())
             }))
             .line()
             .item(
                 Item::new(
-                    if paused { "Record again" } else { "Pause recording" },
+                    if paused { t!("Record again") } else { t!("Pause recording") },
                     on(&panel, |panel, _, cx| panel.toggle_pause(cx)),
                 )
                 .icon(if paused { Icon::Play } else { Icon::Pause }),
             )
             .line()
-            .item(Item::new("Guide", request(Request::Settings(SettingsPage::Guide))).icon(Icon::Lightbulb))
             .item(
-                Item::new("Settings", request(Request::Settings(SettingsPage::General)))
+                Item::new(t!("Guide"), request(Request::Settings(SettingsPage::Guide))).icon(Icon::Lightbulb),
+            )
+            .item(
+                Item::new(t!("Settings"), request(Request::Settings(SettingsPage::General)))
                     .icon(Icon::Settings)
                     .keys("secondary-,"),
             )
-            .item(Item::new("Quit Copyard", request(Request::Quit)).icon(Icon::Power))
+            .item(Item::new(t!("Quit Copyard"), request(Request::Quit)).icon(Icon::Power))
             .open(window, cx);
         Overlay::show(menu, at, self, cx);
     }

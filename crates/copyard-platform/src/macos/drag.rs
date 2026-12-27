@@ -10,5 +10,5 @@ pub fn is_available() -> bool {
 }
 
 pub fn carry(_goods: Goods, _label: &Label) -> Result<Landing> {
-    Err(Error::Unsupported("clips cannot be dragged out on macOS yet"))
+    Err(Error::Unsupported(copyard_core::mark!("clips cannot be dragged out on macOS yet")))
 }

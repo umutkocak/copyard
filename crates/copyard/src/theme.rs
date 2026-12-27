@@ -5,11 +5,14 @@ use copyard_core::{
     GroupColor,
     settings::{Accent, Appearance, ThemeMode},
 };
+use copyard_platform::window::has_liquid_glass;
 use gpui::{App, Global, Hsla, WindowAppearance, rgb, rgba};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Theme {
     pub dark: bool,
+    /// How much light is on the edges of the panes, from 0 to 1. See [`crate::ui::pane`].
+    pub shine: f32,
     /// Text, strongest first.
     pub ink: Hsla,
     pub ink2: Hsla,
@@ -64,6 +67,25 @@ impl Theme {
         if glass { theme } else { theme.solid() }
     }
 
+    /// The same on Liquid Glass: clearer, and with light on the edges instead of a line. The glass of
+    /// macOS has light of its own, but our colour lies on top of it and takes some away.
+    pub fn liquid(self) -> Theme {
+        let native = has_liquid_glass();
+        // Text has to stay readable over a white window and over a black one.
+        let surface = match (self.dark, native) {
+            (true, false) => rgba(0x12151BA8),
+            (true, true) => rgba(0x12151B80),
+            (false, false) => rgba(0xF5F8FC99),
+            (false, true) => rgba(0xF5F8FC73),
+        };
+        Theme {
+            surface: surface.into(),
+            rim: gpui::white().opacity(if self.dark { 0.26 } else { 0.6 }),
+            shine: if native { 0.5 } else { 1. },
+            ..self
+        }
+    }
+
     /// The same without glass, for drawings of the panel.
     pub fn solid(self) -> Theme {
         let (surface, rim) = if self.dark { (0x1D2026, 0x343842) } else { (0xF3F6F9, 0xD9DEE4) };
@@ -111,6 +133,7 @@ pub fn is_dark(mode: ThemeMode, system: WindowAppearance) -> bool {
 /// Makes `appearance` the active theme of the whole app.
 pub fn apply(appearance: &Appearance, system: WindowAppearance, glass: bool, cx: &mut App) {
     let theme = Theme::new(is_dark(appearance.theme, system), appearance.accent, glass);
+    let theme = if glass && appearance.liquid { theme.liquid() } else { theme };
     if cx.try_global::<Theme>() == Some(&theme) {
         return;
     }
@@ -147,6 +170,7 @@ fn light_theme(accent: Accent) -> Theme {
     let accent = AccentTones::of(accent, false);
     Theme {
         dark: false,
+        shine: 0.,
         ink: rgb(0x15191B).into(),
         ink2: rgba(0x15191BC4).into(),
         ink3: rgba(0x15191B9E).into(),
@@ -177,6 +201,7 @@ fn dark_theme(accent: Accent) -> Theme {
     let accent = AccentTones::of(accent, true);
     Theme {
         dark: true,
+        shine: 0.,
         ink: rgb(0xF1F4F6).into(),
         ink2: rgba(0xF1F4F6C4).into(),
         ink3: rgba(0xF1F4F699).into(),
@@ -264,6 +289,17 @@ mod tests {
 
     const ACCENTS: [Accent; 6] =
         [Accent::Denim, Accent::Moss, Accent::Iris, Accent::Berry, Accent::Clay, Accent::Graphite];
+
+    #[test]
+    fn liquid_glass_is_readable_over_anything() {
+        for (dark, worst) in [(true, 0xFFFFFF), (false, 0x000000)] {
+            let theme = Theme::new(dark, Accent::Denim, true).liquid();
+            let behind: Hsla = rgb(worst).into();
+            // What is behind a pane is blurred, so it is never as bright or dark as this for long.
+            let ground = behind.blend(theme.surface);
+            assert!(contrast(theme.ink, ground) >= 4.5, "dark {dark}: {}", contrast(theme.ink, ground));
+        }
+    }
 
     #[test]
     fn text_is_readable_in_every_theme() {

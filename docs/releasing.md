@@ -26,7 +26,7 @@ it is published.
    The workflow stops if the tag and the version in `Cargo.toml` differ, or if the changelog has no
    section for the version.
 7. **Check the draft** on the [releases page](https://github.com/umutkocak/copyard/releases): the
-   notes, the eight packages and `SHA256SUMS`. Then publish it as the latest release. The links in the
+   notes, the nine packages and `SHA256SUMS`. Then publish it as the latest release. The links in the
    README and on the web page always lead to the files of the latest one.
 
 If something is wrong with the draft, delete it and the tag, fix the problem and tag again. Once a
@@ -68,6 +68,7 @@ Not every change is a release:
 | `Copyard-linux-x64.deb` | For Debian, Ubuntu and related systems. |
 | `Copyard-linux-x64.rpm` | For Fedora, openSUSE and related systems. |
 | `Copyard-linux-x64.tar.gz` | The bare files, with instructions. |
+| `Copyard.mcpb` | Lets AI assistants find the Copyard that is installed. The same file for all systems. |
 
 The names have no version in them, so that
 `https://github.com/umutkocak/copyard/releases/latest/download/<name>` always is the newest file. The
@@ -84,6 +85,9 @@ its version and removes them again. The scripts for that are `packaging/windows/
 The scripts that make them are in `packaging/`, one folder for each system. You can run them on your
 own computer; the first lines of each script say how. All packages contain the licenses of the
 crates and icons that Copyard uses, collected by `packaging/licenses/collect.sh`.
+
+When a release is published, `.github/workflows/mcp-registry.yml` tells the
+[MCP registry](https://registry.modelcontextprotocol.io) about it, where assistants look for servers.
 
 ## Not signed yet
 

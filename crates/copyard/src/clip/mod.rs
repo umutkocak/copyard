@@ -19,7 +19,7 @@ pub use card::Card;
 pub use item::Item;
 pub use line::{Emphasis, LINE_HEIGHT, Line};
 
-use copyard_core::Kind;
+use copyard_core::{Kind, t};
 
 use crate::ui::Icon;
 
@@ -39,13 +39,13 @@ pub fn kind_icon(kind: Kind) -> Icon {
 /// The word for several clips of a kind, for filters: "Links", "Images".
 pub fn kind_plural(kind: Kind) -> &'static str {
     match kind {
-        Kind::Text => "Text",
-        Kind::Link => "Links",
-        Kind::Email => "Emails",
-        Kind::Phone => "Phone numbers",
-        Kind::Color => "Colors",
-        Kind::Code => "Code",
-        Kind::Image => "Images",
-        Kind::Files => "Files",
+        Kind::Text => t!("Text"),
+        Kind::Link => t!("Links"),
+        Kind::Email => t!("Emails"),
+        Kind::Phone => t!("Phone numbers"),
+        Kind::Color => t!("Colors"),
+        Kind::Code => t!("Code"),
+        Kind::Image => t!("Images"),
+        Kind::Files => t!("Files"),
     }
 }

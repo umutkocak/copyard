@@ -2,6 +2,7 @@
 
 use std::{sync::Arc, time::Instant};
 
+use copyard_core::{lang, mark, t};
 use copyard_platform::ocr;
 use gpui::{
     AnyElement, App, Bounds, Context, Corners, Div, FontWeight, Hsla, InteractiveElement, IntoElement,
@@ -130,11 +131,11 @@ impl Overlay {
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<Div> {
         let style = self.stage.style();
-        let face = Face::new(Icon::Cursor, "Move", "v").active(style.tool.is_none());
+        let face = Face::new(Icon::Cursor, mark!("Move"), "v").active(style.tool.is_none());
         let mut bar = capsule(theme, HEIGHT, glass)
             .id("tools")
             .role(gpui::Role::Toolbar)
-            .aria_label("Drawing")
+            .aria_label(t!("Drawing"))
             .w(px(width()))
             .child(
                 self.button(face, theme, cx, |this, _, cx| this.change(cx, |stage| stage.pick_tool(None))),
@@ -146,12 +147,12 @@ impl Overlay {
             };
             bar = bar.child(self.button(face, theme, cx, press));
         }
-        let undo = Face::new(Icon::Undo, "Undo", "secondary-z").enabled(self.stage.can_undo());
-        let redo = Face::new(Icon::Redo, "Redo", "secondary-y").enabled(self.stage.can_redo());
-        let close = Face::new(Icon::Dismiss, "Close", "escape");
-        let words = Face::new(Icon::ScanText, "Copy words", "secondary-t");
-        let keep = Face::new(Icon::OnScreen, "Keep on screen", "secondary-p");
-        let save = Face::new(Icon::Save, "Save as file", "secondary-s");
+        let undo = Face::new(Icon::Undo, mark!("Undo"), "secondary-z").enabled(self.stage.can_undo());
+        let redo = Face::new(Icon::Redo, mark!("Redo"), "secondary-y").enabled(self.stage.can_redo());
+        let close = Face::new(Icon::Dismiss, mark!("Close"), "escape");
+        let words = Face::new(Icon::ScanText, mark!("Copy words"), "secondary-t");
+        let keep = Face::new(Icon::OnScreen, mark!("Keep on screen"), "secondary-p");
+        let save = Face::new(Icon::Save, mark!("Save as file"), "secondary-s");
         bar.child(divider(theme))
             .child(self.button(undo, theme, cx, |this, _, cx| this.change(cx, |stage| stage.undo())))
             .child(self.button(redo, theme, cx, |this, _, cx| this.change(cx, |stage| stage.redo())))
@@ -179,7 +180,7 @@ impl Overlay {
         let button = row()
             .id(label)
             .role(gpui::Role::Button)
-            .aria_label(label)
+            .aria_label(lang::text(label))
             .flex_none()
             .justify_center()
             .size(px(BUTTON))
@@ -187,7 +188,7 @@ impl Overlay {
             .text_color(color)
             .when_some(active, |button, active| button.aria_toggled(active.into()))
             .when(is_active, |button| button.bg(theme.accent))
-            .tooltip(Tooltip::build(label, keys))
+            .tooltip(Tooltip::build(lang::text(label), keys))
             .child(icon.size(px(18.)));
         if !is_enabled {
             return button.opacity(0.35).into_any_element();
@@ -233,7 +234,7 @@ impl Overlay {
         let button = row()
             .id("copy")
             .role(gpui::Role::Button)
-            .aria_label("Copy")
+            .aria_label(t!("Copy"))
             .flex_none()
             .justify_center()
             .gap(px(7.))
@@ -244,7 +245,7 @@ impl Overlay {
             .text_size(px(13.))
             .font_weight(FontWeight::MEDIUM)
             .text_color(theme.on_accent)
-            .child("Copy")
+            .child(t!("Copy"))
             .child(div().text_size(px(12.)).opacity(0.8).child(shortcut_label("enter")));
         self.pressable(button, theme, cx, |this, window, cx| this.deliver(Goal::Copy, window, cx))
             .hover(|style| style.bg(theme.accent.opacity(0.88)))
@@ -270,19 +271,19 @@ impl Overlay {
         let mut bar = capsule(theme, STYLES, glass)
             .id("styles")
             .role(gpui::Role::Toolbar)
-            .aria_label("Colour and size")
+            .aria_label(t!("Colour and size"))
             .w(px(STYLES_WIDTH));
         for (index, option) in INKS.into_iter().enumerate() {
             let dot = row()
                 .id(option.name)
                 .role(gpui::Role::RadioButton)
-                .aria_label(option.name)
+                .aria_label(lang::text(option.name))
                 .aria_toggled((index == ink).into())
                 .flex_none()
                 .justify_center()
                 .size(px(STYLE))
                 .rounded_full()
-                .tooltip(Tooltip::build(option.name, keys::INK_KEYS[index]))
+                .tooltip(Tooltip::build(lang::text(option.name), keys::INK_KEYS[index]))
                 .child(swatch(option.color().into(), index == ink, theme));
             bar = bar.child(
                 self.pressable(dot, theme, cx, move |this, _, cx| {
@@ -307,7 +308,7 @@ impl Overlay {
             let button = row()
                 .id(option.label())
                 .role(gpui::Role::RadioButton)
-                .aria_label(option.label())
+                .aria_label(lang::text(option.label()))
                 .aria_toggled(is_chosen.into())
                 .flex_none()
                 .justify_center()
@@ -315,7 +316,7 @@ impl Overlay {
                 .rounded_full()
                 .text_color(theme.ink)
                 .when(is_chosen, |button| button.bg(theme.chip).shadow_sm())
-                .tooltip(Tooltip::build(option.label(), ""))
+                .tooltip(Tooltip::build(lang::text(option.label()), ""))
                 .child(sample);
             bar = bar.child(
                 self.pressable(button, theme, cx, move |this, _, cx| {

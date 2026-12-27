@@ -6,7 +6,7 @@ use copyard_core::{
     ClipId, Group, GroupId, Kind,
     assistants::{Client, Program, Session, Sessions},
     settings::Settings,
-    time,
+    t, time,
 };
 use copyard_platform::dirs;
 use gpui::{
@@ -124,12 +124,12 @@ impl Assistants {
 
     fn name(&self, clip: ClipId, cx: &Context<Self>) -> SharedString {
         let Some(detail) = self.model.read(cx).detail(clip) else {
-            return "A clip that is gone".into();
+            return t!("A clip that is gone").into();
         };
         let name = words::words(&detail.row).head;
         match name.is_empty() {
-            true if detail.row.kind == Kind::Image => "A picture".into(),
-            true => "A clip without text".into(),
+            true if detail.row.kind == Kind::Image => t!("A picture").into(),
+            true => t!("A clip without text").into(),
             false => name.replace('\n', " ").into(),
         }
     }
@@ -140,18 +140,18 @@ impl Assistants {
         let groups = model.groups().to_vec();
         let assistants = model.settings().assistants.clone();
         let chosen = assistants.folders;
-        let what = Setting::new("Clips")
+        let what = Setting::new(t!("Clips"))
             .when(chosen.as_ref().is_some_and(|chosen| !names_any(chosen, &groups)), |line| {
                 line.help(match groups.is_empty() {
-                    true => "There are no folders yet, so they see nothing.",
-                    false => "No folder is chosen, so they see nothing.",
+                    true => t!("There are no folders yet, so they see nothing."),
+                    false => t!("No folder is chosen, so they see nothing."),
                 })
             })
             .control(
                 Segmented::new(
                     "what",
-                    "Clips assistants can see",
-                    &[(false, "All clips"), (true, "Some folders")],
+                    t!("Clips assistants can see"),
+                    &[(false, t!("All clips")), (true, t!("Some folders"))],
                     chosen.is_some(),
                     set(&self.model, |settings, limited: bool| {
                         let folders = &mut settings.assistants.folders;
@@ -166,14 +166,14 @@ impl Assistants {
                 let outer = is_inside(group, chosen, &groups);
                 let model = self.model.clone();
                 Setting::new(name.clone())
-                    .when(outer, |line| line.help("Comes with the folder around it."))
+                    .when(outer, |line| line.help(t!("Comes with the folder around it.")))
                     .lead(
                         folder_icon(theme.group(group.color), 18.).ml(px(18. * level(group, &groups) as f32)),
                     )
                     .control(
                         Switch::new(
                             ("folder", id.0 as u64),
-                            format!("Show {name} to assistants"),
+                            t!("Show {folder} to assistants", folder = name),
                             outer || chosen.contains(&id),
                             move |on, _, cx| {
                                 model.update(cx, |model, cx| {
@@ -185,16 +185,16 @@ impl Assistants {
                     )
             })
         });
-        Section::new("What they can do")
-            .note("Passwords and keys that Copyard recognizes stay hidden, like clips from apps that are never recorded.")
+        Section::new(t!("What they can do"))
+            .note(t!("Passwords and keys that Copyard recognizes stay hidden, like clips from apps that are never recorded."))
             .line(what)
             .lines(lines.collect::<Vec<_>>())
             .line(
-                Setting::new("Save new clips")
-                    .help("They can add clips, but never change or delete one.")
+                Setting::new(t!("Save new clips"))
+                    .help(t!("They can add clips, but never change or delete one."))
                     .control(Switch::new(
                         "save",
-                        "Let assistants save new clips",
+                        t!("Let assistants save new clips"),
                         assistants.can_save,
                         set(&self.model, |settings, on| settings.assistants.can_save = on),
                     )),
@@ -208,8 +208,8 @@ impl Assistants {
         let text: SharedString = self.client.configuration(&self.program).into();
         let copied = self.copied.is_some();
         let allowed = self.model.read(cx).settings().assistants.allowed;
-        let section = Section::new("Connect an assistant").when(!allowed, |section| {
-            section.note("An assistant gets nothing until the switch at the top is on.")
+        let section = Section::new(t!("Connect an assistant")).when(!allowed, |section| {
+            section.note(t!("An assistant gets nothing until the switch at the top is on."))
         });
         section.line(
             column()
@@ -217,13 +217,19 @@ impl Assistants {
                 .gap(px(12.))
                 .child(
                     row().child(
-                        Segmented::new("client", "Assistant", &clients, self.client, move |client, _, cx| {
-                            page.update(cx, |page, cx| {
-                                page.client = client;
-                                page.copied = None;
-                                cx.notify();
-                            });
-                        })
+                        Segmented::new(
+                            "client",
+                            t!("Assistant"),
+                            &clients,
+                            self.client,
+                            move |client, _, cx| {
+                                page.update(cx, |page, cx| {
+                                    page.client = client;
+                                    page.copied = None;
+                                    cx.notify();
+                                });
+                            },
+                        )
                         .segment(103.),
                     ),
                 )
@@ -233,7 +239,7 @@ impl Assistants {
                         .justify_between()
                         .child(div().flex_1().min_w_0().child(help(self.client.place(), &theme)))
                         .child(
-                            Button::new("copy", if copied { "Copied" } else { "Copy" })
+                            Button::new("copy", if copied { t!("Copied") } else { t!("Copy") })
                                 .icon(if copied { Icon::Check } else { Icon::Copy })
                                 .tab()
                                 .on_click(cx.listener(|page, _, _, cx| page.copy(cx))),
@@ -273,7 +279,7 @@ impl Assistants {
                 .text_color(theme.ink2)
                 .children(names.iter().map(|name| div().truncate().child(name.clone())))
                 .when(more > 0, |list| {
-                    list.child(div().text_color(theme.ink3).child(format!("and {more} more")))
+                    list.child(div().text_color(theme.ink3).child(t!("and {number} more", number = more)))
                 })
         });
         let (id, open) = (session.id.clone(), names.is_some());
@@ -285,7 +291,7 @@ impl Assistants {
                     IconButton::new(
                         SharedString::from(id.clone()),
                         if open { Icon::ChevronDown } else { Icon::ChevronRight },
-                        if open { "Hide the clips it read" } else { "Show the clips it read" },
+                        if open { t!("Hide the clips it read") } else { t!("Show the clips it read") },
                     )
                     .size(28.)
                     .quiet()
@@ -299,10 +305,13 @@ impl Assistants {
 
     fn render_sessions(&self, cx: &mut Context<Self>) -> Section {
         let theme = *cx.theme();
-        let section = Section::new("What assistants did");
+        let section = Section::new(t!("What assistants did"));
         if self.sessions.is_empty() {
             return section.line(
-                div().px(px(14.)).py(px(14.)).child(help("No assistant has asked for anything yet.", &theme)),
+                div()
+                    .px(px(14.))
+                    .py(px(14.))
+                    .child(help(t!("No assistant has asked for anything yet."), &theme)),
             );
         }
         let shown = if self.all { self.sessions.len() } else { FEW };
@@ -320,16 +329,16 @@ impl Assistants {
                 .justify_end()
                 .when(self.sessions.len() > shown, |line| {
                     line.child(
-                        Button::new("all", format!("Show all {}", self.sessions.len())).tab().on_click(
-                            cx.listener(|page, _, _, cx| {
+                        Button::new("all", t!("Show all {number}", number = self.sessions.len()))
+                            .tab()
+                            .on_click(cx.listener(|page, _, _, cx| {
                                 page.all = true;
                                 cx.notify();
-                            }),
-                        ),
+                            })),
                     )
                 })
                 .child(
-                    Button::new("clear", "Clear this list")
+                    Button::new("clear", t!("Clear this list"))
                         .tab()
                         .on_click(cx.listener(|page, _, _, cx| page.clear(cx))),
                 ),
@@ -341,14 +350,12 @@ impl Render for Assistants {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let allowed = self.model.read(cx).settings().assistants.allowed;
         let first = Section::new("").line(
-            Setting::new("Let assistants use my clips")
-                .help(
-                    "Assistants you connect below can search and read your clips. \
-                     What they read is usually sent to the company that runs them.",
-                )
+            Setting::new(t!("Let assistants use my clips"))
+                .help(t!("Assistants you connect below can search and read your clips. \
+                     What they read is usually sent to the company that runs them."))
                 .control(Switch::new(
                     "allowed",
-                    "Let assistants use my clips",
+                    t!("Let assistants use my clips"),
                     allowed,
                     set(&self.model, |settings, on| settings.assistants.allowed = on),
                 )),
@@ -392,30 +399,29 @@ fn did(session: &Session) -> String {
     let mut parts = Vec::new();
     match session.searches {
         0 => {}
-        1 => parts.push("searched once".to_owned()),
-        times => parts.push(format!("searched {times} times")),
+        1 => parts.push(t!("searched once").to_owned()),
+        times => parts.push(t!("searched {times} times", times)),
     }
     if session.shown > 0 {
-        parts.push(format!("saw parts of {}", words::count(session.shown, "clip")));
+        parts.push(t!("saw parts of {clips}", clips = words::count(session.shown, "clip")));
     }
     if session.read > 0 {
-        parts.push(format!("read {}", words::count(session.read, "clip")));
+        parts.push(t!("read {clips}", clips = words::count(session.read, "clip")));
     }
     if session.saved > 0 {
-        parts.push(format!("saved {}", words::count(session.saved, "clip")));
+        parts.push(t!("saved {clips}", clips = words::count(session.saved, "clip")));
     }
     match session.refused {
         0 => {}
-        1 => parts.push("was turned down once".to_owned()),
-        times => parts.push(format!("was turned down {times} times")),
+        1 => parts.push(t!("was turned down once").to_owned()),
+        times => parts.push(t!("was turned down {times} times", times)),
     }
-    let last = parts.pop().unwrap_or_else(|| "connected".to_owned());
-    let mut text = match parts.is_empty() {
+    let last = parts.pop().unwrap_or_else(|| t!("connected").to_owned());
+    let text = match parts.is_empty() {
         true => last,
-        false => format!("{} and {last}", parts.join(", ")),
+        false => t!("{others} and {last}", others = parts.join(", "), last),
     };
-    text[..1].make_ascii_uppercase();
-    text
+    words::capitalized(&text)
 }
 
 #[cfg(feature = "snapshots")]

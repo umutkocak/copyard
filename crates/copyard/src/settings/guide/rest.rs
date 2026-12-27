@@ -1,15 +1,15 @@
 //! Drawings about folders, about what stays private, and about other programs.
 
-use copyard_core::GroupColor;
+use copyard_core::{GroupColor, lang::text, mark, t};
 use gpui::{Div, FontWeight, Hsla, ParentElement, Styled, div, prelude::FluentBuilder, rgb, white};
 
 use super::stage::{App, Area, BAR, CARD, Stage, flight, mix};
 use crate::ui::{Icon, column, row};
 
-const TRAM: &str = "Tram 28 from Martim Moniz";
-const SUNSET: &str = "Sunset at Miradouro da Graça";
-const SEAT: &str = "Seat 14A, by the window";
-const HOTEL: &str = "Hotel Miradouro, breakfast until 10:30";
+const TRAM: &str = mark!("Tram 28 from Martim Moniz");
+const SUNSET: &str = mark!("Sunset at Miradouro da Graça");
+const SEAT: &str = mark!("Seat 14A, by the window");
+const HOTEL: &str = mark!("Hotel Miradouro, breakfast until 10:30");
 
 /// Two clips are put into a folder by hand, and the third one finds the way by itself.
 pub fn folders(s: &Stage) -> Div {
@@ -36,11 +36,11 @@ pub fn folders(s: &Stage) -> Div {
     let tree = s
         .pane((44., 12., 150., 206.), 1.)
         .p(s.px(6.))
-        .child(s.strong("Folders", 10., theme.ink2).px(s.px(8.)).pt(s.px(5.)).pb(s.px(5.)))
-        .child(place(GroupColor::Orange, "Lisbon", count, open).bg(lisbon.opacity(0.2 * near)))
-        .child(place(GroupColor::Blue, "Work", 12, 0.))
-        .child(place(GroupColor::Green, "Recipes", 6, 0.))
-        .child(place(GroupColor::Violet, "Invoices", 9, 0.));
+        .child(s.strong(t!("Folders"), 10., theme.ink2).px(s.px(8.)).pt(s.px(5.)).pb(s.px(5.)))
+        .child(place(GroupColor::Orange, t!("Lisbon"), count, open).bg(lisbon.opacity(0.2 * near)))
+        .child(place(GroupColor::Blue, t!("Work"), 12, 0.))
+        .child(place(GroupColor::Green, t!("Recipes"), 6, 0.))
+        .child(place(GroupColor::Violet, t!("Invoices"), 9, 0.));
 
     let new = s.pop(ARRIVES);
     // The places of the two older clips move down when the new one comes.
@@ -50,18 +50,16 @@ pub fn folders(s: &Stage) -> Div {
             .gap(s.px(4.))
             .opacity(s.pop(FILED[index]))
             .child(div().size(s.px(6.)).rounded_full().bg(lisbon))
-            .child(s.text("Lisbon", 9.5, s.quiet(0.)))
+            .child(s.text(t!("Lisbon"), 9.5, s.quiet(0.)))
     };
-    let clip = |app: App, words: &'static str, when: &'static str, index: usize| {
+    let clip = |app: App, words: &'static str, minutes: u32, index: usize| {
         let title = s.title(words, 0.);
-        s.tile(app, CARD, 0.)
-            .child(
-                column()
-                    .flex_1()
-                    .child(title)
-                    .child(row().gap(s.px(8.)).child(s.text("Text", 9.5, s.quiet(0.))).child(filed(index))),
-            )
-            .child(s.text(when, 9.5, s.quiet(0.)))
+        let note = row().gap(s.px(8.)).child(s.text(t!("Text"), 9.5, s.quiet(0.))).child(filed(index));
+        s.tile(app, CARD, 0.).child(column().flex_1().child(title).child(note)).child(s.text(
+            t!("{minutes} min", minutes),
+            9.5,
+            s.quiet(0.),
+        ))
     };
     let accepted = s.press(4.2).max(s.way(4.2, 4.4));
     let suggestion = row()
@@ -76,14 +74,14 @@ pub fn folders(s: &Stage) -> Div {
         .bg(theme.pin.opacity(0.12 + 0.3 * accepted))
         .opacity(s.there(3.05, 4.6))
         .child(Icon::SparkleSmall.size(s.px(11.)).text_color(theme.pin))
-        .child(s.text("Lisbon", 10.5, theme.ink).font_weight(FontWeight::MEDIUM));
+        .child(s.text(t!("Lisbon"), 10.5, theme.ink).font_weight(FontWeight::MEDIUM));
     let hotel = s
         .tile(App::Browser, CARD, 0.)
         .child(
             column()
                 .flex_1()
-                .child(s.title(HOTEL, 0.))
-                .child(row().gap(s.px(8.)).child(s.text("Text", 9.5, s.quiet(0.))).child(filed(2))),
+                .child(s.title(text(HOTEL), 0.))
+                .child(row().gap(s.px(8.)).child(s.text(t!("Text"), 9.5, s.quiet(0.))).child(filed(2))),
         )
         .child(suggestion);
     let list = s.pane((202., 12., 358., 206.), 1.).child(s.search("")).child(
@@ -93,13 +91,19 @@ pub fn folders(s: &Stage) -> Div {
             .overflow_hidden()
             .px(s.px(6.))
             .child(s.folded(CARD, 4., new, hotel))
-            .child(s.folded(CARD, 4., 1., clip(App::Browser, TRAM, "2 min", 0)))
-            .child(s.folded(CARD, 4., 1., clip(App::Browser, SUNSET, "4 min", 1)))
+            .child(s.folded(CARD, 4., 1., clip(App::Browser, text(TRAM), 2, 0)))
+            .child(s.folded(CARD, 4., 1., clip(App::Browser, text(SUNSET), 4, 1)))
             .child(s.folded(
                 CARD,
                 4.,
                 1.,
-                s.clip(App::Mail, s.title("Quarterly numbers", 0.), "Text", "1 h", 0.),
+                s.clip(
+                    App::Mail,
+                    s.title(t!("Quarterly numbers"), 0.),
+                    t!("Text"),
+                    t!("{hours} h", hours = 1),
+                    0.,
+                ),
             )),
     );
     let flying = (0..3).filter(|index| s.is_past(FILED[*index]) && !s.is_past(arrived[*index]));
@@ -107,7 +111,7 @@ pub fn folders(s: &Stage) -> Div {
         let line = if index == 2 { 0 } else { index };
         let share = s.way(FILED[index], arrived[index]);
         let area = flight((216., top(line), 170., 22.), (58., 44., 18., 14.), share, 26.);
-        s.flying(area, [TRAM, SUNSET, HOTEL][index], lisbon).opacity(1. - 0.35 * share)
+        s.flying(area, text([TRAM, SUNSET, HOTEL][index]), lisbon).opacity(1. - 0.35 * share)
     });
     let pointer =
         s.along(&[(0., (470., 238.)), (3., (470., 238.)), (4.15, (512., 62.)), (5.4, (530., 236.))]);
@@ -135,7 +139,7 @@ pub fn rules(s: &Stage) -> Div {
                 column()
                     .flex_1()
                     .child(s.title(clip.1, 0.))
-                    .child(row().gap(s.px(8.)).child(s.text("Text", 9.5, s.quiet(0.))).child(filed)),
+                    .child(row().gap(s.px(8.)).child(s.text(t!("Text"), 9.5, s.quiet(0.))).child(filed)),
             ),
         );
         // It goes behind the rule and comes out on the other side.
@@ -149,7 +153,7 @@ pub fn rules(s: &Stage) -> Div {
             .justify_center()
             .px(s.px(16.))
             .gap(s.px(4.))
-            .child(s.text("A rule", 9.5, theme.ink3))
+            .child(s.text(t!("A rule"), 9.5, theme.ink3))
             .child(rule);
         let edge =
             [(226., top + 6.), (390., top + 6.), (390., top + 68.), (226., top + 68.), (226., top + 6.)];
@@ -166,27 +170,35 @@ pub fn rules(s: &Stage) -> Div {
             )));
         s.whole().child(target).child(copy).children(through).child(plate).child(s.seam(&edge, sewn))
     };
+    // The value looks different, so the words before and after its place stand on their own.
     let condition = |icon: Option<App>, words: &'static str, value: &'static str| {
+        let (before, rest) = words.split_once('{').unwrap_or((words, ""));
+        let after = rest.split_once('}').map_or("", |(_, after)| after);
+        let part = |words: &'static str| {
+            let words = words.trim();
+            (!words.is_empty()).then(|| s.text(words, 11.5, theme.ink2))
+        };
         row()
             .gap(s.px(6.))
-            .child(s.text(words, 11.5, theme.ink2))
+            .children(part(before))
             .children(icon.map(|app| s.app(app, 15.)))
             .child(s.strong(value, 11.5, theme.ink))
+            .children(part(after))
     };
     s.whole()
         .child(lane(
             22.,
             0.6,
-            (App::Mail, "Agenda for Monday"),
-            condition(Some(App::Mail), "Copied in", "Mail"),
-            (GroupColor::Blue, "Work", 12),
+            (App::Mail, t!("Agenda for Monday")),
+            condition(Some(App::Mail), t!("Copied in {app}"), t!("Mail")),
+            (GroupColor::Blue, t!("Work"), 12),
         ))
         .child(lane(
             126.,
             2.6,
-            (App::Browser, "Invoice 2026-118"),
-            condition(None, "Contains", "invoice"),
-            (GroupColor::Violet, "Invoices", 9),
+            (App::Browser, t!("Invoice 2026-118")),
+            condition(None, t!("Contains {word}"), t!("invoice")),
+            (GroupColor::Violet, t!("Invoices"), 9),
         ))
 }
 
@@ -199,9 +211,9 @@ pub fn passwords(s: &Stage) -> Div {
     let gone = s.way(GONE, GONE + 0.35);
     let hours = (24. * s.way(2.2, GONE - 0.2)).round() as u32;
     let since = |copied: u32| match copied + hours {
-        0 => "now".to_owned(),
-        hours if hours <= 24 => format!("{hours} h"),
-        _ => "Yesterday".to_owned(),
+        0 => t!("now").to_owned(),
+        hours if hours <= 24 => t!("{hours} h", hours),
+        _ => t!("Yesterday").to_owned(),
     };
     // One letter after the other becomes a dot.
     let dots = (covered * SECRET.len() as f32).round() as usize;
@@ -217,21 +229,21 @@ pub fn passwords(s: &Stage) -> Div {
                             .gap(s.px(4.))
                             .opacity(covered)
                             .child(Icon::Lock.size(s.px(10.)).text_color(theme.pin))
-                            .child(s.text("Password or key", 9.5, s.quiet(0.))),
+                            .child(s.text(t!("Password or key"), 9.5, s.quiet(0.))),
                     ),
                 )
                 .child(s.text(since(0), 9.5, s.quiet(0.))),
         )
         .child(s.at((9., 40., 290. * left, 2.)).rounded_full().bg(theme.pin).opacity(covered));
     let other = |app: App, words: &'static str, copied: u32| {
-        s.folded(CARD, 4., 1., s.clip(app, s.title(words, 0.), "Text", since(copied), 0.))
+        s.folded(CARD, 4., 1., s.clip(app, s.title(words, 0.), t!("Text"), since(copied), 0.))
     };
     let erased = s
         .at((142., 196., 320., 18.))
         .flex()
         .justify_center()
         .opacity(s.pop(GONE + 0.3))
-        .child(s.text("Erased after a day", 10.5, theme.ink3));
+        .child(s.text(t!("Erased after a day"), 10.5, theme.ink3));
     let panel = s.pane((142., 12., 320., 206.), 1.).child(s.search("")).child(
         column()
             .flex_1()
@@ -239,8 +251,8 @@ pub fn passwords(s: &Stage) -> Div {
             .overflow_hidden()
             .px(s.px(6.))
             .child(s.folded(44., 4., s.pop(0.35) * (1. - gone), secret))
-            .child(other(App::Mail, SEAT, 1))
-            .child(other(App::Browser, TRAM, 3)),
+            .child(other(App::Mail, text(SEAT), 1))
+            .child(other(App::Browser, text(TRAM), 3)),
     );
     s.whole().child(panel).child(erased)
 }
@@ -278,7 +290,7 @@ pub fn unseen(s: &Stage) -> Div {
             .rounded(s.px(5.))
             .bg(theme.popover)
             .shadow_sm()
-            .child(s.at((14., 12., 100., 20.)).child(s.strong("Our trip", 13., theme.ink)))
+            .child(s.at((14., 12., 100., 20.)).child(s.strong(t!("Our trip"), 13., theme.ink)))
             .child(s.at((14., 36., 92., 66.)).child(s.beach((92., 66.), 4.)))
             .children([40., 52., 64., 76.].map(|top| s.at((118., top, 70., 4.)).child(s.gray(66.))));
         let backdrop = gpui::linear_gradient(
@@ -318,20 +330,20 @@ pub fn unseen(s: &Stage) -> Div {
             )
     };
     s.whole()
-        .child(screen(36., "What you see", true))
-        .child(screen(318., "What the others see", false))
+        .child(screen(36., t!("What you see"), true))
+        .child(screen(318., t!("What the others see"), false))
         .child(s.keys(&s.open_keys, 1.))
 }
 
 /// An assistant looks something up in the one folder it may read.
 pub fn assistant(s: &Stage) -> Div {
-    const FIRST: &str = "At 10:55 on Saturday, 14 March.";
-    const SECOND: &str = "Your seat is 14A, by the window.";
+    const FIRST: &str = mark!("At 10:55 on Saturday, 14 March.");
+    const SECOND: &str = mark!("Your seat is 14A, by the window.");
     let theme = &s.theme;
     let asks = s.pop(0.5);
     let question = s.at((18., 34., 372., 28.)).flex().justify_end().opacity(asks).child(
         row().h(s.px(28.)).px(s.px(12.)).rounded(s.px(14.)).bg(theme.accent).child(s.text(
-            "When do we land, and where do I sit?",
+            t!("When do we land, and where do I sit?"),
             11.5,
             theme.on_accent,
         )),
@@ -348,11 +360,11 @@ pub fn assistant(s: &Stage) -> Div {
         .bg(theme.field)
         .opacity(looks)
         .child(s.sign(18.))
-        .child(s.text("Looked in Copyard, folder Lisbon", 11., theme.ink));
+        .child(s.text(t!("Looked in Copyard, folder Lisbon"), 11., theme.ink));
     let answer = s
         .at((18., 112., 320., 40.))
-        .child(s.text(s.typed(FIRST, 2.6, 3.7).to_owned(), 13., theme.ink))
-        .child(s.text(s.typed(SECOND, 3.75, 4.9).to_owned(), 13., theme.ink));
+        .child(s.text(s.typed(text(FIRST), 2.6, 3.7).to_owned(), 13., theme.ink))
+        .child(s.text(s.typed(text(SECOND), 3.75, 4.9).to_owned(), 13., theme.ink));
     let folder = |color: GroupColor, name: &'static str, allowed: bool| {
         let color = if allowed { theme.group(color) } else { theme.ink3 };
         row()
@@ -374,12 +386,12 @@ pub fn assistant(s: &Stage) -> Div {
         .flex()
         .items_center()
         .gap(s.px(6.))
-        .child(s.text("It may read", 10., theme.ink3).pr(s.px(3.)))
-        .child(folder(GroupColor::Orange, "Lisbon", true))
-        .child(folder(GroupColor::Blue, "Work", false))
-        .child(folder(GroupColor::Violet, "Invoices", false));
+        .child(s.text(t!("It may read"), 10., theme.ink3).pr(s.px(3.)))
+        .child(folder(GroupColor::Orange, t!("Lisbon"), true))
+        .child(folder(GroupColor::Blue, t!("Work"), false))
+        .child(folder(GroupColor::Violet, t!("Invoices"), false));
     let window = s
-        .window((98., 10., 408., 208.), App::Assistant, "Assistant")
+        .window((98., 10., 408., 208.), App::Assistant, t!("Assistant"))
         .child(question)
         .child(source)
         .child(answer)
@@ -390,9 +402,9 @@ pub fn assistant(s: &Stage) -> Div {
 
 /// Two commands and what they answer.
 pub fn terminal(s: &Stage) -> Div {
-    const FIND: &str = "copyard search lisbon";
     const COPY: &str = "copyard copy 18";
     const AREA: Area = (66., 10., 472., 208.);
+    let find = format!("copyard search {}", t!("lisbon"));
     let (ink, soft): (Hsla, Hsla) = (rgb(0xE8ECF1).into(), rgb(0x98A2B0).into());
     let (blue, amber): (Hsla, Hsla) = (rgb(0x82B0FF).into(), rgb(0xFFC04D).into());
     let size = 11.;
@@ -409,10 +421,11 @@ pub fn terminal(s: &Stage) -> Div {
             .opacity(s.pop(at))
             .children(parts.map(|(words, width, color)| s.code(words, size, color).w(s.px(width))))
     };
+    // Only the clips are translated: the terminal speaks English everywhere.
     let results = [
         ("21", "2 min ago", "Link", "Browser", "https://visit-lisboa.example"),
-        ("18", "1 h ago", "Text", "Mail", "Lisbon, 14 to 21 March, K7Q2MX"),
-        ("12", "Yesterday", "Text", "Notes", "Holiday in Lisbon"),
+        ("18", "1 h ago", "Text", "Mail", t!("Lisbon, 14 to 21 March, K7Q2MX")),
+        ("12", "Yesterday", "Text", "Notes", t!("Holiday in Lisbon")),
     ];
     let results = results.into_iter().enumerate().map(|(index, (number, when, kind, app, words))| {
         let parts =
@@ -424,7 +437,7 @@ pub fn terminal(s: &Stage) -> Div {
         .absolute()
         .left(s.px(16.))
         .top(s.px(BAR + 12.))
-        .child(prompt(s.typed(FIND, 0.5, 1.6).to_owned(), !s.is_past(1.9)))
+        .child(prompt(s.typed(&find, 0.5, 1.6).to_owned(), !s.is_past(1.9)))
         .children(results)
         .child(div().h(s.px(9.)))
         .when(second, |text| {
@@ -443,14 +456,11 @@ pub fn terminal(s: &Stage) -> Div {
         .border_1()
         .border_color(white().opacity(0.12))
         .shadow_lg()
-        .child(
-            row()
-                .h(s.px(BAR))
-                .px(s.px(10.))
-                .gap(s.px(6.))
-                .child(s.app(App::Terminal, 13.))
-                .child(s.text("Terminal", 10.5, soft)),
-        )
+        .child(row().h(s.px(BAR)).px(s.px(10.)).gap(s.px(6.)).child(s.app(App::Terminal, 13.)).child(s.text(
+            t!("Terminal"),
+            10.5,
+            soft,
+        )))
         .child(text);
     s.whole().child(window)
 }

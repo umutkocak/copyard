@@ -4,26 +4,10 @@ use super::{
     Word, longest,
     words::{LANGUAGES, Language, Part, Unit, When},
 };
-use crate::{Millis, time};
+use crate::{Millis, lang::uncapitalized, t, time, tn};
 
 const MINUTE: Millis = 60 * 1000;
 const HOUR: Millis = 60 * MINUTE;
-
-const WEEKDAYS: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
 
 /// What the user's clock and calendar say. This crate knows no time zones.
 #[derive(Clone, Copy, Debug)]
@@ -47,11 +31,11 @@ pub struct Span {
 impl Span {
     /// In the middle of a sentence, after "from": "yesterday", "the last 3 days", "Monday".
     pub fn in_words(&self) -> String {
-        let is_name = WEEKDAYS.iter().chain(&MONTHS).any(|name| self.name.contains(name));
-        if is_name {
+        let names = (0..7).map(time::weekday_name).chain((0..12).map(time::month_name));
+        if names.into_iter().any(|name| self.name.contains(name)) {
             return self.name.clone();
         }
-        let words = self.name.to_lowercase();
+        let words = uncapitalized(&self.name);
         // "last week" and "last night" stand alone, "the last 3 days" does not.
         let counts =
             words.strip_prefix("last ").is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
@@ -72,22 +56,22 @@ impl Calendar {
 
     fn when(&self, when: When) -> Span {
         match when {
-            When::Day(0) => self.day(self.today, "Today"),
-            When::Day(1) => self.day(self.today - 1, "Yesterday"),
-            When::Day(ago) => self.day(self.today - ago, format!("{ago} days ago")),
+            When::Day(0) => self.day(self.today, t!("Today")),
+            When::Day(1) => self.day(self.today - 1, t!("Yesterday")),
+            When::Day(ago) => self.day(self.today - ago, some_ago(ago, Unit::Day)),
             When::Part(ago, part) => self.part(self.today - ago, part, ago),
             When::Week(ago) => {
                 let monday = self.today - time::weekday(self.today) as i64 - 7 * ago;
-                self.days(monday, monday + 7, some_ago(ago, "week"))
+                self.days(monday, monday + 7, some_ago(ago, Unit::Week))
             }
             When::Month(ago) => {
                 let (year, month, _) = time::date(self.today);
-                self.month(year * 12 + month as i64 - ago, some_ago(ago, "month"))
+                self.month(year * 12 + month as i64 - ago, some_ago(ago, Unit::Month))
             }
             When::Year(ago) => {
                 let january = (time::date(self.today).0 - ago) * 12;
                 let (from, to) = (first_of(january), first_of(january + 12));
-                self.days(from, to, some_ago(ago, "year"))
+                self.days(from, to, some_ago(ago, Unit::Year))
             }
             When::Weekend => {
                 let since_saturday = (time::weekday(self.today) as i64 - 5).rem_euclid(7);
@@ -95,7 +79,7 @@ impl Calendar {
                 self.days(
                     saturday,
                     saturday + 2,
-                    if since_saturday < 2 { "This weekend" } else { "Last weekend" },
+                    if since_saturday < 2 { t!("This weekend") } else { t!("Last weekend") },
                 )
             }
             When::Moment => self.last(15, Unit::Minute),
@@ -108,18 +92,29 @@ impl Calendar {
     }
 
     fn part(&self, day: i64, part: Part, ago: i64) -> Span {
-        let (from, to, word) = match part {
-            Part::Morning => (5, 12, "morning"),
-            Part::Afternoon => (12, 18, "afternoon"),
-            Part::Evening => (18, 24, "evening"),
-            Part::Night => (20, 29, "night"),
+        let (from, to) = match part {
+            Part::Morning => (5, 12),
+            Part::Afternoon => (12, 18),
+            Part::Evening => (18, 24),
+            Part::Night => (20, 29),
         };
-        let name = match ago {
-            0 => format!("This {word}"),
-            1 if part == Part::Night => "Last night".to_owned(),
-            1 => format!("Yesterday {word}"),
-            2..7 => format!("{} {word}", WEEKDAYS[time::weekday(day)]),
-            _ => format!("{} {word}", self.date_name(day)),
+        let of_day = |day: String| match part {
+            Part::Morning => t!("{day} morning", day),
+            Part::Afternoon => t!("{day} afternoon", day),
+            Part::Evening => t!("{day} evening", day),
+            Part::Night => t!("{day} night", day),
+        };
+        let name = match (ago, part) {
+            (0, Part::Morning) => t!("This morning").to_owned(),
+            (0, Part::Afternoon) => t!("This afternoon").to_owned(),
+            (0, Part::Evening) => t!("This evening").to_owned(),
+            (0, Part::Night) => t!("This night").to_owned(),
+            (1, Part::Morning) => t!("Yesterday morning").to_owned(),
+            (1, Part::Afternoon) => t!("Yesterday afternoon").to_owned(),
+            (1, Part::Evening) => t!("Yesterday evening").to_owned(),
+            (1, Part::Night) => t!("Last night").to_owned(),
+            (2..7, _) => of_day(time::weekday_name(time::weekday(day)).to_owned()),
+            _ => of_day(self.date_name(day)),
         };
         let start = (self.start_of)(day);
         let until = start + to * HOUR;
@@ -129,30 +124,33 @@ impl Calendar {
     /// "last 3 days" with today as the third, "last 2 hours".
     fn last(&self, count: i64, unit: Unit) -> Span {
         let days = |days: i64| (self.start_of)(self.today - days);
-        let (since, word) = match unit {
-            Unit::Minute => (self.now - count * MINUTE, "minute"),
-            Unit::Hour => (self.now - count * HOUR, "hour"),
-            Unit::Day => (days(count - 1), "day"),
-            Unit::Week => (days(7 * count - 1), "week"),
-            Unit::Month => (days(self.today - self.months_back(count)), "month"),
-            Unit::Year => (days(self.today - self.months_back(12 * count)), "year"),
+        let number = count as u32;
+        let (since, name) = match unit {
+            Unit::Minute => (self.now - count * MINUTE, tn!(number, "Last minute", "Last {n} minutes")),
+            Unit::Hour => (self.now - count * HOUR, tn!(number, "Last hour", "Last {n} hours")),
+            Unit::Day => (days(count - 1), tn!(number, "Last day", "Last {n} days")),
+            Unit::Week => (days(7 * count - 1), tn!(number, "Last week", "Last {n} weeks")),
+            Unit::Month => {
+                (days(self.today - self.months_back(count)), tn!(number, "Last month", "Last {n} months"))
+            }
+            Unit::Year => {
+                (days(self.today - self.months_back(12 * count)), tn!(number, "Last year", "Last {n} years"))
+            }
         };
-        let name = if count == 1 { format!("Last {word}") } else { format!("Last {count} {word}s") };
         Span { since: Some(since), until: None, name }
     }
 
     /// "3 days ago" is that day. Nobody counts hours that exactly, so there it is the time
     /// around it.
     fn ago(&self, count: i64, unit: Unit) -> Span {
-        let around = |unit: Millis, word: &str| {
-            let (at, slack) = (self.now - count * unit, (count * unit / 4).max(unit));
+        let around = |length: Millis| {
+            let (at, slack) = (self.now - count * length, (count * length / 4).max(length));
             let until = (at + slack < self.now).then_some(at + slack);
-            let s = if count == 1 { "" } else { "s" };
-            Span { since: Some(at - slack), until, name: format!("{count} {word}{s} ago") }
+            Span { since: Some(at - slack), until, name: some_ago(count, unit) }
         };
         match unit {
-            Unit::Minute => around(MINUTE, "minute"),
-            Unit::Hour => around(HOUR, "hour"),
+            Unit::Minute => around(MINUTE),
+            Unit::Hour => around(HOUR),
             Unit::Day => self.when(When::Day(count)),
             Unit::Week => self.when(When::Week(count)),
             Unit::Month => self.when(When::Month(count)),
@@ -176,8 +174,10 @@ impl Calendar {
         let (this_year, this_month, _) = time::date(self.today);
         let is_ahead = month > this_month || is_past && month == this_month;
         let year = year.unwrap_or(this_year - i64::from(is_ahead));
-        let name =
-            if year == this_year { MONTHS[month].to_owned() } else { format!("{} {year}", MONTHS[month]) };
+        let name = match year == this_year {
+            true => time::month_name(month).to_owned(),
+            false => time::long_month(month, year),
+        };
         (year * 12 + month as i64 <= this_year * 12 + this_month as i64)
             .then(|| self.month(year * 12 + month as i64, name))
     }
@@ -198,12 +198,8 @@ impl Calendar {
 
     fn date_name(&self, day: i64) -> String {
         let (year, month, number) = time::date(day);
-        let month = MONTHS[month];
-        if year == time::date(self.today).0 {
-            format!("{number} {month}")
-        } else {
-            format!("{number} {month} {year}")
-        }
+        let is_this_year = year == time::date(self.today).0;
+        time::long_date(number, month, (!is_this_year).then_some(year))
     }
 }
 
@@ -212,11 +208,21 @@ fn first_of(month: i64) -> i64 {
     time::day_of(month.div_euclid(12), month.rem_euclid(12) as usize, 1).unwrap_or(0)
 }
 
-fn some_ago(ago: i64, unit: &str) -> String {
-    match ago {
-        0 => format!("This {unit}"),
-        1 => format!("Last {unit}"),
-        _ => format!("{ago} {unit}s ago"),
+fn some_ago(ago: i64, unit: Unit) -> String {
+    let number = ago as u32;
+    match (unit, ago) {
+        (Unit::Week, 0) => t!("This week").to_owned(),
+        (Unit::Week, 1) => t!("Last week").to_owned(),
+        (Unit::Month, 0) => t!("This month").to_owned(),
+        (Unit::Month, 1) => t!("Last month").to_owned(),
+        (Unit::Year, 0) => t!("This year").to_owned(),
+        (Unit::Year, 1) => t!("Last year").to_owned(),
+        (Unit::Minute, _) => tn!(number, "{n} minute ago", "{n} minutes ago"),
+        (Unit::Hour, _) => tn!(number, "{n} hour ago", "{n} hours ago"),
+        (Unit::Day, _) => tn!(number, "{n} day ago", "{n} days ago"),
+        (Unit::Week, _) => tn!(number, "{n} week ago", "{n} weeks ago"),
+        (Unit::Month, _) => tn!(number, "{n} month ago", "{n} months ago"),
+        (Unit::Year, _) => tn!(number, "{n} year ago", "{n} years ago"),
     }
 }
 
@@ -295,7 +301,7 @@ fn weekday(words: &[Word], language: &Language, calendar: &Calendar) -> Option<(
     if let Some((part, more)) = longest(&words[length..], language.parts) {
         return Some((calendar.part(day, part, calendar.today - day), length + more, false));
     }
-    Some((calendar.day(day, WEEKDAYS[weekday]), length, is_short && !is_last))
+    Some((calendar.day(day, time::weekday_name(weekday)), length, is_short && !is_last))
 }
 
 /// "december", "last december", "december 2025", "12 dec", "dec 12, 2025".

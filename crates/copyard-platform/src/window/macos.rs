@@ -34,7 +34,7 @@ use super::{
 #[path = "macos/glass.rs"]
 mod glass;
 
-pub use glass::Glass;
+pub use glass::{Glass, has_liquid_glass};
 
 /// The radius of the small corners of a card, in points.
 const CORNER: f64 = 10.0;

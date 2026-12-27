@@ -3,7 +3,10 @@
 
 use std::time::Duration;
 
-use copyard_core::time;
+use copyard_core::{
+    lang::{hundredths, tenths},
+    t, time,
+};
 use copyard_platform::memory;
 use gpui::{
     Div, FontWeight, ParentElement, Role, Styled, div, linear_color_stop, linear_gradient, prelude::*, px,
@@ -23,16 +26,16 @@ const BAND: Duration = Duration::from_secs(1);
 const GAP: f32 = 2.;
 
 pub fn section(openings: &Openings, theme: &Theme) -> Section {
-    let mut opening = Setting::new("Opening the panel").below(Some(band(openings, theme)));
+    let mut opening = Setting::new(t!("Opening the panel")).below(Some(band(openings, theme)));
     if let Some(usual) = openings.usual() {
         opening = opening
-            .help("The usual time from the shortcut until the window is there.")
+            .help(t!("The usual time from the shortcut until the window is there."))
             .control(fact(short(usual), theme).text_size(px(18.)).font_weight(FontWeight::SEMIBOLD));
     }
     let memory = memory::usage().private_resident;
-    Section::new("Speed on this computer").line(opening).lines((memory > 0).then(|| {
-        Setting::new("Memory")
-            .help("What Copyard uses right now, with this window open.")
+    Section::new(t!("Speed on this computer")).line(opening).lines((memory > 0).then(|| {
+        Setting::new(t!("Memory"))
+            .help(t!("What Copyard uses right now, with this window open."))
             .control(fact(time::bytes(memory), theme))
     }))
 }
@@ -40,10 +43,11 @@ pub fn section(openings: &Openings, theme: &Theme) -> Section {
 fn band(openings: &Openings, theme: &Theme) -> Div {
     let shown: Vec<Duration> = openings.within(BAND).collect();
     let together: Duration = shown.iter().sum();
+    let seconds = hundredths(together.as_secs_f64());
     let words = match shown.len() {
-        0 => "Every time you open it adds a stitch, as long as it took.".to_owned(),
-        1 => format!("The last time, as a stitch: {:.2} s", together.as_secs_f32()),
-        count => format!("The last {count} times, one stitch each: {:.2} s", together.as_secs_f32()),
+        0 => t!("Every time you open it adds a stitch, as long as it took.").to_owned(),
+        1 => t!("The last time, as a stitch: {seconds} s", seconds),
+        count => t!("The last {count} times, one stitch each: {seconds} s", count, seconds),
     };
     let stitches = shown.into_iter().enumerate().map(|(index, took)| {
         let length = (took.as_secs_f32() / BAND.as_secs_f32()).min(1.);
@@ -73,16 +77,16 @@ fn band(openings: &Openings, theme: &Theme) -> Div {
                 .bg(denim)
                 .child(row().flex_1().h_full().children(stitches)),
         )
-        .child(row().justify_between().child(help(words, theme)).child(help("1 second", theme)))
+        .child(row().justify_between().child(help(words, theme)).child(help(t!("1 second"), theme)))
 }
 
 /// "8.4 ms", "11 ms" or "1.2 s".
 fn short(took: Duration) -> String {
     let milliseconds = took.as_secs_f64() * 1000.;
     match milliseconds {
-        ..9.95 => format!("{milliseconds:.1} ms"),
-        ..999.5 => format!("{milliseconds:.0} ms"),
-        _ => format!("{:.1} s", took.as_secs_f64()),
+        ..9.95 => t!("{number} ms", number = tenths(milliseconds)),
+        ..999.5 => t!("{number} ms", number = format!("{milliseconds:.0}")),
+        _ => t!("{number} s", number = tenths(took.as_secs_f64())),
     }
 }
 

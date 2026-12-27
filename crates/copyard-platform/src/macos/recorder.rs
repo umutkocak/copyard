@@ -13,7 +13,7 @@ use crate::{
     recorder::{Modifiers, Press},
 };
 
-const REFUSED: Error = Error::Unsupported("reading keys for a shortcut");
+const REFUSED: Error = Error::Unsupported(copyard_core::mark!("reading keys for a shortcut"));
 
 pub struct Recorder {
     monitor: Retained<AnyObject>,

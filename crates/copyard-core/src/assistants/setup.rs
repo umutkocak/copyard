@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
+use crate::t;
+
 /// Assistants Copyard knows how to connect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Client {
@@ -39,11 +41,11 @@ impl Client {
     pub fn place(self) -> &'static str {
         match self {
             Client::ClaudeDesktop => {
-                "Add this to claude_desktop_config.json (Settings, Developer, Edit config)."
+                t!("Add this to claude_desktop_config.json (Settings, Developer, Edit config).")
             }
-            Client::ClaudeCode => "Run this in a terminal.",
-            Client::Codex => "Add this to config.toml in the folder .codex of your home folder.",
-            Client::Cursor => "Add this to mcp.json in the folder .cursor of your home folder.",
+            Client::ClaudeCode => t!("Run this in a terminal."),
+            Client::Codex => t!("Add this to config.toml in the folder .codex of your home folder."),
+            Client::Cursor => t!("Add this to mcp.json in the folder .cursor of your home folder."),
         }
     }
 

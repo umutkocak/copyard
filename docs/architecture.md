@@ -78,6 +78,21 @@ If no rule matches, Copyard compares the clip with the ones you put into folders
 the web site and the words they have in common. The result is a suggestion. Copyard follows it
 without asking only if you turned that on. Clips that look like a secret are left out of all this.
 
+## Groups that make themselves
+
+Folders learn from what someone puts into them, so on the first day there is nothing to learn from. The groups
+in the panel, called topics in the code, need nothing. `topics.rs` looks at the words of a clip, the site and the
+app it is from, and its kind, and adds up what speaks for each of 14 topics. What it knows is a list of plain
+words in seven languages, `topics/topics.txt`.
+
+A clip gets a topic only if one is clear and well ahead of the next. Otherwise it stays without one, because a
+wrong group is worse than none. On 300 examples that somebody else had written, 94 % of the clips in a group
+were in the right one, about 60 % of those with a topic were found, and none without a topic was in a group.
+`cargo run --package copyard-core --example topics` measures that for a list of your own.
+
+The clip thread does this for every new clip, and for older ones after an update, a hundred at a time while
+nothing else is to do. The number of the topic is stored with the clip. Clips that look like a secret have none.
+
 ## Finding by meaning
 
 An optional file of word vectors tells Copyard which words are close to each other, in English and
@@ -87,6 +102,29 @@ less far.
 
 Searching takes one or two milliseconds and happens on a background task. What it finds is a guess, so
 the panel shows it under a heading that says so, and only when no clip has the words themselves.
+
+## Liquid Glass
+
+What is behind the panel comes from the system: the compositor of Windows and the views of macOS blur it. Since
+version 26, macOS also has a view that bends light, and Copyard uses that one if it is there.
+
+Windows has nothing like it. With “Liquid Glass” turned on, Copyard takes a picture of what is behind the
+panel while it draws the panel, and `ui/lens.rs` works out what one sees through each pane: frosted
+everywhere, and bent by Snell's law along the round edge, where light collects. Letters behind the glass
+become colors that flow around the edge, so nothing there gets in the way of the text on the panel. The
+picture is made small at once, and only the edges are drawn with all of their pixels. This happens once for
+each pane, on another thread, as soon as the pane stands still. Until then, and again when the panel is moved
+or stays open for long, the glass of the system shows, which is alive and costs nothing. While the panel is
+closed, nothing of this exists. The optics follow [liquid-rust](https://github.com/al1h3n/liquid-rust).
+
+## While nobody looks
+
+Copyard is hidden almost all of the time, so that is when it has to cost nothing. No timer runs, and the thread
+that draws sleeps. A few seconds after the panel closes, `memory::trim` gives memory back. On Windows most of it
+belongs to the graphics driver: hidden windows give up their pictures, which the next opening makes again, and
+the driver is asked twice for what it keeps, because it lets go only when the graphics card is done. Our copies
+of two GPUI crates in `third_party` do that part. What remains is what the driver takes for any program that
+draws with the graphics card.
 
 ## New versions
 
@@ -98,6 +136,16 @@ A copy that the Windows installer put there can update itself. Copyard downloads
 compares it with the checksum that GitHub gives for the file, and starts it without questions. Then
 Copyard quits, and the installer starts the new version. Every other copy only opens the page of the
 release, because a package manager or the user put it where it is.
+
+If the user wants that, the same happens without them: Copyard waits until nothing was copied for five minutes
+and none of its windows is open. It notes which version it tries. If that one does not get here, it is not tried
+again, or Copyard would end and start for ever.
+
+## Languages
+
+Every text of the interface is written in English in the code, inside of `t!`. For each other language a file in
+`crates/copyard-core/locales` says what it is there, and what it lacks stays English. A test compares the files
+with the code. The terminal, the MCP server, the log and exported files stay English, because programs read them.
 
 All downloads go through the `curl` of the system. It brings the certificates and the proxy settings of
 the computer with it, and Copyard needs no network code of its own.

@@ -1,7 +1,9 @@
 //! The shortcuts that work everywhere, and the keys of the panel.
 
 use copyard_core::{
+    lang::text,
     settings::{PanelView, Shortcuts as Chosen},
+    t,
     words::capitalized,
 };
 use copyard_platform::{
@@ -54,16 +56,16 @@ impl Global {
     /// `usual` is the view that [`Global::Open`] opens.
     fn label(self, usual: PanelView) -> &'static str {
         match self {
-            Global::Open => "Open Copyard",
+            Global::Open => t!("Open Copyard"),
             Global::OpenOther => match usual.other() {
-                PanelView::Hybrid => "Open the hybrid view",
-                PanelView::Compact => "Open the compact view",
+                PanelView::Hybrid => t!("Open the hybrid view"),
+                PanelView::Compact => t!("Open the compact view"),
             },
-            Global::Screenshot => "Take a picture of the screen",
-            Global::ReadScreen => "Copy words from the screen",
-            Global::Stack => "Collect a stack",
-            Global::PastePlain => "Paste the newest clip as plain text",
-            Global::Pause => "Pause recording",
+            Global::Screenshot => t!("Take a picture of the screen"),
+            Global::ReadScreen => t!("Copy words from the screen"),
+            Global::Stack => t!("Collect a stack"),
+            Global::PastePlain => t!("Paste the newest clip as plain text"),
+            Global::Pause => t!("Pause recording"),
         }
     }
 
@@ -202,7 +204,7 @@ impl Shortcuts {
                     Some(other) => {
                         let other = other.label(settings.panel.view);
                         let keys = recorder::label(&shortcut);
-                        recording.refused = refuse(format!("{keys} is taken by “{other}”."));
+                        recording.refused = refuse(t!("{keys} is taken by “{other}”.", keys, other));
                     }
                     None => self.save(global, shortcut.to_string(), cx),
                 }
@@ -237,7 +239,7 @@ impl Shortcuts {
             .control(self.render_field(index, global, label, &keys, cx))
             .below(message.map(|message| message.render(cx)));
         match global {
-            Global::Stack => line.help("Copy several things, then paste them one after the other."),
+            Global::Stack => line.help(t!("Copy several things, then paste them one after the other.")),
             _ => line,
         }
     }
@@ -266,7 +268,7 @@ impl Shortcuts {
         let content: AnyElement = match (recording, &shortcut) {
             (Some(recording), _) => {
                 let held = recorder::held_caps(recording.held);
-                let waiting = if held.is_empty() { "Press the keys" } else { "and a key" };
+                let waiting = if held.is_empty() { t!("Press the keys") } else { t!("and a key") };
                 row()
                     .gap(px(7.))
                     .when(!held.is_empty(), |content| content.child(caps(held)))
@@ -277,10 +279,10 @@ impl Shortcuts {
             (None, None) => div()
                 .text_color(theme.ink3)
                 .group_hover("shortcut", |style| style.text_color(theme.ink2))
-                .child("Not set")
+                .child(t!("Not set"))
                 .into_any_element(),
         };
-        let spoken = shortcut.as_ref().map_or_else(|| "not set".to_owned(), recorder::label);
+        let spoken = shortcut.as_ref().map_or_else(|| t!("not set").to_owned(), recorder::label);
         // The keys are at the right, and a box only appears for the pointer.
         let field = row()
             .w(px(204.))
@@ -293,9 +295,11 @@ impl Shortcuts {
             .when(recording.is_none() && shortcut.is_some(), |field| {
                 field.child(
                     div().invisible().group_hover("shortcut", |style| style.visible()).child(
-                        IconButton::new(("remove", index), Icon::DismissSmall, "Remove").size(26.).on_click(
-                            cx.listener(move |page, _, _, cx| page.save(global, String::new(), cx)),
-                        ),
+                        IconButton::new(("remove", index), Icon::DismissSmall, t!("Remove"))
+                            .size(26.)
+                            .on_click(
+                                cx.listener(move |page, _, _, cx| page.save(global, String::new(), cx)),
+                            ),
                     ),
                 )
             })
@@ -339,7 +343,9 @@ impl Message {
         let line =
             row().justify_end().gap(px(6.)).pt(px(5.)).pb(px(2.)).text_size(px(12.)).line_height(px(16.));
         match self {
-            Message::Hint => line.text_color(theme.ink3).child(format!("Esc cancels, {BACKSPACE} removes")),
+            Message::Hint => {
+                line.text_color(theme.ink3).child(t!("Esc cancels, {key} removes", key = text(BACKSPACE)))
+            }
             Message::Refused(why) => line.text_color(theme.danger).child(why),
             Message::Taken(why) => line
                 .text_color(theme.ink2)
@@ -399,15 +405,15 @@ fn panel_keys(cx: &App) -> Vec<(Vec<SharedString>, &'static str)> {
         let mut caps = key_caps(&written(binding.keystrokes().first()?));
         // There is room for the word, and the sign is hard to read at this size.
         let sign = key_caps("enter");
-        caps.iter_mut().filter(|cap| sign.contains(cap)).for_each(|cap| *cap = ENTER.into());
+        caps.iter_mut().filter(|cap| sign.contains(cap)).for_each(|cap| *cap = text(ENTER).into());
         if action.ends_with("PasteNumber") {
             // One binding for each digit.
             caps.pop();
-            caps.push("1 to 9".into());
+            caps.push(t!("1 to 9").into());
         }
         Some(caps)
     };
-    WORDS.iter().filter_map(|(action, words)| Some((keys_of(action)?, *words))).collect()
+    WORDS.iter().filter_map(|(action, words)| Some((keys_of(action)?, text(words)))).collect()
 }
 
 /// A key press the way [`key_caps`] reads it.
@@ -449,8 +455,8 @@ impl Render for Shortcuts {
                     )
             }))
         };
-        sections().child(Section::new("In every app").lines(globals)).child(
-            Section::new("In the panel").line(
+        sections().child(Section::new(t!("In every app")).lines(globals)).child(
+            Section::new(t!("In the panel")).line(
                 row()
                     .items_start()
                     .gap(px(34.))

@@ -11,7 +11,8 @@ use crate::{
     clipboard::{Event, WatchOptions},
 };
 
-const NO_ACCESS: Error = Error::Unsupported("this desktop does not let apps read the clipboard");
+const NO_ACCESS: Error =
+    Error::Unsupported(copyard_core::mark!("this desktop does not let apps read the clipboard"));
 
 pub enum Watcher {
     Wayland(wayland::Watcher),

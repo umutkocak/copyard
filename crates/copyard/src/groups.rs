@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use copyard_core::{ClipId, Group, GroupColor, GroupId};
+use copyard_core::{ClipId, Group, GroupColor, GroupId, t};
 use gpui::{App, Context, Entity, Pixels, Point, Render, SharedString, Window, px};
 
 use crate::{
@@ -89,15 +89,15 @@ pub fn show_picker<V>(
             .checked(current == Some(group.id))
     });
     let owner_view = cx.entity();
-    let mut menu = Menu::build().filter("Move to folder").width(px(250.)).items(groups);
+    let mut menu = Menu::build().filter(t!("Move to folder")).width(px(250.)).items(groups);
     if !state.groups().is_empty() {
         menu = menu.line();
     }
     if current.is_some() {
-        menu = menu.item(Item::new("Take out of the folder", file(None)).icon(Icon::Dismiss));
+        menu = menu.item(Item::new(t!("Take out of the folder"), file(None)).icon(Icon::Dismiss));
     }
     menu = menu.item(
-        Item::new("New folder", {
+        Item::new(t!("New folder"), {
             let (model, clips) = (model.clone(), clips.clone());
             move |window, cx| {
                 owner_view.update(cx, |owner, cx| {
@@ -124,13 +124,16 @@ pub fn show_new_group<V>(
     V: HasOverlay + Render + 'static,
 {
     let title: SharedString = match clips.len() {
-        0 => "New folder".into(),
-        number => format!("New folder for {}", count(number as u32, "clip")).into(),
+        0 => t!("New folder").into(),
+        number => t!("New folder for {clips}", clips = count(number as u32, "clip")).into(),
     };
     let color = next_color(model.read(cx).groups());
     let model = model.clone();
-    let form =
-        Form::build(title).placeholder("Name, such as Work or Recipes").color(color).save("Create").open(
+    let form = Form::build(title)
+        .placeholder(t!("Name, such as Work or Recipes"))
+        .color(color)
+        .save(t!("Create"))
+        .open(
             move |entry, cx| {
                 model.update(cx, |model, cx| model.add_group_for(entry.text, entry.color, parent, clips, cx));
             },
@@ -177,11 +180,15 @@ pub fn show_menu<V>(
     };
     let menu = Menu::build()
         .width(px(270.))
-        .item(Item::new("Name and color", edit).icon(Icon::Rename))
-        .item(Item::new("New folder inside", add).icon(Icon::FolderAdd))
-        .item(Item::new("File similar clips by itself", toggle_auto).icon(Icon::Sparkle).checked(group.auto))
+        .item(Item::new(t!("Name and color"), edit).icon(Icon::Rename))
+        .item(Item::new(t!("New folder inside"), add).icon(Icon::FolderAdd))
+        .item(
+            Item::new(t!("File similar clips by itself"), toggle_auto)
+                .icon(Icon::Sparkle)
+                .checked(group.auto),
+        )
         .line()
-        .item(Item::new("Delete folder, keep its clips", delete).icon(Icon::Delete).danger())
+        .item(Item::new(t!("Delete folder, keep its clips"), delete).icon(Icon::Delete).danger())
         .open(window, cx);
     Overlay::show(menu, at, owner, cx);
 }
@@ -197,7 +204,7 @@ fn show_editor<V>(
     V: HasOverlay + Render + 'static,
 {
     let (id, model) = (group.id, model.clone());
-    let form = Form::build("Name and color").text(group.name.to_string()).color(group.color);
+    let form = Form::build(t!("Name and color")).text(group.name.to_string()).color(group.color);
     let form = form.keep_changes().open(
         move |entry, cx| {
             model.update(cx, |model, cx| model.update_group(id, entry.text, entry.color, cx));

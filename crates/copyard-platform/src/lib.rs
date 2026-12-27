@@ -15,6 +15,7 @@ pub mod drag;
 pub mod foreground;
 pub mod hotkey;
 pub mod instance;
+pub mod language;
 pub mod memory;
 pub mod ocr;
 pub mod others;
@@ -42,22 +43,24 @@ use crate::macos as sys;
 #[cfg(windows)]
 use crate::windows as sys;
 
+use copyard_core::{lang::text, t};
+
 /// Why the operating system said no.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("the clipboard is in use by another app")]
+    #[error("{}", t!("the clipboard is in use by another app"))]
     ClipboardBusy,
-    #[error("macOS does not let Copyard press keys yet")]
+    #[error("{}", t!("macOS does not let Copyard press keys yet"))]
     PermissionMissing,
-    #[error("the window to paste into is gone")]
+    #[error("{}", t!("the window to paste into is gone"))]
     TargetGone,
-    #[error("this window runs as administrator, so Copyard cannot press keys in it")]
+    #[error("{}", t!("this window runs as administrator, so Copyard cannot press keys in it"))]
     TargetElevated,
-    #[error("your keyboard has no key for {0}, and this window takes nothing but keys")]
+    #[error("{}", t!("your keyboard has no key for {letter}, and this window takes nothing but keys", letter = .0))]
     NoKeyFor(char),
-    #[error("typing stopped, because {0}")]
+    #[error("{}", t!("typing stopped, because {reason}", reason = text(.0)))]
     Stopped(&'static str),
-    #[error("this is not available on this system: {0}")]
+    #[error("{}", t!("this is not available on this system: {reason}", reason = text(.0)))]
     Unsupported(&'static str),
     #[error("{0}")]
     System(String),

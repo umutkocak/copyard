@@ -40,5 +40,5 @@ pub fn request_permission() {
 /// Which page of the System Settings has this permission, under "Privacy & Security". Empty on
 /// the systems that have none.
 pub fn permission_page() -> &'static str {
-    sys::paste::permission_page()
+    copyard_core::lang::text(sys::paste::permission_page())
 }

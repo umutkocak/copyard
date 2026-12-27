@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use copyard_core::{ClipId, GroupId};
+use copyard_core::{ClipId, GroupId, t};
 use copyard_platform::drag;
 use gpui::{
     AppContext, ClickEvent, Context, Div, DragMoveEvent, Empty, InteractiveElement, IntoElement, MouseButton,
@@ -157,8 +157,8 @@ impl Panel {
         match spot {
             Spot::Folder(group) => self.file(clips, Some(group), cx),
             Spot::Pinned => match self.model.update(cx, |model, cx| model.set_pinned(clips, true, cx)) {
-                0 => self.tell("Already pinned", false, cx),
-                pinned => self.tell(format!("Pinned {}", count(pinned as u32, "clip")), true, cx),
+                0 => self.tell(t!("Already pinned"), false, cx),
+                pinned => self.tell(t!("Pinned {clips}", clips = count(pinned as u32, "clip")), true, cx),
             },
             _ => self.file(clips, None, cx),
         }

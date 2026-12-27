@@ -2,6 +2,8 @@
 
 use std::{fmt, str::FromStr};
 
+use copyard_core::t;
+
 use crate::sys;
 
 /// A key with its modifiers, written like `ctrl+shift+v`.
@@ -229,9 +231,9 @@ fn held_caps(modifiers: [(bool, &str); 4]) -> Vec<String> {
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum HotkeyError {
     /// Another app has this shortcut.
-    #[error("another app already uses this shortcut")]
+    #[error("{}", t!("another app already uses this shortcut"))]
     Taken,
-    #[error("this system does not offer global shortcuts: {0}")]
+    #[error("{}", t!("this system does not offer global shortcuts: {reason}", reason = .0))]
     Unsupported(String),
 }
 

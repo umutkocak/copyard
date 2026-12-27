@@ -12,7 +12,11 @@ mod stage;
 
 use std::{cell::Cell, rc::Rc, sync::Arc, time::Instant};
 
-use copyard_core::settings::{Settings, Shortcuts};
+use copyard_core::{
+    lang::text,
+    settings::{Settings, Shortcuts},
+    t,
+};
 use gpui::{
     AnimationExt, AnyElement, App, Background, Context, Div, Entity, FocusHandle, FontWeight,
     InteractiveElement, IntoElement, ParentElement, Render, RenderImage, Role, ScrollHandle, SharedString,
@@ -277,7 +281,7 @@ impl Guide {
         let theme = *cx.theme();
         let (now, film) = (motion::now(), self.chapter().film);
         let (moves, (time, shown)) = (self.play.moves(now), self.play.moment(now));
-        let (icon, label) = if moves { (Icon::Pause, "Pause") } else { (Icon::Play, "Play") };
+        let (icon, label) = if moves { (Icon::Pause, t!("Pause")) } else { (Icon::Play, t!("Play")) };
         let button = div()
             .absolute()
             .right(px(10.))
@@ -298,7 +302,7 @@ impl Guide {
             .id("drawing")
             .group("drawing")
             .role(Role::Image)
-            .aria_label(format!("A drawing that moves: {}", self.chapter().name))
+            .aria_label(t!("A drawing that moves: {name}", name = text(self.chapter().name)))
             .cursor_pointer()
             .on_click(cx.listener(|guide, _, _, cx| guide.play_or_pause(cx)))
             .child((film.scene)(&self.stage(scale, time, cx)).opacity(shown))
@@ -318,9 +322,9 @@ impl Guide {
         });
         let shortcuts = self.model.read(cx).settings().shortcuts.clone();
         let keys = chapter.keys.iter().map(|keys| match keys {
-            Keys::Panel(binding, does) => KeyHint::new(binding, *does).into_any_element(),
+            Keys::Panel(binding, does) => KeyHint::new(binding, text(does)).into_any_element(),
             Keys::Global(shortcut, does) if shortcut(&shortcuts).is_empty() => self.render_missing(does, cx),
-            Keys::Global(shortcut, does) => KeyHint::new(shortcut(&shortcuts), *does).into_any_element(),
+            Keys::Global(shortcut, does) => KeyHint::new(shortcut(&shortcuts), text(does)).into_any_element(),
         });
         column()
             .pt(px(20.))
@@ -331,7 +335,7 @@ impl Guide {
                     .text_size(px(20.))
                     .line_height(px(26.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(chapter.name),
+                    .child(text(chapter.name)),
             )
             .child(
                 div()
@@ -340,7 +344,7 @@ impl Guide {
                     .text_size(px(14.))
                     .line_height(px(21.))
                     .text_color(theme.ink2)
-                    .child(chapter.text),
+                    .child(text(chapter.text)),
             )
             .child(
                 row()
@@ -354,7 +358,7 @@ impl Guide {
 
     /// A shortcut that has no keys yet, and the way to them.
     fn render_missing(&self, does: &'static str, cx: &mut Context<Self>) -> AnyElement {
-        Button::new(does, "Choose a shortcut for it")
+        Button::new(does, t!("Choose a shortcut for it"))
             .quiet()
             .icon(Icon::Keyboard)
             .tab()
@@ -366,7 +370,7 @@ impl Guide {
 
     /// The names of the chapters before and after this one.
     fn render_neighbors(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let name = |index: usize| self.chapters.get(index).map(|(_, chapter)| chapter.name);
+        let name = |index: usize| self.chapters.get(index).map(|(_, chapter)| text(chapter.name));
         let button = |id: &'static str, name: &'static str, step: isize| {
             Button::new(id, name)
                 .quiet()
@@ -480,8 +484,8 @@ pub fn list(guide: &Entity<Guide>, focus: &FocusHandle, window: &Window, cx: &Ap
         });
     let mut lines: Vec<AnyElement> = Vec::new();
     let mut last = "";
-    for (index, (part, chapter)) in view.chapters.iter().enumerate() {
-        if std::mem::replace(&mut last, part) != *part {
+    for (index, &(part, chapter)) in view.chapters.iter().enumerate() {
+        if std::mem::replace(&mut last, part) != part {
             lines.push(
                 row()
                     .flex_none()
@@ -492,7 +496,7 @@ pub fn list(guide: &Entity<Guide>, focus: &FocusHandle, window: &Window, cx: &Ap
                     .text_size(px(11.))
                     .line_height(px(14.))
                     .text_color(theme.ink3)
-                    .child(*part)
+                    .child(text(part))
                     .into_any_element(),
             );
         }
@@ -502,7 +506,7 @@ pub fn list(guide: &Entity<Guide>, focus: &FocusHandle, window: &Window, cx: &Ap
             row()
                 .id(chapter.name)
                 .role(Role::Tab)
-                .aria_label(chapter.name)
+                .aria_label(text(chapter.name))
                 .aria_selected(active)
                 .relative()
                 .flex_none()
@@ -519,7 +523,7 @@ pub fn list(guide: &Entity<Guide>, focus: &FocusHandle, window: &Window, cx: &Ap
                 })
                 .on_click(move |_, _, cx| guide.update(cx, |guide, cx| guide.show(index, cx)))
                 .child(chapter.icon.size(px(16.)))
-                .child(div().flex_1().min_w_0().truncate().child(chapter.name))
+                .child(div().flex_1().min_w_0().truncate().child(text(chapter.name)))
                 .into_any_element(),
         );
     }
@@ -535,7 +539,7 @@ pub fn list(guide: &Entity<Guide>, focus: &FocusHandle, window: &Window, cx: &Ap
                     .key_context("Navigation")
                     .track_focus(focus)
                     .role(Role::TabList)
-                    .aria_label("Chapters")
+                    .aria_label(t!("Chapters"))
                     .relative()
                     .flex_none()
                     .px(px(TABS_EDGE))

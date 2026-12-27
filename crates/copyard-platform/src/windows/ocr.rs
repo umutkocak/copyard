@@ -23,7 +23,9 @@ pub fn is_available() -> bool {
 }
 
 pub fn recognize(png: &[u8]) -> crate::Result<String> {
-    let engine = engine().map_err(|_| Error::Unsupported("Windows has no language pack that reads text"))?;
+    let engine = engine().map_err(|_| {
+        Error::Unsupported(copyard_core::mark!("Windows has no language pack that reads text"))
+    })?;
     let limit = OcrEngine::MaxImageDimension()?;
     let image = pixels::decode_png(png).map_err(|error| Error::System(error.to_string()))?;
     let image = shrink(gray(&image), limit);

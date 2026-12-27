@@ -28,12 +28,13 @@ use std::{
 
 use copyard_core::{
     App as SourceProgram, AppId, ClipDetail, ClipId, ClipRow, Counts, Group, GroupColor, GroupId, Kind, Page,
-    Payload, Query, Rule, SourceApp, Store, StoreError,
+    Payload, Query, Rule, Scope, SourceApp, Store, StoreError, lang,
     meaning::{self, Meaning},
     settings::{History, Settings, SettingsFile},
     smart::{self, Features, Learner, Suggestion},
     store::{Close, DeletedGroup, Result as StoreResult, SkipReason},
-    time,
+    t, time,
+    topics::Topic,
 };
 use futures::{
     FutureExt, StreamExt,
@@ -238,7 +239,7 @@ impl Model {
                 self.pictures.retry_missing_icons();
                 cx.notify();
             }
-            Event::Pruned => self.clips_changed(cx),
+            Event::Pruned | Event::Sorted => self.clips_changed(cx),
             Event::Pasted => {
                 self.pictures.retry_missing_icons();
                 self.clips_changed(cx);
@@ -398,6 +399,11 @@ impl Model {
         let mut apps: Vec<_> = self.apps.values().filter(|app| app.count > 0).collect();
         apps.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.name.cmp(&b.name)));
         apps
+    }
+
+    /// What clips are about, with how many there are. The most come first.
+    pub fn topics(&self) -> impl Iterator<Item = (Topic, u32)> + '_ {
+        self.counts.topics.iter().copied().filter(|_| self.settings.smart.topics)
     }
 
     pub fn counts(&self) -> &Counts {
@@ -659,26 +665,26 @@ impl Model {
     pub fn undo(&mut self, cx: &mut Context<Self>) -> Option<&'static str> {
         let undo = self.undo.pop()?;
         if self.is_too_late(&undo) {
-            return Some("Too late, it was erased for good");
+            return Some(t!("Too late, it was erased for good"));
         }
         Some(match undo {
             Undo::Deleted(deleted) => {
                 self.restore(deleted, cx);
-                "Brought back"
+                t!("Brought back")
             }
             Undo::Filed(before) => {
                 for (id, group) in before {
                     self.file_without_undo(vec![id], group, cx);
                 }
-                "Moved back"
+                t!("Moved back")
             }
             Undo::Pinned(ids, pinned) => {
                 self.change(move |store| store.set_pinned(&ids, pinned), cx).detach();
-                if pinned { "Pinned again" } else { "Unpinned again" }
+                if pinned { t!("Pinned again") } else { t!("Unpinned again") }
             }
             Undo::Group(deleted) => {
                 self.restore_group(deleted, cx);
-                "Brought back"
+                t!("Brought back")
             }
         })
     }
@@ -725,6 +731,19 @@ impl Model {
             });
         })
         .detach();
+    }
+
+    /// Makes a folder with everything about something that is in no folder yet. From then on it learns
+    /// like any other.
+    pub fn add_group_from(&mut self, topic: Topic, cx: &mut Context<Self>) -> usize {
+        let query = Query { scope: Scope::Topic(topic), ..Query::default() };
+        let found = self.reader.page(&query, 0, usize::MAX);
+        let rows = self.read(found, cx).rows;
+        let clips: Vec<ClipId> = rows.iter().filter(|row| row.group.is_none()).map(|row| row.id).collect();
+        let number = clips.len();
+        let name = lang::text(topic.label()).to_owned();
+        self.add_group_for(name, crate::clip::parts::topic_look(topic).1, None, clips, cx);
+        number
     }
 
     pub fn update_group(&mut self, id: GroupId, name: String, color: GroupColor, cx: &mut Context<Self>) {

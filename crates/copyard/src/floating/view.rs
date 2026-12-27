@@ -5,6 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use copyard_core::t;
 use copyard_platform::{
     screen,
     window::{CARDS_HAVE_SHADOWS, Native},
@@ -178,13 +179,13 @@ impl Card {
         if let Some(native) = self.native {
             cx.spawn(async move |_, _| native.set_opacity(opacity)).detach();
         }
-        self.say(format!("{:.0}% visible", opacity * 100.), cx);
+        self.say(t!("{percent}% visible", percent = format!("{:.0}", opacity * 100.)), cx);
     }
 
     fn copy(&mut self, cx: &mut Context<Self>) {
         let request = self.source.copy();
         self.model.update(cx, |_, cx| cx.emit(request));
-        self.say("Copied", cx);
+        self.say(t!("Copied"), cx);
     }
 
     /// Shows a few words in the bar for a moment.
@@ -290,22 +291,22 @@ impl Card {
         }
         let words = match &self.message {
             Some((words, _)) => words.clone(),
-            None => format!("{}%", self.place.percent()).into(),
+            None => t!("{percent}%", percent = self.place.percent()).into(),
         };
         let zoom = (width >= ROOM_FOR_ZOOM).then(|| {
-            self.button("zoom", "Show it in its real size", theme, cx, |this, _, cx| this.real_size(cx))
+            self.button("zoom", t!("Show it in its real size"), theme, cx, |this, _, cx| this.real_size(cx))
                 .px(px(8.))
                 .text_size(px(11.5))
                 .font_weight(FontWeight::MEDIUM)
                 .child(words)
         });
         let copy = (width >= ROOM_FOR_COPY).then(|| {
-            self.button("copy", "Copy", theme, cx, |this, _, cx| this.copy(cx))
+            self.button("copy", t!("Copy"), theme, cx, |this, _, cx| this.copy(cx))
                 .w(px(BUTTON))
                 .child(Icon::Copy.size(px(14.)))
         });
         let close = self
-            .button("close", "Put away", theme, cx, |this, window, cx| this.put_away(window, cx))
+            .button("close", t!("Put away"), theme, cx, |this, window, cx| this.put_away(window, cx))
             .w(px(BUTTON))
             .child(Icon::Dismiss.size(px(14.)));
         let bar = row()

@@ -5,6 +5,8 @@
 
 use std::{io::ErrorKind, path::Path};
 
+use copyard_core::t;
+
 use super::words::file_name;
 
 /// Longer names would leave no room for what happened to the file.
@@ -50,15 +52,14 @@ pub fn missing(paths: &[String]) -> Option<String> {
 
 fn describe(paths: &[String], fates: &[Fate]) -> Option<String> {
     let count = |fate| fates.iter().filter(|other| **other == fate).count();
-    let (number, what) = match (count(Fate::Gone), count(Fate::OutOfReach)) {
-        (0, 0) => return None,
-        (0, silent) => (silent, "cannot be reached"),
-        (1, _) => (1, "was moved or deleted"),
-        (gone, _) => (gone, "were moved or deleted"),
-    };
-    Some(match paths {
-        [path] => format!("{} {what}", short(file_name(path))),
-        _ => format!("{number} of {} files {what}", paths.len()),
+    let total = paths.len();
+    Some(match (paths, count(Fate::Gone), count(Fate::OutOfReach)) {
+        (_, 0, 0) => return None,
+        ([path], 0, _) => t!("{name} cannot be reached", name = short(file_name(path))),
+        ([path], ..) => t!("{name} was moved or deleted", name = short(file_name(path))),
+        (_, 0, number) => t!("{number} of {total} files cannot be reached", number, total),
+        (_, 1, _) => t!("1 of {total} files was moved or deleted", total),
+        (_, number, _) => t!("{number} of {total} files were moved or deleted", number, total),
     })
 }
 

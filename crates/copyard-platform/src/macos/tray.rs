@@ -31,8 +31,9 @@ pub struct Tray {
 
 impl Tray {
     pub fn new(state: TrayState, on_event: impl Fn(TrayEvent) + Send + 'static) -> Result<Tray> {
-        let mtm = MainThreadMarker::new()
-            .ok_or(Error::Unsupported("the menu bar icon can only be made on the main thread"))?;
+        let mtm = MainThreadMarker::new().ok_or(Error::Unsupported(copyard_core::mark!(
+            "the menu bar icon can only be made on the main thread"
+        )))?;
         let (events, chosen) = mpsc::channel();
         thread::Builder::new()
             .name("copyard-tray".to_owned())

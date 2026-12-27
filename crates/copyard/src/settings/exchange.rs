@@ -14,8 +14,8 @@ use copyard_core::{
             arrived, file_name, how_far, left_out, number_of, reading_failed, stayed_behind, writing_failed,
         },
     },
-    time,
-    words::{capitalized, count, thousands},
+    t, time,
+    words::{capitalized, count},
 };
 use copyard_platform::clock;
 use gpui::{
@@ -92,7 +92,7 @@ impl ExchangePage {
             files: !folder,
             directories: folder,
             multiple: false,
-            prompt: Some("Bring in".into()),
+            prompt: Some(t!("Bring in").into()),
         });
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             // Nothing comes back when the user changes their mind.
@@ -131,16 +131,24 @@ impl ExchangePage {
         }
         match &exchange.found {
             None => lines.push(
-                Setting::new("Looking for other clipboard managers")
-                    .help("Only in the places where they usually keep their clips.")
+                Setting::new(t!("Looking for other clipboard managers"))
+                    .help(t!("Only in the places where they usually keep their clips."))
                     .lead(Lead::Looking.tile(&theme)),
             ),
             Some(found) if found.is_empty() => lines.push(
-                Setting::new("No other clipboard manager was found")
+                Setting::new(t!("No other clipboard manager was found"))
                     .help(if cfg!(windows) {
-                        "Copyard knows Ditto, EcoPaste, KwikPaste and the clipboard history of Windows."
+                        t!("Copyard knows Ditto, CopyQ, EcoPaste, KwikPaste and the clipboard history of Windows.")
+                    } else if cfg!(target_os = "macos") {
+                        t!(
+                            "Copyard knows Maccy, CopyQ, EcoPaste and KwikPaste, and Ditto from Windows if you \
+                             choose its file."
+                        )
                     } else {
-                        "Copyard knows EcoPaste and KwikPaste, and Ditto from Windows if you choose its file."
+                        t!(
+                            "Copyard knows CopyQ, EcoPaste and KwikPaste, and Ditto from Windows if you choose \
+                             its file."
+                        )
                     })
                     .lead(Lead::Looking.tile(&theme)),
             ),
@@ -150,10 +158,10 @@ impl ExchangePage {
                 let id = ("program", index);
                 match &exchange.import {
                     Some((running, job)) if *running == from => {
-                        self.render_job(id, &from, lead, found.app.name().into(), job, cx)
+                        self.render_job(id, &from, lead, name_of(found.app).into(), job, cx)
                     }
-                    _ => Setting::new(found.app.name()).help(offer(found)).lead(lead.tile(&theme)).control(
-                        Button::new(id, "Bring them in")
+                    _ => Setting::new(name_of(found.app)).help(offer(found)).lead(lead.tile(&theme)).control(
+                        Button::new(id, t!("Bring them in"))
                             .when(!busy, Button::primary)
                             .tab()
                             .disabled(busy)
@@ -166,23 +174,26 @@ impl ExchangePage {
             .flex_none()
             .gap(px(6.))
             .child(
-                Button::new("choose-file", "Choose a file")
+                Button::new("choose-file", t!("Choose a file"))
                     .tab()
                     .disabled(busy)
                     .on_click(cx.listener(|page, _, _, cx| page.choose(false, cx))),
             )
             .child(
-                Button::new("choose-folder", "Choose a folder")
+                Button::new("choose-folder", t!("Choose a folder"))
                     .tab()
                     .disabled(busy)
                     .on_click(cx.listener(|page, _, _, cx| page.choose(true, cx))),
             );
-        Section::new("Bring clips in")
-            .note("Copyard only reads them. The other app keeps everything as it is.")
+        Section::new(t!("Bring clips in"))
+            .note(t!("Copyard only reads them. The other app keeps everything as it is."))
             .lines(lines)
             .line(
-                Setting::new("From somewhere else")
-                    .help("A file from Copyard, Ditto or EcoPaste, or a folder with texts and pictures.")
+                Setting::new(t!("From somewhere else"))
+                    .help(t!(
+                        "A file from Copyard, Ditto, EcoPaste or Maccy, a folder of CopyQ, or any folder with \
+                         texts and pictures."
+                    ))
                     .lead(Lead::Elsewhere.tile(&theme))
                     .control(choose),
             )
@@ -212,9 +223,9 @@ impl ExchangePage {
             Job::Running { progress, stop } => {
                 let stopping = stop.load(Ordering::Relaxed);
                 Setting::new(name)
-                    .help(how_far(*progress, stopping, "Looking through it"))
+                    .help(how_far(*progress, stopping, t!("Looking through it")))
                     .lead(lead.tile(&theme))
-                    .control(Button::new(id, "Stop").tab().disabled(stopping).on_click(cx.listener(
+                    .control(Button::new(id, t!("Stop")).tab().disabled(stopping).on_click(cx.listener(
                         |page, click, _, cx| {
                             if is_second(click) {
                                 return;
@@ -225,7 +236,7 @@ impl ExchangePage {
                             });
                         },
                     )))
-                    .below(Some(bar("Bringing clips in", *progress, &theme)))
+                    .below(Some(bar(t!("Bringing clips in"), *progress, &theme)))
             }
             Job::Done(outcome) => {
                 let import = outcome.import;
@@ -239,9 +250,9 @@ impl ExchangePage {
                     })
                     .lead(if matches!(outcome.end, End::Finished) { Lead::Done } else { lead }.tile(&theme))
                     .map(|line| match nothing {
-                        true if is_program => line.control(again(id, "Try again")),
+                        true if is_program => line.control(again(id, t!("Try again"))),
                         true => line,
-                        false => line.control(Button::new(id, "Undo").tab().disabled(leaving).on_click(
+                        false => line.control(Button::new(id, t!("Undo")).tab().disabled(leaving).on_click(
                             cx.listener(move |page, click, _, cx| {
                                 if !is_second(click) {
                                     page.take_out(import, cx);
@@ -256,7 +267,7 @@ impl ExchangePage {
                 Setting::new(name)
                     .help(reading_failed(error))
                     .lead(Lead::Problem.tile(&theme))
-                    .when(!is_final, |line| line.control(again(id, "Try again")))
+                    .when(!is_final, |line| line.control(again(id, t!("Try again"))))
             }
         }
     }
@@ -280,21 +291,21 @@ impl ExchangePage {
                 let clips = count(import.clips, "clip");
                 let lead = Lead::of(&import.source).tile(&theme);
                 if self.asked == Some(id) {
-                    Setting::new(format!("Remove {clips} from {}?", place(&import.source)))
+                    Setting::new(question(&import.source, &clips))
                         .lead(lead)
-                        .help("Folders that came with them go too, if nothing else is in them.")
+                        .help(t!("Folders that came with them go too, if nothing else is in them."))
                         .control(
                             row()
                                 .flex_none()
                                 .gap(px(6.))
                                 .child(
-                                    Button::new("keep", "Cancel")
+                                    Button::new("keep", t!("Cancel"))
                                         .quiet()
                                         .tab()
                                         .on_click(cx.listener(|page, _, _, cx| page.ask(None, cx))),
                                 )
                                 .child(
-                                    Button::new("remove", "Remove")
+                                    Button::new("remove", t!("Remove"))
                                         .danger()
                                         .tab()
                                         .on_click(cx.listener(move |page, _, _, cx| page.take_out(id, cx))),
@@ -303,7 +314,7 @@ impl ExchangePage {
                 } else {
                     let line = Setting::new(capitalized(place(&import.source))).lead(lead);
                     line.help(format!("{clips}, {}", when::ago(import.at, now))).control(
-                        Button::new(("remove", id.0 as usize), "Remove")
+                        Button::new(("remove", id.0 as usize), t!("Remove"))
                             .tab()
                             .disabled(busy)
                             .on_click(cx.listener(move |page, _, _, cx| page.ask(Some(id), cx))),
@@ -312,7 +323,7 @@ impl ExchangePage {
                 .into_any_element()
             })
             .collect();
-        (!lines.is_empty()).then(|| Section::new("Brought in earlier").lines(lines))
+        (!lines.is_empty()).then(|| Section::new(t!("Brought in earlier")).lines(lines))
     }
 
     fn render_export(&self, cx: &Context<Self>) -> Section {
@@ -328,22 +339,22 @@ impl ExchangePage {
                 .on_click(cx.listener(|page, _, _, cx| page.save_as(cx)))
         };
         let all = match clips {
-            0 => "No clips yet".to_owned(),
-            1 => "1 clip".to_owned(),
-            clips => format!("All {} clips", thousands(clips)),
+            0 => t!("No clips yet").to_owned(),
+            1 => count(1, "clip"),
+            clips => t!("All {clips}", clips = count(clips, "clip")),
         };
         let line = match export {
             None => Setting::new(all)
-                .help("With their folders, titles, notes and pins.")
+                .help(t!("With their folders, titles, notes and pins."))
                 .lead(Lead::Everything.tile(&theme))
-                .control(save("Save as")),
+                .control(save(t!("Save as"))),
             Some((path, Job::Running { progress, stop })) => {
                 let stopping = stop.load(Ordering::Relaxed);
                 Setting::new(last_part(path))
-                    .help(how_far(*progress, stopping, "Starting"))
+                    .help(how_far(*progress, stopping, t!("Starting")))
                     .lead(Lead::Everything.tile(&theme))
-                    .control(Button::new("save-as", "Stop").tab().disabled(stopping).on_click(cx.listener(
-                        |page, click, _, cx| {
+                    .control(Button::new("save-as", t!("Stop")).tab().disabled(stopping).on_click(
+                        cx.listener(|page, click, _, cx| {
                             if is_second(click) {
                                 return;
                             }
@@ -351,44 +362,51 @@ impl ExchangePage {
                                 model.exchange().stop_export();
                                 cx.notify();
                             });
-                        },
-                    )))
-                    .below(Some(bar("Saving clips", *progress, &theme)))
+                        }),
+                    ))
+                    .below(Some(bar(t!("Saving clips"), *progress, &theme)))
             }
             Some((path, Job::Done(exported))) => {
                 let shown = path.clone();
-                Setting::new(format!("Saved {} in {}", number_of(exported.clips), last_part(path)))
-                    .help(left_out(exported))
-                    .lead(Lead::Done.tile(&theme))
-                    .control(
-                        row().flex_none().gap(px(6.)).child(save("Save again").quiet()).child(
-                            Button::new("show-file", "Show file")
-                                .tab()
-                                .on_click(move |_, _, cx| cx.reveal_path(&shown)),
-                        ),
-                    )
+                Setting::new(t!(
+                    "Saved {clips} in {file}",
+                    clips = number_of(exported.clips),
+                    file = last_part(path)
+                ))
+                .help(left_out(exported))
+                .lead(Lead::Done.tile(&theme))
+                .control(
+                    row().flex_none().gap(px(6.)).child(save(t!("Save again")).quiet()).child(
+                        Button::new("show-file", t!("Show file"))
+                            .tab()
+                            .on_click(move |_, _, cx| cx.reveal_path(&shown)),
+                    ),
+                )
             }
-            Some((_, Job::Failed(error))) => Setting::new("The file was not saved")
+            Some((_, Job::Failed(error))) => Setting::new(t!("The file was not saved"))
                 .help(writing_failed(error))
                 .lead(Lead::Problem.tile(&theme))
-                .control(save("Try again")),
+                .control(save(t!("Try again"))),
         };
-        let passwords = "Include passwords";
+        let passwords = t!("Include passwords");
         let page = cx.weak_entity();
-        Section::new("Take everything along")
-            .note("One ZIP file that opens without Copyard too. Copyard can bring it in again, on any computer.")
+        Section::new(t!("Take everything along"))
+            .note(t!(
+                "One ZIP file that opens without Copyard too. Copyard can bring it in again, on any computer."
+            ))
             .line(
-                Setting::new(passwords).help("Clips that look like passwords. Whoever has the file can read them.")
+                Setting::new(passwords)
+                    .help(t!("Clips that look like passwords. Whoever has the file can read them."))
                     .lead(Lead::Passwords.tile(&theme))
                     .control(
-                    Switch::new("passwords", passwords, self.secrets, move |on, _, cx| {
-                        let _ = page.update(cx, |page, cx| {
-                            page.secrets = on;
-                            cx.notify();
-                        });
-                    })
-                    .disabled(running),
-                ),
+                        Switch::new("passwords", passwords, self.secrets, move |on, _, cx| {
+                            let _ = page.update(cx, |page, cx| {
+                                page.secrets = on;
+                                cx.notify();
+                            });
+                        })
+                        .disabled(running),
+                    ),
             )
             .line(line)
     }
@@ -419,8 +437,9 @@ enum Lead {
 impl Lead {
     /// For the source an import remembers.
     fn of(source: &str) -> Lead {
-        match [Program::Ditto, Program::EcoPaste, Program::KwikPaste, Program::WindowsHistory]
+        match Program::PROGRAMS
             .into_iter()
+            .chain([Program::WindowsHistory])
             .find(|program| program.name() == source)
         {
             Some(program) => Lead::Program(program),
@@ -454,12 +473,32 @@ impl Lead {
     }
 }
 
+/// The name of a program that has clips. The one of Windows is not a name of its own.
+fn name_of(app: Program) -> &'static str {
+    match app {
+        Program::WindowsHistory => t!("Windows clipboard history"),
+        app => app.name(),
+    }
+}
+
+/// Asks before clips from this source are taken out.
+fn question(source: &str, clips: &str) -> String {
+    match source {
+        source if source == Program::Copyard.name() => t!("Remove {clips} from a file of Copyard?", clips),
+        source if source == Program::Folder.name() => t!("Remove {clips} from a folder?", clips),
+        source if source == Program::WindowsHistory.name() => {
+            t!("Remove {clips} from the clipboard history of Windows?", clips)
+        }
+        source => t!("Remove {clips} from {program}?", clips, program = source),
+    }
+}
+
 /// The source an import remembers, as part of a sentence.
 fn place(source: &str) -> &str {
     match source {
-        source if source == Program::Copyard.name() => "a file of Copyard",
-        source if source == Program::Folder.name() => "a folder",
-        source if source == Program::WindowsHistory.name() => "the clipboard history of Windows",
+        source if source == Program::Copyard.name() => t!("a file of Copyard"),
+        source if source == Program::Folder.name() => t!("a folder"),
+        source if source == Program::WindowsHistory.name() => t!("the clipboard history of Windows"),
         source => source,
     }
 }
@@ -470,19 +509,19 @@ fn last_part(path: &Path) -> SharedString {
 
 /// What could be brought in: "4,210 clips in 12 folders, newest from yesterday".
 fn offer(found: &Found) -> String {
-    let mut offer = number_of(found.clips);
+    let mut clips = number_of(found.clips);
     if found.folders > 0 {
-        offer += &format!(" in {}", count(found.folders.try_into().unwrap_or(u32::MAX), "folder"));
+        let folders = count(found.folders.try_into().unwrap_or(u32::MAX), "folder");
+        clips = t!("{clips} in {folders}", clips, folders);
     }
-    if let Some(newest) = found.newest {
-        let ago = when::ago(newest, time::now());
-        offer += &match ago.strip_prefix("on ") {
-            Some(day) => format!(", newest from {day}"),
-            None if ago == "yesterday" => ", newest from yesterday".to_owned(),
-            None => format!(", newest {ago}"),
-        };
+    let Some(newest) = found.newest else { return clips };
+    let now = time::now();
+    let (day, today) = (when::Local::new(newest).day, when::Local::new(now).day);
+    match today - day {
+        0 => t!("{clips}, newest {ago}", clips, ago = when::ago(newest, now)),
+        1 => t!("{clips}, newest from yesterday", clips),
+        _ => t!("{clips}, newest from {day}", clips, day = when::day_name(day, today)),
     }
-    offer
 }
 
 /// States for pictures of the page.

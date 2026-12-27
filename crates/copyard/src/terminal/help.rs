@@ -122,8 +122,8 @@ const COMMANDS: &[Command] = &[
         word: "import",
         usage: "<source>",
         line: "Bring in clips from elsewhere",
-        more: "The source is ditto, ecopaste or kwikpaste for the clips of that program on this computer, the \
-               file of “copyard export”, or a folder with texts and pictures.\n\
+        more: "The source is ditto, ecopaste, kwikpaste, copyq or maccy for the clips of that program on \
+               this computer, the file of “copyard export”, or a folder with texts and pictures.\n\
                What the history has already does not come in twice. The settings can take out again what came \
                in, under Import and export.",
         options: &[],

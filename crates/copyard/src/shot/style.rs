@@ -1,5 +1,6 @@
 //! What can be drawn with, and in which colours and sizes.
 
+use copyard_core::mark;
 use gpui::{Global, Rgba, rgb};
 
 use crate::{theme::contrast, ui::Icon};
@@ -33,15 +34,15 @@ impl Tool {
 
     pub fn label(self) -> &'static str {
         match self {
-            Tool::Pen => "Pen",
-            Tool::Line => "Line",
-            Tool::Arrow => "Arrow",
-            Tool::Rectangle => "Rectangle",
-            Tool::Ellipse => "Ellipse",
-            Tool::Marker => "Marker",
-            Tool::Text => "Text",
-            Tool::Number => "Number",
-            Tool::Blur => "Blur",
+            Tool::Pen => mark!("Pen"),
+            Tool::Line => mark!("Line"),
+            Tool::Arrow => mark!("Arrow"),
+            Tool::Rectangle => mark!("Rectangle"),
+            Tool::Ellipse => mark!("Ellipse"),
+            Tool::Marker => mark!("Marker"),
+            Tool::Text => mark!("Text"),
+            Tool::Number => mark!("Number"),
+            Tool::Blur => mark!("Blur"),
         }
     }
 
@@ -100,13 +101,13 @@ pub struct Ink {
 
 /// Strong enough to be seen on light and on dark pictures.
 pub const INKS: [Ink; 7] = [
-    Ink { name: "Red", hex: 0xE5333A },
-    Ink { name: "Amber", hex: 0xF5A30A },
-    Ink { name: "Green", hex: 0x1E9E5A },
-    Ink { name: "Denim", hex: 0x2F66DE },
-    Ink { name: "Violet", hex: 0x8B4FE0 },
-    Ink { name: "Black", hex: 0x15181E },
-    Ink { name: "White", hex: 0xFFFFFF },
+    Ink { name: mark!("Red"), hex: 0xE5333A },
+    Ink { name: mark!("Amber"), hex: 0xF5A30A },
+    Ink { name: mark!("Green"), hex: 0x1E9E5A },
+    Ink { name: mark!("Denim"), hex: 0x2F66DE },
+    Ink { name: mark!("Violet"), hex: 0x8B4FE0 },
+    Ink { name: mark!("Black"), hex: 0x15181E },
+    Ink { name: mark!("White"), hex: 0xFFFFFF },
 ];
 
 impl Ink {
@@ -145,9 +146,9 @@ impl Size {
 
     pub fn label(self) -> &'static str {
         match self {
-            Size::Small => "Small",
-            Size::Medium => "Medium",
-            Size::Large => "Large",
+            Size::Small => mark!("Small"),
+            Size::Medium => mark!("Medium"),
+            Size::Large => mark!("Large"),
         }
     }
 

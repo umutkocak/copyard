@@ -8,16 +8,16 @@ use crate::{Error, Result, hotkey::Key};
 
 pub fn paste_into(target: &Target) -> Result<()> {
     let Some(window) = target.window else {
-        return Err(Error::Unsupported(
-            "Wayland does not let apps press keys. The clip is ready: press Ctrl+V",
-        ));
+        return Err(Error::Unsupported(copyard_core::mark!(
+            "Wayland does not let apps press keys. The clip is ready: press Ctrl+V"
+        )));
     };
     x11::paste::paste_into(&Display::open()?, window)
 }
 
 pub fn press(target: &Target, key: Key) -> Result<()> {
     let Some(window) = target.window else {
-        return Err(Error::Unsupported("Wayland does not let apps press keys"));
+        return Err(Error::Unsupported(copyard_core::mark!("Wayland does not let apps press keys")));
     };
     x11::paste::press_alone(&Display::open()?, window, key)
 }

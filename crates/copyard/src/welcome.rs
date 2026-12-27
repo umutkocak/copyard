@@ -1,7 +1,7 @@
 //! A few clips to begin with, added on the very first start. Nobody has to go through a tour
 //! before they can use the panel. The guide has everything else, for whoever wants to know.
 
-use copyard_core::{Capture, SourceApp, time};
+use copyard_core::{Capture, SourceApp, lang, t, time};
 use copyard_platform::drag;
 
 use crate::{
@@ -20,22 +20,28 @@ pub fn greet(shortcut: &str, worker: &Worker) {
 
 /// Oldest first, so the greeting ends up at the top.
 fn clips(shortcut: &str, source: &SourceApp) -> Vec<Capture> {
-    let paste_plain = shortcut_label("shift-enter").replace(&*shortcut_label("enter"), ENTER);
-    let folder = shortcut_label("secondary-g");
+    let plain_key = shortcut_label("shift-enter").replace(&*shortcut_label("enter"), lang::text(ENTER));
+    let folder_key = shortcut_label("secondary-g");
     let drag = if drag::is_available() {
-        "\nOr drag a clip out of here and drop it into a text, an email or a folder."
+        format!("\n{}", t!("Or drag a clip out of here and drop it into a text, an email or a folder."))
     } else {
-        ""
+        String::new()
     };
     let texts = [
         "https://github.com/umutkocak/copyard".to_owned(),
         "#2B5FD4".to_owned(),
-        "fn main() {\n    println!(\"Code keeps its colors and its line breaks.\");\n}".to_owned(),
-        format!(
-            "Type to search. {paste_plain} pastes without formatting.\nSpace shows a clip in full, {folder} puts it into a folder.{drag}"
-        ),
-        format!(
-            "Welcome to Copyard\nEverything you copy shows up here. {shortcut} opens this list anywhere, {ENTER} pastes."
+        format!("fn main() {{\n    println!(\"{}\");\n}}", t!("Code keeps its colors and its line breaks.")),
+        t!(
+            "Type to search. {plain_key} pastes without formatting.\n\
+             Space shows a clip in full, {folder_key} puts it into a folder.",
+            plain_key,
+            folder_key
+        ) + &drag,
+        t!(
+            "Welcome to Copyard\n\
+             Everything you copy shows up here. {shortcut} opens this list anywhere, {enter} pastes.",
+            shortcut,
+            enter = lang::text(ENTER)
         ),
     ];
     let now = time::now();

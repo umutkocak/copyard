@@ -4,8 +4,9 @@
 use std::{path::PathBuf, rc::Rc};
 
 use copyard_core::{
-    ClipDetail, ClipId, Kind,
+    ClipDetail, ClipId, Kind, lang, mark,
     split::{self, Part, Split},
+    t,
     transform::Transform,
 };
 use copyard_platform::{foreground, typing};
@@ -32,7 +33,8 @@ use crate::{
 /// Nobody wants to wait for a longer text to be typed.
 const MAX_TYPED: usize = 10_000;
 
-const REVEAL: &str = if cfg!(target_os = "macos") { "Show in Finder" } else { "Show in folder" };
+const REVEAL: &str =
+    if cfg!(target_os = "macos") { mark!("Show in Finder") } else { mark!("Show in folder") };
 /// What the Finder takes too. Many keyboards of a Mac have no key that deletes forwards.
 const DELETE: &str = if cfg!(target_os = "macos") { "cmd-backspace" } else { "delete" };
 
@@ -84,66 +86,76 @@ pub fn menu(clips: &[ClipId], model: &Model, run: impl Fn(Act, &mut Window, &mut
     let clip = &detail.row;
     let has_text = !detail.text.is_empty();
     let mut menu = Menu::build()
-        .filter("Do something with this clip")
+        .filter(t!("Do something with this clip"))
         .width(gpui::px(290.))
-        .item(item("Paste", Icon::Paste, Act::Paste(Form::Original)).keys("enter"));
+        .item(item(t!("Paste"), Icon::Paste, Act::Paste(Form::Original)).keys("enter"));
     if has_text {
-        let label = if clip.kind == Kind::Files { "Paste the paths" } else { "Paste as plain text" };
+        let label = if clip.kind == Kind::Files { t!("Paste the paths") } else { t!("Paste as plain text") };
         menu = menu.item(item(label, Icon::Text, Act::Paste(Form::Plain)).keys("shift-enter"));
     }
     if can_type(detail) {
-        menu = menu.item(item("Type it out", Icon::Keyboard, Act::Type).keys("secondary-shift-enter"));
+        menu = menu.item(item(t!("Type it out"), Icon::Keyboard, Act::Type).keys("secondary-shift-enter"));
     }
     for (index, split) in splits(detail).iter().enumerate() {
-        let label = format!("Paste {} one by one", count(split.count() as u32, split.part.name()));
+        let number = split.count() as u32;
+        let parts = match split.part {
+            Part::Cell => count(number, "cell"),
+            Part::Value => count(number, "value"),
+            Part::Line => count(number, "line"),
+            Part::Item => count(number, "part"),
+        };
+        let label = t!("Paste {parts} one by one", parts);
         let item = item(&label, Icon::Stack, Act::OneByOne(Some(split.part)));
         menu = menu.item(if index == 0 { item.keys("secondary-enter") } else { item });
     }
-    menu = menu.item(item("Copy", Icon::Copy, Act::Copy(Form::Original)).keys("secondary-c")).line();
+    menu = menu.item(item(t!("Copy"), Icon::Copy, Act::Copy(Form::Original)).keys("secondary-c")).line();
 
     menu = match clip.kind {
-        Kind::Link => menu.item(item("Open link", Icon::Open, Act::Open).keys("secondary-o")),
-        Kind::Email => menu.item(item("Write an email", Icon::Mail, Act::Open).keys("secondary-o")),
-        Kind::Image => menu.item(item("Open picture", Icon::Open, Act::Open).keys("secondary-o")),
-        Kind::Files => menu.item(item("Open", Icon::Open, Act::Open).keys("secondary-o")).item(item(
-            REVEAL,
-            Icon::Folder,
-            Act::Reveal,
-        )),
+        Kind::Link => menu.item(item(t!("Open link"), Icon::Open, Act::Open).keys("secondary-o")),
+        Kind::Email => menu.item(item(t!("Write an email"), Icon::Mail, Act::Open).keys("secondary-o")),
+        Kind::Image => menu.item(item(t!("Open picture"), Icon::Open, Act::Open).keys("secondary-o")),
+        Kind::Files => menu
+            .item(item(t!("Open", in "a button"), Icon::Open, Act::Open).keys("secondary-o"))
+            .item(item(lang::text(REVEAL), Icon::Folder, Act::Reveal)),
         _ => menu,
     };
     if clip.site.is_some() {
-        menu = menu.item(item("Open the page it is from", Icon::Globe, Act::OpenPage));
+        menu = menu.item(item(t!("Open the page it is from"), Icon::Globe, Act::OpenPage));
     }
     menu = menu
         .item(
             match clip.pinned {
-                true => item("Unpin", Icon::PinFilled, Act::Pin(false)),
-                false => item("Pin", Icon::Pin, Act::Pin(true)),
+                true => item(t!("Unpin"), Icon::PinFilled, Act::Pin(false)),
+                false => item(t!("Pin"), Icon::Pin, Act::Pin(true)),
             }
             .keys("secondary-p"),
         )
-        .item(item("Move to folder", Icon::FolderAdd, Act::Move).keys("secondary-g"))
-        .item(item("Give it a name", Icon::Rename, Act::Rename).keys("f2"))
-        .item(item(if clip.has_note { "Change the note" } else { "Add a note" }, Icon::Note, Act::Note));
+        .item(item(t!("Move to folder"), Icon::FolderAdd, Act::Move).keys("secondary-g"))
+        .item(item(t!("Give it a name"), Icon::Rename, Act::Rename).keys("f2"))
+        .item(item(
+            if clip.has_note { t!("Change the note") } else { t!("Add a note") },
+            Icon::Note,
+            Act::Note,
+        ));
     if !matches!(clip.kind, Kind::Image | Kind::Files) {
-        menu = menu.item(item("Edit text", Icon::Edit, Act::Edit).keys("secondary-e"));
+        menu = menu.item(item(t!("Edit text"), Icon::Edit, Act::Edit).keys("secondary-e"));
     }
     if floating::suits(clip.kind, clip.sensitive) {
-        menu = menu.item(item("Keep on screen", Icon::OnScreen, Act::KeepOnScreen).keys("secondary-shift-p"));
+        menu = menu
+            .item(item(t!("Keep on screen"), Icon::OnScreen, Act::KeepOnScreen).keys("secondary-shift-p"));
     }
     menu = menu
-        .item(item("Show copies around it", Icon::Clock, Act::Around).keys("alt-enter"))
-        .item(item("Save as file", Icon::Save, Act::SaveAs).keys("secondary-s"))
+        .item(item(t!("Show copies around it"), Icon::Clock, Act::Around).keys("alt-enter"))
+        .item(item(t!("Save as file"), Icon::Save, Act::SaveAs).keys("secondary-s"))
         .line()
-        .item(item("Delete", Icon::Delete, Act::Delete).keys(DELETE).danger());
+        .item(item(t!("Delete"), Icon::Delete, Act::Delete).keys(DELETE).danger());
 
     let pieces = pieces::of(detail);
     if !pieces.is_empty() {
-        menu = menu.section("Paste only").items(pieces.iter().enumerate().map(|(index, piece)| {
+        menu = menu.section(t!("Paste only")).items(pieces.iter().enumerate().map(|(index, piece)| {
             let keys = pieces::KEYS.get(index).copied().unwrap_or_default();
             item(&pieces::label(piece), pieces::icon(piece.kind), Act::PastePiece(index))
-                .also(piece.kind.label())
+                .also(lang::text(piece.kind.label()))
                 .keys(keys)
         }));
     }
@@ -158,9 +170,10 @@ fn with_transforms(mut menu: Builder, text: &str, item: impl Fn(&str, Icon, Act)
     for transform in Transform::ALL.iter().filter(|transform| transform.suits(text)) {
         if transform.section() != section {
             section = transform.section();
-            menu = menu.section(format!("Paste as: {}", section.to_lowercase()));
+            menu = menu.section(t!("Paste as: {what}", what = lang::inner(lang::text(section))));
         }
-        menu = menu.item(item(transform.label(), Icon::Wand, Act::Paste(Form::Changed(*transform))));
+        menu =
+            menu.item(item(lang::text(transform.label()), Icon::Wand, Act::Paste(Form::Changed(*transform))));
     }
     menu
 }
@@ -169,24 +182,24 @@ fn for_several(details: &[ClipDetail], item: impl Fn(&str, Icon, Act) -> Item) -
     let all_pinned = details.iter().all(|detail| detail.row.pinned);
     let texts = details.iter().filter(|detail| !detail.text.is_empty()).count();
     let mut menu = Menu::build()
-        .filter(format!("Do something with {}", count(details.len() as u32, "clip")))
+        .filter(t!("Do something with {clips}", clips = count(details.len() as u32, "clip")))
         .width(gpui::px(290.))
-        .item(item("Paste all", Icon::Paste, Act::Paste(Form::Original)).keys("enter"))
-        .item(item("Paste one by one", Icon::Stack, Act::OneByOne(None)).keys("secondary-enter"))
-        .item(item("Copy all", Icon::Copy, Act::Copy(Form::Original)).keys("secondary-c"));
+        .item(item(t!("Paste all"), Icon::Paste, Act::Paste(Form::Original)).keys("enter"))
+        .item(item(t!("Paste one by one"), Icon::Stack, Act::OneByOne(None)).keys("secondary-enter"))
+        .item(item(t!("Copy all"), Icon::Copy, Act::Copy(Form::Original)).keys("secondary-c"));
     if texts > 1 {
-        menu = menu.item(item("Join into a new clip", Icon::Merge, Act::Join));
+        menu = menu.item(item(t!("Join into a new clip"), Icon::Merge, Act::Join));
     }
     menu.line()
         .item(
             match all_pinned {
-                true => item("Unpin", Icon::PinFilled, Act::Pin(false)),
-                false => item("Pin", Icon::Pin, Act::Pin(true)),
+                true => item(t!("Unpin"), Icon::PinFilled, Act::Pin(false)),
+                false => item(t!("Pin"), Icon::Pin, Act::Pin(true)),
             }
             .keys("secondary-p"),
         )
-        .item(item("Move to folder", Icon::FolderAdd, Act::Move).keys("secondary-g"))
-        .item(item("Delete", Icon::Delete, Act::Delete).keys(DELETE).danger())
+        .item(item(t!("Move to folder"), Icon::FolderAdd, Act::Move).keys("secondary-g"))
+        .item(item(t!("Delete"), Icon::Delete, Act::Delete).keys(DELETE).danger())
 }
 
 pub fn can_type(detail: &ClipDetail) -> bool {

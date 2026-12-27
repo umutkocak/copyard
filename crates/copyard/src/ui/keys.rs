@@ -1,3 +1,4 @@
+use copyard_core::{mark, t};
 use gpui::{
     Action, App, Div, IntoElement, KeyBinding, KeyBindingContextPredicate, ParentElement, RenderOnce,
     SharedString, Styled, Window, div, px,
@@ -18,9 +19,9 @@ pub fn key(keys: &str, action: impl Action, context: &str, cx: &App) -> KeyBindi
 const MAC: bool = cfg!(target_os = "macos");
 
 /// The key that pastes, for sentences. What is printed on it differs.
-pub const ENTER: &str = if MAC { "Return" } else { "Enter" };
+pub const ENTER: &str = if MAC { mark!("Return") } else { mark!("Enter") };
 /// The key that deletes to the left, for sentences.
-pub const BACKSPACE: &str = if MAC { "Delete" } else { "Backspace" };
+pub const BACKSPACE: &str = if MAC { mark!("Delete") } else { mark!("Backspace") };
 
 /// The names to print on key caps, for a GPUI key binding such as `ctrl-shift-v` and for a
 /// global shortcut such as `ctrl+shift+v`.
@@ -70,19 +71,27 @@ fn mac_sign(key: &str) -> Option<&'static str> {
 
 fn cap(key: &str) -> SharedString {
     let name = match key {
-        "secondary" | "ctrl" => "Ctrl",
+        "secondary" | "ctrl" => t!("Ctrl"),
         "cmd" => "⌘",
         "enter" => "↵",
-        "escape" => "Esc",
-        "delete" => "Del",
+        "escape" => t!("Esc"),
+        "shift" => t!("Shift"),
+        "alt" => t!("Alt"),
+        "tab" => t!("Tab"),
+        "space" => t!("Space", in "a key"),
+        "backspace" => t!("Backspace"),
+        "insert" => t!("Insert", in "a key"),
+        "delete" => t!("Del"),
+        "home" => t!("Home", in "a key"),
+        "end" => t!("End", in "a key"),
         "up" => "↑",
         "down" => "↓",
         "left" => "←",
         "right" => "→",
         "comma" => ",",
-        "pageup" => "PgUp",
-        "pagedown" => "PgDn",
-        "printscreen" => "PrtSc",
+        "pageup" => t!("PgUp"),
+        "pagedown" => t!("PgDn"),
+        "printscreen" => t!("PrtSc"),
         other => {
             let mut letters = other.chars();
             let first = letters.next().map(|letter| letter.to_ascii_uppercase());

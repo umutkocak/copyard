@@ -43,6 +43,7 @@ DisableWelcomePage=no
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
+ShowLanguageDialog=no
 ; The colors of the settings of Copyard, and the pocket of its logo in the corner.
 SetupIconFile={#Root}\crates\copyard\assets\app\copyard.ico
 WizardStyle=modern dynamic windows11 hidebevels
@@ -53,19 +54,15 @@ WizardBackImageFileDynamicDark={#SourcePath}images\pocket-596.png,{#SourcePath}i
 WizardImageFile=
 WizardSmallImageFile=
 
-[Messages]
-SetupWindowTitle=%1 Setup
-UninstallAppFullTitle=Remove %1
-ButtonFinish=&Done
-WizardPreparing=Installing
-PreparingDesc=This takes a few seconds.
-WizardInstalling=Installing
-InstallingLabel=This takes a few seconds.
-ClickFinish=
-ConfirmUninstall=Do you want to remove %1 from this computer?
-WizardUninstalling=Removing %1
-StatusUninstalling=This takes a few seconds.
-UninstalledAll=%1 was removed from this computer.
+; Windows says which one. Only what is asked on the first page matters, and there is no page to choose.
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl,languages\en.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl,languages\de.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl,languages\es.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl,languages\fr.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl,languages\pt-BR.isl"
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl,languages\tr.isl"
+Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl,languages\zh-CN.isl"
 
 [Files]
 Source: "{#Binary}"; DestDir: "{app}"; DestName: "copyard.exe"; Flags: ignoreversion
@@ -82,11 +79,15 @@ Source: "{#Root}\tools\word-vectors\NOTICE"; DestDir: "{app}"; DestName: "copyar
 Name: "{autoprograms}\{#Name}"; Filename: "{app}\copyard.exe"
 
 [Run]
-Filename: "{app}\copyard.exe"; Description: "Open {#Name}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\copyard.exe"; Description: "{cm:OpenCopyard}"; Flags: nowait postinstall skipifsilent
 ; Copyard itself started this installer and wants to be back, and to say what has changed.
 Filename: "{app}\copyard.exe"; Parameters: "--updated"; Flags: nowait; Check: ShowsUpdate
 ; Another program updates Copyard, such as winget. Without this, nothing would be recorded any more.
 Filename: "{app}\copyard.exe"; Parameters: "--background"; Flags: nowait; Check: GoesOn
+
+[Registry]
+; What was chosen here and Copyard has to know. See setup.rs in copyard-platform.
+Root: HKCU; Subkey: "Software\{#Name}"; Flags: uninsdeletekey dontcreatekey
 
 [Code]
 const
@@ -102,7 +103,7 @@ const
   Margin = 34;
 
 var
-  LoginBox, TerminalBox: TNewCheckBox;
+  LoginBox, UpdateBox, TerminalBox: TNewCheckBox;
   FolderHeading, FolderLabel: TNewStaticText;
   FolderButton: TNewButton;
   { The version that was on this computer before, or nothing. }
@@ -123,6 +124,15 @@ var
 begin
   Result := StrToVersion('{#FileVersion}', This) and StrToVersion(LastVersion, Last) and
     (ComparePackedVersion(This, Last) < 0);
+end;
+
+{ Versions before 0.2.0 cannot update on their own. }
+function OffersUpdates: Boolean;
+var
+  Last, First: Int64;
+begin
+  Result := not IsUpdate or (StrToVersion(LastVersion, Last) and StrToVersion('0.2.0', First) and
+    (ComparePackedVersion(Last, First) < 0));
 end;
 
 { Where the program is or goes. The constant is not known yet on the first page. }
@@ -293,19 +303,25 @@ begin
   Result := '';
 end;
 
-function ShowsUpdate: Boolean;
+function HasParameter(Name: String): Boolean;
 var
   I: Integer;
 begin
   Result := False;
   for I := 1 to ParamCount do
-    if CompareText(ParamStr(I), '/STARTAGAIN') = 0 then
+    if CompareText(ParamStr(I), Name) = 0 then
       Result := True;
+end;
+
+function ShowsUpdate: Boolean;
+begin
+  Result := HasParameter('/STARTAGAIN');
 end;
 
 function GoesOn: Boolean;
 begin
-  Result := WizardSilent and WasRunning and not ShowsUpdate;
+  { Copyard has started this one while nobody looked. }
+  Result := HasParameter('/STARTUNSEEN') or (WizardSilent and WasRunning and not ShowsUpdate);
 end;
 
 { --- The pages --- }
@@ -343,7 +359,7 @@ var
   Chosen: String;
 begin
   Chosen := Folder;
-  if BrowseForFolder('Copyard gets a folder of its own in the one you choose here.', Chosen, True) then
+  if BrowseForFolder(CustomMessage('ChooseFolder'), Chosen, True) then
   begin
     if CompareText(ExtractFileName(Chosen), '{#Name}') <> 0 then
       Chosen := AddBackslash(Chosen) + '{#Name}';
@@ -355,21 +371,19 @@ end;
 function Welcome: String;
 begin
   if not IsUpdate then
-    Result := 'Keeps everything you copy, so you can find it and paste it again.'
+    Result := CustomMessage('WelcomeNew')
   else if IsOlder then
-    Result := 'You have version ' + LastVersion + ', and this one is older. ' +
-      'It may not be able to open your clips.'
+    Result := FmtMessage(CustomMessage('WelcomeOlder'), [LastVersion])
   else if LastVersion = '{#Version}' then
-    Result := 'You have this version already, and this installs it again. Your clips and settings ' +
-      'stay as they are.'
+    Result := CustomMessage('WelcomeSame')
   else
-    Result := 'This takes the place of version ' + LastVersion + '. Your clips and settings stay ' +
-      'as they are.';
+    Result := FmtMessage(CustomMessage('WelcomeUpdate'), [LastVersion]);
 end;
 
 procedure InitializeWizard;
 var
   Dark: Boolean;
+  Next: Integer;
   Color: DWORD;
 begin
   if not RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', LastVersion) then
@@ -388,13 +402,17 @@ begin
   WizardForm.WelcomeLabel2.Caption := Welcome;
   Place(WizardForm.WelcomeLabel2, 100, 60);
 
-  LoginBox := AddBox('Start {#Name} when I sign in', 176,
+  LoginBox := AddBox(CustomMessage('StartAtLogin'), 176,
     IsStartedAtLogin or not (IsUpdate or WizardSilent));
-  TerminalBox := AddBox('Use “copyard” in a terminal, too', 204, IsOnPath or not IsUpdate);
+  { Someone who has the switch in the settings already has made up their mind there. }
+  UpdateBox := AddBox(CustomMessage('UpdateByItself'), 204, OffersUpdates);
+  UpdateBox.Visible := OffersUpdates;
+  if OffersUpdates then Next := 232 else Next := 204;
+  TerminalBox := AddBox(CustomMessage('UseInTerminal'), Next, IsOnPath or not IsUpdate);
 
   FolderHeading := TNewStaticText.Create(WizardForm);
   FolderHeading.Parent := WizardForm.WelcomePage;
-  FolderHeading.Caption := 'Only for you, in this folder:';
+  FolderHeading.Caption := CustomMessage('OnlyForYou');
   Place(FolderHeading, 262, 18);
   FolderLabel := TNewStaticText.Create(WizardForm);
   FolderLabel.Parent := WizardForm.WelcomePage;
@@ -403,7 +421,7 @@ begin
   Place(FolderLabel, 282, 18);
   FolderButton := TNewButton.Create(WizardForm);
   FolderButton.Parent := WizardForm.WelcomePage;
-  FolderButton.Caption := 'Change…';
+  FolderButton.Caption := CustomMessage('Change');
   FolderButton.OnClick := @ChooseFolder;
   Place(FolderButton, 308, 25);
   FolderButton.Width := ScaleX(82);
@@ -441,7 +459,7 @@ begin
   if Page = wpWelcome then
   begin
     if IsUpdate then
-      WizardForm.NextButton.Caption := '&Update'
+      WizardForm.NextButton.Caption := CustomMessage('Update')
     else
       WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
     WizardForm.ActiveControl := WizardForm.NextButton;
@@ -449,13 +467,12 @@ begin
   else if Page = wpFinished then
   begin
     MakeHeading(WizardForm.FinishedHeadingLabel);
-    WizardForm.FinishedHeadingLabel.Caption := '{#Name} is ready';
+    WizardForm.FinishedHeadingLabel.Caption := CustomMessage('IsReady');
     Place(WizardForm.FinishedHeadingLabel, 58, 38);
     if IsUpdate then
-      WizardForm.FinishedLabel.Caption := 'Everything is where you left it.'
+      WizardForm.FinishedLabel.Caption := CustomMessage('DoneUpdate')
     else
-      WizardForm.FinishedLabel.Caption := 'Copy something. Then press Ctrl+Shift+V in any app and ' +
-        'choose what to paste.';
+      WizardForm.FinishedLabel.Caption := CustomMessage('DoneNew');
     Place(WizardForm.FinishedLabel, 100, 60);
     Place(WizardForm.RunList, 172, 60);
     { There is nothing to cancel any more. }
@@ -475,6 +492,9 @@ begin
   begin
     StartAtLogin(LoginBox.Checked);
     PutOnPath(TerminalBox.Checked);
+    { Nobody has seen the box in a silent installation. }
+    if OffersUpdates and UpdateBox.Checked and not WizardSilent then
+      RegWriteStringValue(HKCU, 'Software\{#Name}', 'InstallUpdates', '1');
   end;
 end;
 
@@ -488,10 +508,9 @@ begin
   Clips := ExpandConstant('{localappdata}\{#Name}');
   if UninstallSilent or not DirExists(Clips) then
     Exit;
-  Text := 'Your clips and settings are in ' + Clips + '. If you keep them, they are there again ' +
-    'when you install {#Name} the next time.';
-  Answers := ['Keep them', 'Delete them'];
-  if TaskDialogMsgBox('Do you want to keep your clips?', Text, mbConfirmation, MB_YESNO, Answers,
+  Text := FmtMessage(CustomMessage('WhereClipsAre'), [Clips]);
+  Answers := [CustomMessage('Keep'), CustomMessage('Delete')];
+  if TaskDialogMsgBox(CustomMessage('KeepClips'), Text, mbConfirmation, MB_YESNO, Answers,
     0) = IDNO then
     DelTree(Clips, True, True, True);
 end;

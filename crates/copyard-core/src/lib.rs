@@ -7,6 +7,7 @@
 pub mod assistants;
 pub mod classify;
 pub mod exchange;
+pub mod lang;
 pub mod meaning;
 pub mod message;
 pub mod model;
@@ -19,6 +20,7 @@ pub mod smart;
 pub mod split;
 pub mod store;
 pub mod time;
+pub mod topics;
 pub mod transform;
 pub mod words;
 

@@ -36,7 +36,8 @@ use gpui::{
 use crate::{
     clip::actions::Act,
     model::{Model, lent::Lent, worker::Worker},
-    theme,
+    theme::{self, ActiveTheme},
+    ui::lens::{Backdrop, Lens},
 };
 
 type Error = Box<dyn std::error::Error>;
@@ -85,6 +86,9 @@ async fn draw_all(dir: &std::path::Path, only: Option<&str>, cx: &mut AsyncApp) 
         return film::draw_all(dir, only, cx).await;
     }
     cx.update(|cx| cx.set_reduce_motion(true));
+    if only == Some("moving") {
+        return draw_moving(dir, cx).await;
+    }
     for dark in [false, true] {
         for scene in panel_scenes() {
             draw(&scene, dark, dir, only, crate::panel::Panel::new, cx).await?;
@@ -235,6 +239,70 @@ impl Packing {
     }
 }
 
+/// The wallpaper of the README behind a window, for glass that bends light. The picture of the window
+/// itself has nothing behind it.
+fn wallpaper(window: &Window, dark: bool) -> Option<Lens> {
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/images/wallpaper.webp");
+    let (width, height) = physical_size(window);
+    let wall = image::open(file).ok()?.resize_to_fill(width, height, image::imageops::FilterType::Triangle);
+    let wall = wall.to_rgb8();
+    let dimmed = |part: u8| if dark { (u16::from(part) * 55 / 100) as u8 } else { part };
+    lens_over(&wall, 0, window, dimmed)
+}
+
+fn physical_size(window: &Window) -> (u32, u32) {
+    let (size, scale) = (window.bounds().size, window.scale_factor());
+    let [width, height] = [size.width, size.height].map(|side| (f32::from(side) * scale).round() as u32);
+    (width, height)
+}
+
+/// What a window sees that lies on a picture, this far from its left edge.
+fn lens_over(
+    wall: &image::RgbImage,
+    left: u32,
+    window: &Window,
+    dimmed: impl Fn(u8) -> u8 + Copy,
+) -> Option<Lens> {
+    let (width, height) = physical_size(window);
+    let part = image::imageops::crop_imm(wall, left, 0, width, height).to_image();
+    let pixels = part.pixels().flat_map(|color| {
+        let [red, green, blue] = color.0.map(dimmed);
+        [blue, green, red, 255]
+    });
+    let frame = Frame { x: left as i32, y: 0, width: width as i32, height: height as i32 };
+    Some(Lens::new(Backdrop::new(frame, pixels.collect())?, window.scale_factor()))
+}
+
+/// The panel on its way over the picture in `COPYARD_WALL`, one file for each step, to see how its glass
+/// bends what is behind it.
+async fn draw_moving(dir: &std::path::Path, cx: &mut AsyncApp) -> Result<(), Error> {
+    const STEPS: u32 = 48;
+    let wall = image::open(std::env::var("COPYARD_WALL")?)?.to_rgb8();
+    let scene: PanelScene = Scene {
+        name: "moving",
+        size: (1078., 716.),
+        settings: |settings| settings.appearance.liquid = true,
+        prepare: |panel, window, cx| panel.demo_open(PanelView::Hybrid, window, cx),
+    };
+    let window = open(&scene, "moving", true, crate::panel::Panel::new, cx).await?;
+    settle(window, cx).await?;
+    for step in 0..STEPS {
+        // There and back, slowly at both ends.
+        let share = (1. - (step as f32 / STEPS as f32 * std::f32::consts::TAU).cos()) / 2.;
+        window.update(cx, |panel, window, cx| {
+            let left = (share * (wall.width() - physical_size(window).0) as f32) as u32;
+            panel.panes().clone().set_lens(lens_over(&wall, left, window, |part| part), cx);
+            println!("moving-{step:02} {left}");
+            cx.notify();
+        })?;
+        draw_frame(window, cx)?;
+        let image = window.update(cx, |_, window, _| window.render_to_image())??;
+        image.save(dir.join(format!("moving-{step:02}.png")))?;
+    }
+    window.update(cx, |_, window, _| window.remove_window())?;
+    Ok(())
+}
+
 trait HasPanes {
     /// Where the view wants glass, as JSON.
     fn panes(&self) -> String;
@@ -292,6 +360,14 @@ fn hybrid_scenes() -> Vec<PanelScene> {
             "hybrid-first",
             |settings| settings.general.welcomed = true,
             |panel, window, cx| panel.demo_open(PanelView::Hybrid, window, cx),
+        ),
+        scene(
+            "hybrid-liquid",
+            |settings| settings.appearance.liquid = true,
+            |panel, window, cx| {
+                panel.demo_open(PanelView::Hybrid, window, cx);
+                panel.panes().clone().set_lens(wallpaper(window, cx.theme().dark), cx);
+            },
         ),
         scene("hybrid-suggest", plain, |panel, window, cx| {
             panel.demo_open(PanelView::Hybrid, window, cx);

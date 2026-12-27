@@ -26,7 +26,7 @@ pub fn is_available() -> bool {
 
 pub fn screens() -> Result<Vec<Screen>> {
     if session::is_wayland() {
-        return Err(Error::Unsupported("screenshots with Wayland"));
+        return Err(Error::Unsupported(copyard_core::mark!("screenshots with Wayland")));
     }
     let display = Display::shared().ok_or_else(|| x11::failed("there is none"))?;
     let monitors = x11::screen::monitors(display).map_err(x11::failed)?;
