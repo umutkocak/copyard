@@ -6,6 +6,8 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 Copyard speaks seven languages, makes its groups by itself and keeps itself up to date.
 
 ### Added
@@ -21,6 +23,8 @@ Copyard speaks seven languages, makes its groups by itself and keeps itself up t
 - Liquid Glass. On macOS 26 and later it is the glass of the system. On Windows, Copyard bends the light at the
   edges of the panel itself; turn it on in the settings under “Appearance”.
 - Your clips can come along from CopyQ and Maccy.
+- `Copyard.mcpb`, a file that apps for AI assistants install with one click. It leads them to the Copyard on your
+  computer, which still asks you what they may see.
 
 ### Changed
 
@@ -93,5 +97,6 @@ The first version.
   was installed updates itself with one click.
 - Packages for Windows, macOS and Linux.
 
-[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.1.0...main
+[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.2.0...main
+[0.2.0]: https://github.com/umutkocak/copyard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/umutkocak/copyard/releases/tag/v0.1.0
