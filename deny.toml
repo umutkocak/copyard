@@ -17,6 +17,11 @@ all-features = true
 unmaintained = "workspace"
 unsound = "all"
 yanked = "deny"
+ignore = [
+    # Another program of the same user can end the connection to D-Bus with an odd message. Our own zbus is
+    # new enough. GPUI also brings zbus 5, for which there is no fix.
+    { id = "RUSTSEC-2026-0724", reason = "comes with GPUI, which needs zbus 5" },
+]
 
 [licenses]
 # Licenses that allow shipping Copyard under Apache-2.0.

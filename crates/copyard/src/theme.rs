@@ -74,9 +74,9 @@ impl Theme {
         // Text has to stay readable over a white window and over a black one.
         let surface = match (self.dark, native) {
             (true, false) => rgba(0x12151BA8),
-            (true, true) => rgba(0x12151B80),
+            (true, true) => rgba(0x12151B9E),
             (false, false) => rgba(0xF5F8FC99),
-            (false, true) => rgba(0xF5F8FC73),
+            (false, true) => rgba(0xF5F8FC86),
         };
         Theme {
             surface: surface.into(),
