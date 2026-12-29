@@ -247,7 +247,7 @@ Every command prints plain text for you or JSON for a script. `copyard help` exp
 - Copyard has no account and no telemetry. It goes online only for new versions, if you want them, and to get the
   list of words when you ask for it.
 - What a password manager marks as private is not recorded. Text that looks like a password is hidden in the
-  list, and erased a day after you last used it.
+  list, and erased a day after you last used it if you turn that on.
 - One switch hides the panel from the others when you share your screen (Windows).
 - You can leave out apps and pause the recording.
 

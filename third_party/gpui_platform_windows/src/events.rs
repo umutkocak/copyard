@@ -126,7 +126,7 @@ impl WindowsWindowInner {
             WM_CLOSE => self.handle_close_msg(),
             WM_DESTROY => self.handle_destroy_msg(),
             WM_MOUSEMOVE => self.handle_mouse_move_msg(handle, lparam, wparam),
-            WM_MOUSELEAVE | WM_NCMOUSELEAVE => self.handle_mouse_leave_msg(),
+            WM_MOUSELEAVE | WM_NCMOUSELEAVE => self.handle_mouse_leave_msg(handle, msg),
             WM_NCMOUSEMOVE => self.handle_nc_mouse_move_msg(handle, lparam),
             // Treat double click as a second single click, since we track the double clicks ourselves.
             // If you don't interact with any elements, this will fall through to the windows default
@@ -368,6 +368,7 @@ impl WindowsWindowInner {
     }
 
     fn handle_mouse_move_msg(&self, handle: HWND, lparam: LPARAM, wparam: WPARAM) -> Option<isize> {
+        self.state.over_title_bar.set(false);
         self.start_tracking_mouse(handle, TME_LEAVE);
         self.restore_cursor_after_hide();
 
@@ -412,7 +413,15 @@ impl WindowsWindowInner {
         if handled { Some(0) } else { Some(1) }
     }
 
-    fn handle_mouse_leave_msg(&self) -> Option<isize> {
+    fn handle_mouse_leave_msg(&self, handle: HWND, msg: u32) -> Option<isize> {
+        // Copyard's addition: on the way between the title bar and the rest of the window, this
+        // comes after the first movement in the other part. The pointer is still in the window.
+        let over_title_bar = self.state.over_title_bar.get();
+        if self.state.hovered.get() && left_other_part(msg, over_title_bar) {
+            track_mouse(handle, if over_title_bar { TME_LEAVE | TME_NONCLIENT } else { TME_LEAVE });
+            return Some(0);
+        }
+
         self.state.hovered.set(false);
         // The next window's `WM_SETCURSOR` picks its own cursor, so we just clear
         // the flag for tight `is_cursor_visible()` semantics.
@@ -1047,7 +1056,10 @@ impl WindowsWindowInner {
         };
 
         unsafe { ScreenToClient(handle, &mut cursor_point).ok().log_err() };
+        // Copyard's addition: the buttons go up to the edge, as in other windows. A press on
+        // their upper quarter would begin to resize the window instead.
         if self.is_resizable
+            && !is_caption_button(drag_area)
             && !self.state.is_maximized()
             && 0 <= cursor_point.y
             && cursor_point.y <= frame_y
@@ -1073,6 +1085,7 @@ impl WindowsWindowInner {
     }
 
     fn handle_nc_mouse_move_msg(&self, handle: HWND, lparam: LPARAM) -> Option<isize> {
+        self.state.over_title_bar.set(true);
         self.start_tracking_mouse(handle, TME_LEAVE | TME_NONCLIENT);
         self.restore_cursor_after_hide();
 
@@ -1510,15 +1523,7 @@ impl WindowsWindowInner {
     fn start_tracking_mouse(&self, handle: HWND, flags: TRACKMOUSEEVENT_FLAGS) {
         if !self.state.hovered.get() {
             self.state.hovered.set(true);
-            unsafe {
-                TrackMouseEvent(&mut TRACKMOUSEEVENT {
-                    cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
-                    dwFlags: flags,
-                    hwndTrack: handle,
-                    dwHoverTime: HOVER_DEFAULT,
-                })
-                .log_err()
-            };
+            track_mouse(handle, flags);
             if let Some(mut callback) = self.state.callbacks.hovered_status_change.take() {
                 callback(true);
                 self.state
@@ -1859,6 +1864,34 @@ pub(crate) fn current_capslock() -> Capslock {
     Capslock { on }
 }
 
+/// Asks for a message once the pointer leaves this part of the window.
+fn track_mouse(handle: HWND, flags: TRACKMOUSEEVENT_FLAGS) {
+    unsafe {
+        TrackMouseEvent(&mut TRACKMOUSEEVENT {
+            cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
+            dwFlags: flags,
+            hwndTrack: handle,
+            dwHoverTime: HOVER_DEFAULT,
+        })
+        .log_err()
+    };
+}
+
+/// Whether `msg` speaks of the part of the window that the pointer is not in any more, because
+/// it went on to the title bar or came from there.
+fn left_other_part(msg: u32, over_title_bar: bool) -> bool {
+    match msg {
+        WM_MOUSELEAVE => over_title_bar,
+        WM_NCMOUSELEAVE => !over_title_bar,
+        _ => false,
+    }
+}
+
+/// Whether a hit test found one of the three buttons in the title bar.
+fn is_caption_button(area: Option<isize>) -> bool {
+    [HTMINBUTTON, HTMAXBUTTON, HTCLOSE].iter().any(|button| area == Some(*button as isize))
+}
+
 // there is some additional non-visible space when talking about window
 // borders on Windows:
 // - SM_CXSIZEFRAME: The resize handle.
@@ -1895,5 +1928,31 @@ fn notify_frame_changed(handle: HWND) {
                 | SWP_NOZORDER,
         )
         .log_err();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Not everything, because GPUI has a `test` of its own.
+    use super::{
+        HTCAPTION, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, WM_MOUSELEAVE, WM_NCMOUSELEAVE,
+        is_caption_button, left_other_part,
+    };
+
+    #[test]
+    fn the_way_to_the_title_bar_does_not_leave_the_window() {
+        assert!(left_other_part(WM_MOUSELEAVE, true));
+        assert!(left_other_part(WM_NCMOUSELEAVE, false));
+        assert!(!left_other_part(WM_MOUSELEAVE, false));
+        assert!(!left_other_part(WM_NCMOUSELEAVE, true));
+    }
+
+    #[test]
+    fn only_the_three_buttons_come_before_the_edge() {
+        for button in [HTMINBUTTON, HTMAXBUTTON, HTCLOSE] {
+            assert!(is_caption_button(Some(button as isize)));
+        }
+        assert!(!is_caption_button(Some(HTCAPTION as isize)));
+        assert!(!is_caption_button(None));
     }
 }

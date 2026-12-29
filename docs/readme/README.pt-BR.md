@@ -248,8 +248,8 @@ Cada comando mostra texto simples para você ou JSON para um script. `copyard he
 
 - O Copyard não tem conta nem telemetria. Ele só acessa a internet para buscar novas versões, se você quiser, e para
   baixar a lista de palavras quando você pedir.
-- O que um gerenciador de senhas marca como privado não é registrado. Texto que parece uma senha fica oculto na lista e
-  é apagado um dia depois do último uso.
+- O que um gerenciador de senhas marca como privado não é registrado. Texto que parece uma senha fica oculto na lista e,
+  se você ativar isso, é apagado um dia depois do último uso.
 - Uma opção oculta o painel dos outros quando você compartilha a tela (Windows).
 - Você pode deixar apps de fora e pausar o registro.
 

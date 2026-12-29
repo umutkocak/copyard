@@ -1,7 +1,7 @@
 //! The programs Windows starts at login, kept in the registry.
 
 use std::{
-    env, fs,
+    env, fs, io,
     path::{Path, PathBuf},
 };
 
@@ -24,16 +24,72 @@ const VALUE: &str = "Copyard";
 const UNINSTALLER: &str = "unins000.exe";
 
 pub fn is_enabled() -> bool {
-    env::current_exe().is_ok_and(|this| Startup::of_user().starts(&this, Kind::of(&this)))
+    Program::this().is_ok_and(|this| Startup::of_user().starts(&this, Kind::of(&this)))
 }
 
 pub fn set_enabled(enabled: bool) -> Result<()> {
     let startup = Startup::of_user();
     if enabled {
-        let this = env::current_exe().map_err(|error| Error::System(error.to_string()))?;
+        let this = Program::this().map_err(|error| Error::System(error.to_string()))?;
         startup.add(&this)
     } else {
         startup.remove()
+    }
+}
+
+/// A copy of Copyard, as an entry names it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Program {
+    program: PathBuf,
+    /// Where its clips are, if it has a folder of its own. The entry has to say so. Otherwise
+    /// Windows starts it with another history, and the user believes that the clips are gone.
+    data: Option<PathBuf>,
+}
+
+impl Program {
+    fn this() -> io::Result<Program> {
+        let data = dirs::own_data().map(std::path::absolute).transpose()?;
+        Ok(Program { program: env::current_exe()?, data })
+    }
+
+    /// Whether it keeps its clips next to itself, as `copyard-portable.cmd` starts it. A folder
+    /// that is elsewhere may only be there for a test, and never changes an entry unasked.
+    fn is_portable(&self) -> bool {
+        let own = self.program.with_file_name("data");
+        self.data.as_ref().is_some_and(|data| is_same(data, &own)) && !self.is_installed()
+    }
+
+    fn is_installed(&self) -> bool {
+        self.program.is_file() && self.program.with_file_name(UNINSTALLER).is_file()
+    }
+
+    fn has_clips_of(&self, other: &Program) -> bool {
+        match (&self.data, &other.data) {
+            (Some(one), Some(other)) => is_same(one, other),
+            (one, other) => one.is_none() && other.is_none(),
+        }
+    }
+
+    fn command(&self) -> String {
+        let command = format!("\"{}\" --background", self.program.display());
+        let Some(data) = &self.data else { return command };
+        let data = data.display().to_string();
+        // A single one would take the quotation mark behind it along.
+        let end = if data.ends_with('\\') { r"\" } else { "" };
+        format!("{command} \"{}{data}{end}\"", dirs::ARGUMENT)
+    }
+
+    /// The copy in such a command. Whoever wrote another one had a reason for it.
+    fn in_command(command: &str) -> Option<Program> {
+        let (program, rest) = command.strip_prefix('"')?.split_once("\" --background")?;
+        let data = match rest {
+            "" => None,
+            rest => {
+                let data = rest.strip_prefix(" \"")?.strip_prefix(dirs::ARGUMENT)?.strip_suffix('"')?;
+                Some(data.strip_suffix(r"\\").map_or_else(|| data.into(), |data| format!(r"{data}\").into()))
+            }
+        };
+        Some(Program { program: program.into(), data })
     }
 }
 
@@ -44,15 +100,15 @@ enum Kind {
     Usual,
     /// It runs from inside of a zip file, or somebody is working on it.
     Passing,
-    /// It has clips of its own, and Windows would start it without them.
+    /// It has clips of its own.
     Separate,
 }
 
 impl Kind {
-    fn of(this: &Path) -> Kind {
-        if dirs::own_data().is_some() {
+    fn of(this: &Program) -> Kind {
+        if this.data.is_some() {
             Kind::Separate
-        } else if cfg!(debug_assertions) || is_temporary(this) {
+        } else if cfg!(debug_assertions) || is_temporary(&this.program) {
             Kind::Passing
         } else {
             Kind::Usual
@@ -76,19 +132,25 @@ enum Entry {
     Outdated,
 }
 
-/// `other` is the program in the entry, if there is one. An installed copy only makes room for
+/// `other` is the copy in the entry, if there is one. An installed copy only makes room for
 /// another installed one: anything else may have been started just to have a look at it.
-fn judge(other: Option<&Path>, this: &Path, kind: Kind) -> Entry {
+fn judge(other: Option<&Program>, this: &Program, kind: Kind) -> Entry {
     let Some(other) = other else {
         return Entry::Off;
     };
-    if is_same(other, this) {
-        return Entry::On;
-    }
-    let is_installed = |program: &Path| program.is_file() && program.with_file_name(UNINSTALLER).is_file();
+    let (is_same_program, is_gone) = (is_same(&other.program, &this.program), !other.program.is_file());
     match kind {
-        Kind::Usual if !is_installed(other) || is_installed(this) => Entry::Outdated,
-        Kind::Usual | Kind::Passing if other.is_file() => Entry::On,
+        Kind::Separate if is_same_program && other.has_clips_of(this) => Entry::On,
+        // Versions before 0.2.1 forgot the folder, or it has another name or drive letter now.
+        Kind::Separate if this.is_portable() && (is_same_program || (is_gone && other.data.is_some())) => {
+            Entry::Outdated
+        }
+        Kind::Separate => Entry::Off,
+        _ if is_same_program => Entry::On,
+        // Somebody opened the program of a portable copy, or a second one next to it.
+        Kind::Usual if other.data.is_some() && !is_gone && !this.is_installed() => Entry::Off,
+        Kind::Usual if !other.is_installed() || this.is_installed() => Entry::Outdated,
+        Kind::Usual | Kind::Passing if !is_gone => Entry::On,
         _ => Entry::Off,
     }
 }
@@ -96,16 +158,6 @@ fn judge(other: Option<&Path>, this: &Path, kind: Kind) -> Entry {
 fn is_same(one: &Path, other: &Path) -> bool {
     one.as_os_str().eq_ignore_ascii_case(other)
         || fs::canonicalize(one).is_ok_and(|one| fs::canonicalize(other).is_ok_and(|other| one == other))
-}
-
-fn command(program: &Path) -> String {
-    format!("\"{}\" --background", program.display())
-}
-
-/// The program in such a command. Whoever wrote another one had a reason for it.
-fn program_in(command: &str) -> Option<PathBuf> {
-    let program = command.strip_prefix('"')?.strip_suffix("\" --background")?;
-    Some(program.into())
 }
 
 struct Startup {
@@ -126,16 +178,16 @@ impl Startup {
     }
 
     /// Whether this copy starts at login, or another one that does the same for the user.
-    fn starts(&self, this: &Path, kind: Kind) -> bool {
-        match judge(self.program().as_deref(), this, kind) {
+    fn starts(&self, this: &Program, kind: Kind) -> bool {
+        match judge(self.copy().as_ref(), this, kind) {
             Entry::On => true,
             Entry::Off => false,
             Entry::Outdated => self.add(this).is_ok(),
         }
     }
 
-    /// The program in the entry, unless the user switched it off.
-    fn program(&self) -> Option<PathBuf> {
+    /// The copy in the entry, unless the user switched it off.
+    fn copy(&self) -> Option<Program> {
         let stored = read(&self.run, RRF_RT_REG_SZ)?;
         let units: Vec<u16> = stored
             .as_chunks()
@@ -146,11 +198,11 @@ impl Startup {
             .collect();
         let switched_off = read(&self.approved, RRF_RT_REG_BINARY)
             .is_some_and(|state| state.first().is_some_and(|flags| flags & 1 == 1));
-        program_in(&String::from_utf16_lossy(&units)).filter(|_| !switched_off)
+        Program::in_command(&String::from_utf16_lossy(&units)).filter(|_| !switched_off)
     }
 
-    fn add(&self, program: &Path) -> Result<()> {
-        let units: Vec<u16> = command(program).encode_utf16().chain([0]).collect();
+    fn add(&self, copy: &Program) -> Result<()> {
+        let units: Vec<u16> = copy.command().encode_utf16().chain([0]).collect();
         let size = size_of_val(units.as_slice()) as u32;
         let data = Some(units.as_ptr().cast());
         check(unsafe {
@@ -196,6 +248,20 @@ mod tests {
 
     use super::*;
 
+    /// A copy without a folder of its own.
+    fn plain(program: impl Into<PathBuf>) -> Program {
+        Program { program: program.into(), data: None }
+    }
+
+    fn with_data(program: &Path, data: impl Into<PathBuf>) -> Program {
+        Program { program: program.into(), data: Some(data.into()) }
+    }
+
+    /// As `copyard-portable.cmd` starts it.
+    fn portable(program: &Path) -> Program {
+        with_data(program, program.with_file_name("data"))
+    }
+
     /// Keys only this test uses, removed at the end.
     struct TestKey(String);
 
@@ -218,18 +284,18 @@ mod tests {
     fn adds_and_removes_the_command() {
         let key = TestKey(format!(r"Software\Copyard-Test-{}", std::process::id()));
         let startup = key.startup();
-        let starts = |program: &str| startup.starts(Path::new(program), Kind::Usual);
+        let starts = |program: &str| startup.starts(&plain(program), Kind::Usual);
         let program = r"C:\Programlar\Işık\copyard.exe";
         assert!(!starts(program));
         startup.remove().unwrap();
 
-        startup.add(Path::new(program)).unwrap();
+        startup.add(&plain(program)).unwrap();
         assert!(starts(program));
 
         // The folder gets another name.
         let program = r"C:\Programlar\Gölge\copyard.exe";
         assert!(starts(program));
-        assert_eq!(startup.program(), Some(program.into()));
+        assert_eq!(startup.copy(), Some(plain(program)));
 
         // The user switches it off in Task Manager, then on again in Copyard.
         let off = [3u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -246,7 +312,7 @@ mod tests {
         check(status).unwrap();
         assert!(!starts(program));
         assert!(!starts(r"C:\Programlar\Işık\copyard.exe"));
-        startup.add(Path::new(program)).unwrap();
+        startup.add(&plain(program)).unwrap();
         assert!(starts(program));
 
         startup.remove().unwrap();
@@ -256,12 +322,60 @@ mod tests {
     #[test]
     fn a_command_names_its_program() {
         let program = Path::new(r"C:\Program Files\Copyard\copyard.exe");
-        let command = command(program);
+        let command = plain(program).command();
         assert_eq!(command, r#""C:\Program Files\Copyard\copyard.exe" --background"#);
-        assert_eq!(program_in(&command).as_deref(), Some(program));
+        assert_eq!(Program::in_command(&command), Some(plain(program)));
         for own in ["", "\"", r#""C:\copyard.exe""#, r#"wscript.exe "C:\copyard.vbs""#] {
-            assert_eq!(program_in(own), None, "{own}");
+            assert_eq!(Program::in_command(own), None, "{own}");
         }
+    }
+
+    #[test]
+    fn a_command_names_the_folder_with_the_clips() {
+        let program = Path::new(r"E:\My tools\copyard.exe");
+        let copy = portable(program);
+        let command = copy.command();
+        assert_eq!(command, r#""E:\My tools\copyard.exe" --background "--data=E:\My tools\data""#);
+        assert_eq!(Program::in_command(&command), Some(copy));
+
+        let root = with_data(program, r"E:\");
+        assert!(root.command().ends_with(r#""--data=E:\\""#), "{}", root.command());
+        assert_eq!(Program::in_command(&root.command()), Some(root));
+    }
+
+    /// Windows started such a copy without its folder, so the history was empty after every login.
+    #[test]
+    fn a_portable_copy_starts_with_its_own_clips() {
+        let key = TestKey(format!(r"Software\Copyard-Test-portable-{}", std::process::id()));
+        let (startup, copies) = (key.startup(), Copies::new("portable"));
+        let copy = portable(&copies.add("stick"));
+        startup.add(&copy).unwrap();
+        assert_eq!(startup.copy(), Some(copy.clone()));
+        assert!(startup.starts(&copy, Kind::Separate));
+
+        // An entry of an earlier version, and one from before the folder was moved.
+        for entry in [plain(&copy.program), portable(&copies.0.join("gone").join("copyard.exe"))] {
+            startup.add(&entry).unwrap();
+            assert!(startup.starts(&copy, Kind::Separate), "{entry:?}");
+            assert_eq!(startup.copy(), Some(copy.clone()), "{entry:?}");
+        }
+
+        // The program was opened without the folder, or another one was. That changes nothing.
+        assert!(startup.starts(&plain(&copy.program), Kind::Usual));
+        assert!(!startup.starts(&plain(copies.add("other")), Kind::Usual));
+        assert_eq!(startup.copy(), Some(copy));
+    }
+
+    /// A test may run the installed program with a folder that is gone a minute later.
+    #[test]
+    fn a_folder_for_a_test_never_gets_into_the_entry() {
+        let copies = Copies::new("test");
+        for program in [copies.add("copy"), copies.install("setup")] {
+            let test = with_data(&program, copies.0.join("elsewhere"));
+            assert_eq!(judge(Some(&plain(&program)), &test, Kind::Separate), Entry::Off);
+        }
+        let setup = copies.install("setup");
+        assert_eq!(judge(Some(&plain(&setup)), &portable(&setup), Kind::Separate), Entry::Off);
     }
 
     /// Folders with what looks like copies of the program, removed at the end.
@@ -300,7 +414,7 @@ mod tests {
         let (old, new) = (copies.add("old"), copies.add("new"));
         let (old_setup, new_setup) = (copies.install("old setup"), copies.install("new setup"));
 
-        let usual = |other, this| judge(Some(other), this, Kind::Usual);
+        let usual = |other: &Path, this: &Path| judge(Some(&plain(other)), &plain(this), Kind::Usual);
         assert_eq!(usual(&gone, &new), Entry::Outdated);
         assert_eq!(usual(&old, &new), Entry::Outdated);
         assert_eq!(usual(&old, &new_setup), Entry::Outdated);
@@ -309,7 +423,9 @@ mod tests {
         assert_eq!(usual(&old_setup, &new), Entry::On);
         fs::remove_file(&old_setup).unwrap();
         assert_eq!(usual(&old_setup, &new), Entry::Outdated);
-        assert_eq!(judge(None, &new, Kind::Usual), Entry::Off);
+        assert_eq!(judge(None, &plain(&new), Kind::Usual), Entry::Off);
+        // The user installed Copyard after trying the portable copy.
+        assert_eq!(judge(Some(&portable(&old)), &plain(&new_setup), Kind::Usual), Entry::Outdated);
     }
 
     #[test]
@@ -320,10 +436,11 @@ mod tests {
         assert!(is_temporary(&new));
         assert!(!is_temporary(copies.0.parent().unwrap().parent().unwrap()));
 
-        assert_eq!(judge(Some(&old), &new, Kind::Passing), Entry::On);
-        assert_eq!(judge(Some(&gone), &new, Kind::Passing), Entry::Off);
-        assert_eq!(judge(Some(&old), &new, Kind::Separate), Entry::Off);
-        assert_eq!(judge(Some(&gone), &new, Kind::Separate), Entry::Off);
+        let guest = |other: &Path, kind| judge(Some(&plain(other)), &plain(&new), kind);
+        assert_eq!(guest(&old, Kind::Passing), Entry::On);
+        assert_eq!(guest(&gone, Kind::Passing), Entry::Off);
+        assert_eq!(guest(&old, Kind::Separate), Entry::Off);
+        assert_eq!(guest(&gone, Kind::Separate), Entry::Off);
     }
 
     #[test]
@@ -334,7 +451,8 @@ mod tests {
         let detour = copies.0.join("copy").join("..").join("copy").join("copyard.exe");
         for path in [&program, &shouted, &detour] {
             for kind in [Kind::Usual, Kind::Passing, Kind::Separate] {
-                assert_eq!(judge(Some(path), &program, kind), Entry::On, "{path:?} {kind:?}");
+                let entry = judge(Some(&plain(path)), &plain(&program), kind);
+                assert_eq!(entry, Entry::On, "{path:?} {kind:?}");
             }
         }
     }

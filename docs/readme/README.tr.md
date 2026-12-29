@@ -248,8 +248,8 @@ yapabildiğini gösterir.
 
 - Copyard'da hesap da telemetri de yoktur. İnternete yalnızca, isterseniz yeni sürümler için, bir de siz istediğinizde
   kelime listesini indirmek için bağlanır.
-- Parola yöneticilerinin özel olarak işaretledikleri kaydedilmez. Parolaya benzeyen metinler listede gizlenir ve son
-  kullanımınızdan bir gün sonra silinir.
+- Parola yöneticilerinin özel olarak işaretledikleri kaydedilmez. Parolaya benzeyen metinler listede gizlenir. İsterseniz
+  son kullanımınızdan bir gün sonra silinmelerini de açabilirsiniz.
 - Ekranınızı paylaşırken paneli tek bir ayarla diğerlerinden gizleyebilirsiniz (Windows).
 - Uygulamaları hariç tutabilir, kaydı duraklatabilirsiniz.
 

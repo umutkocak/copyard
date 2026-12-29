@@ -160,10 +160,14 @@ impl Flyout {
         }
     }
 
-    /// The clip with this digit, counted from 0.
+    /// The clip with this digit, counted from 0, if it is in sight.
     pub fn numbered(&self, index: usize) -> Option<ClipId> {
         match &self.content {
-            Content::Place { clips, .. } if index < self.shown() => clips.id(self.top + index),
+            Content::Place { clips, .. } => {
+                let index = index.checked_sub(clips.before())?;
+                let in_sight = self.top..self.top + self.shown();
+                in_sight.contains(&index).then(|| clips.id(index))?
+            }
             _ => None,
         }
     }
@@ -455,10 +459,10 @@ impl Panel {
         let element = match (flyout.pick(index), &flyout.content) {
             (Some(Pick::Clip(at)), Content::Place { clips, .. }) => {
                 let Some(item) = clips.item(at) else { return div().id(index) };
-                let number = at + 1 - flyout.top;
+                let number = clips.before() + at + 1;
                 let line = Line::new(item.clone(), self.model.clone())
                     .emphasis(if selected { Emphasis::Selected } else { Emphasis::None })
-                    .number((self.shows_digits(cx) && number <= 9).then_some(number))
+                    .number(self.shows_digits(cx).then_some(number))
                     .quiet_number(!focused);
                 let clip = item.row.id;
                 let line = div().id(index).child(line).on_mouse_down(

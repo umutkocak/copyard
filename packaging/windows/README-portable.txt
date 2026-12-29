@@ -5,11 +5,11 @@ copyard-portable.cmd   Keeps your clips and settings in the folder "data" next t
 copyard.exe            Keeps them in %LOCALAPPDATA%\Copyard, like the installed version.
 copyard.com            The same for the terminal. Try "copyard help".
 
-Leave "launch at login" off when you use copyard-portable.cmd. Windows would start
-copyard.exe directly, and that one looks for your clips in the other place.
+"Start with Windows" works with both. Turn it on in the one you use, and Windows starts Copyard
+with the same clips.
 
-When "launch at login" is on and you move or rename this folder, start copyard.exe once
-yourself. After that Windows starts it from the new place.
+When it is on and you move or rename this folder, start Copyard once yourself. After that
+Windows starts it from the new place.
 
 To update, quit Copyard and unpack the new version over this folder. Your clips and settings
 stay as they are.

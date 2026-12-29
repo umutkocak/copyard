@@ -33,7 +33,7 @@ const BOTTOM: f32 = 6.;
 /// The corners of a row.
 pub(super) const ENTRY_RADIUS: f32 = 9.;
 
-/// Clips on screen, one for every digit.
+/// Clips on screen. While the list is at its top, there is one for every digit.
 const CLIPS: usize = 9;
 
 /// Places below the clips, and folders below what a search found.
@@ -505,12 +505,17 @@ impl Panel {
         }
     }
 
+    /// The clip next to this digit. The digits stay with the first clips of the list, and one
+    /// that is out of sight pastes nothing.
     pub(super) fn numbered_clip(&self, number: usize, cx: &App) -> Option<ClipId> {
         let index = number.checked_sub(1)?;
         match (self.menu.at, &self.menu.flyout) {
             (At::Flyout, Some(flyout)) => flyout.numbered(index),
-            _ if index < self.clip_rows(cx) => self.feed.id(self.menu.top + index),
-            _ => None,
+            _ => {
+                let index = index.checked_sub(self.feed.before())?;
+                let in_sight = self.menu.top..self.menu.top + self.clip_rows(cx);
+                in_sight.contains(&index).then(|| self.feed.id(index))?
+            }
         }
     }
 
@@ -711,7 +716,7 @@ impl Panel {
             (true, false) if for_paste_as => Emphasis::Held,
             _ => Emphasis::None,
         };
-        let number = index + 1 - self.menu.top;
+        let number = self.feed.before() + index + 1;
         let line = Line::new(item.clone(), self.model.clone())
             .emphasis(emphasis)
             .number(self.shows_digits(cx).then_some(number))

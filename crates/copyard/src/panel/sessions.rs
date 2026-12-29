@@ -421,6 +421,31 @@ fn a_name_is_kept_when_the_panel_closes(cx: &mut TestAppContext) {
     }
 }
 
+// The numbers in the compact view.
+
+/// The first nine clips keep their digits wherever the list is. A digit never pastes a clip that
+/// is not in sight, so nothing happens when somebody types the number of a clip further down.
+#[gpui::test]
+fn a_digit_belongs_to_one_clip_however_far_the_list_is_turned(cx: &mut TestAppContext) {
+    let texts: Vec<String> = (1..=30).map(|number| format!("clip {number}")).collect();
+    let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
+    for (keys, pasted) in [
+        ("3", Some(28)),
+        // The third to the eleventh clip are in sight.
+        ("down down down down down down down down down down 3", Some(28)),
+        ("down down down down down down down down down down 1", None),
+        ("down down down down down down down down down down 1 1", None),
+        ("end 1", None),
+        ("end home 1", Some(30)),
+    ] {
+        let mut cx = cx.new_app();
+        let mut stage = Stage::new(PanelView::Compact, &texts, &mut cx);
+        stage.keys(keys);
+        let pasted: Vec<_> = pasted.iter().map(|id| format!("Paste([ClipId({id})], Original)")).collect();
+        assert_eq!(stage.requests(), pasted, "{keys}");
+    }
+}
+
 // The details of a clip in a folder, in the compact view.
 
 #[gpui::test]

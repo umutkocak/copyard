@@ -206,7 +206,8 @@ pub struct History {
     pub max_clips: u32,
     pub max_days: u32,
     pub max_bytes: u64,
-    /// How long a password or key stays after it was last used, in minutes.
+    /// How long a password or key stays after it was last used, in minutes. Nothing goes away by
+    /// itself that the user did not ask for, so this is off until someone turns it on.
     pub max_secret_minutes: u32,
     pub clear_on_quit: bool,
 }
@@ -351,7 +352,7 @@ impl Default for History {
             max_clips: 5_000,
             max_days: 0,
             max_bytes: 2 << 30,
-            max_secret_minutes: 24 * 60,
+            max_secret_minutes: 0,
             clear_on_quit: false,
         }
     }
