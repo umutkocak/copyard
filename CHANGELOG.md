@@ -6,6 +6,8 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
 ### Changed
 
 - In the small menu, the numbers of the clips go on after 9 while you scroll. They began with 1 again on every
@@ -113,6 +115,7 @@ The first version.
   was installed updates itself with one click.
 - Packages for Windows, macOS and Linux.
 
-[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.2.0...main
+[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.2.1...main
+[0.2.1]: https://github.com/umutkocak/copyard/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/umutkocak/copyard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/umutkocak/copyard/releases/tag/v0.1.0
