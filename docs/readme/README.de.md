@@ -252,7 +252,7 @@ Jeder Befehl gibt einfachen Text für dich aus oder JSON für ein Skript. `copya
 - Copyard hat kein Konto und keine Telemetrie. Es geht nur für neue Versionen ins Internet, wenn du sie willst, und um
   die Wortliste zu holen, wenn du danach fragst.
 - Was ein Passwortmanager als privat markiert, wird nicht aufgezeichnet. Text, der wie ein Passwort aussieht, ist in
-  der Liste verborgen und wird einen Tag nach der letzten Nutzung gelöscht.
+  der Liste verborgen und wird, wenn du das einschaltest, einen Tag nach der letzten Nutzung gelöscht.
 - Ein Schalter verbirgt das Panel vor den anderen, wenn du deinen Bildschirm teilst (Windows).
 - Du kannst Apps auslassen und die Aufzeichnung pausieren.
 

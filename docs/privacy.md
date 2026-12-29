@@ -32,8 +32,10 @@ does not contain clips.
 - Anything you copy while Copyard is paused.
 - Types you turned off, and text or images above the size limit.
 - Text that looks like a password, a key or a card number, if you turn that on. Otherwise Copyard
-  keeps such text, hides it in lists and erases it a day after you last used it. You can change that
-  time. Copyard recognizes common forms only, so do not rely on it.
+  keeps such text and hides it in lists. It can also erase it some time after you last used it, such
+  as an hour or a day; that is off until you turn it on in the settings under “Recording”. Versions
+  before 0.2.1 began with one day, and an update keeps what is set. Copyard recognizes common forms
+  only, so do not rely on it.
 
 With “Liquid Glass” turned on, Copyard on Windows takes one picture of what is behind its panel each time the
 panel opens. It needs that to bend the light at the edges of the glass. The picture stays in memory, is never

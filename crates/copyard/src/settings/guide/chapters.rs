@@ -254,11 +254,11 @@ const ORDER: &[Chapter] = &[
 
 const PRIVATE: &[Chapter] = &[
     Chapter {
-        name: mark!("Passwords do not stay"),
+        name: mark!("Passwords are hidden"),
         icon: Icon::Password,
         text: mark!(
-            "What looks like a password is hidden in the list, and erased a day after you last used it. \
-             What a password manager marks as secret is not kept at all."
+            "What looks like a password is hidden in the list. If you want, it is erased a day after \
+             you last used it. What a password manager marks as secret is not kept at all."
         ),
         film: film(rest::passwords, 6.2, 3.2),
         keys: &[],

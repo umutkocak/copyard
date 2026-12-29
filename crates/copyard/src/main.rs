@@ -51,6 +51,8 @@ use shell::{Signal, Start};
 
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    // Nothing else runs yet.
+    unsafe { dirs::follow(&arguments) };
     #[cfg(feature = "snapshots")]
     if let Some(position) = arguments.iter().position(|argument| argument == "--snapshots") {
         let dir = arguments.get(position + 1).cloned().unwrap_or_else(|| "snapshots".into());

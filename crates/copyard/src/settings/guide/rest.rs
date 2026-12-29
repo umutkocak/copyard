@@ -202,7 +202,7 @@ pub fn rules(s: &Stage) -> Div {
         ))
 }
 
-/// A password is covered at once, and gone after a day.
+/// A password is covered at once, and gone after a day if the user wants that.
 pub fn passwords(s: &Stage) -> Div {
     const SECRET: &str = "hT7#pl0v-Wq2";
     const GONE: f32 = 4.6;

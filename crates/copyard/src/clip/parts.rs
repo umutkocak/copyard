@@ -206,6 +206,21 @@ pub fn number_cap(number: usize, selected: bool, theme: &Theme) -> Div {
         .child(SharedString::from(number.to_string()))
 }
 
+/// The place of a clip in its list. Up to 9 it is the digit that pastes the clip. Beyond that
+/// there is no key for it, so it does not look like one.
+pub fn place_number(number: usize, selected: bool, theme: &Theme) -> Div {
+    if number <= 9 {
+        return number_cap(number, selected, theme);
+    }
+    row()
+        .flex_none()
+        .justify_center()
+        .min_w(px(18.))
+        .text_size(px(11.))
+        .text_color(Tones::new(theme, selected).meta)
+        .child(SharedString::from(number.to_string()))
+}
+
 /// Shows that a clip is pinned or has a note. `pinned_for` are the seconds since it was
 /// pinned, while the pin still moves.
 pub fn marks(pinned: bool, has_note: bool, pinned_for: Option<f32>, selected: bool, theme: &Theme) -> Div {

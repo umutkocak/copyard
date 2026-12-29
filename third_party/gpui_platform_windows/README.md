@@ -27,7 +27,14 @@ one processor core busy. The copy also changes:
 When the pointer leaves a window, the other systems say so, and Windows only stopped to report
 movements. What lay below the pointer stayed highlighted. So the copy also changes:
 
-- `src/events.rs`, `handle_mouse_leave_msg`: tells the window that the pointer is gone.
+- `src/events.rs`, `handle_mouse_leave_msg`: tells the window that the pointer is gone. Windows also
+  sends this message when the pointer goes from the content to the title bar or back, a moment after
+  the first movement there. That one is left out, or the window forgets that the pointer is on a
+  button and the next click does nothing.
+
+The edge that resizes a window lay over the upper quarter of the buttons in the title bar:
+
+- `src/events.rs`, `handle_hit_test_msg`: the buttons come first.
 
 `crates/copyard-platform/src/windows/memory.rs` gives memory back while nobody needs the panel. The windows
 take part in that:

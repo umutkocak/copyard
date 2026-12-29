@@ -500,6 +500,10 @@ fn compact_scenes() -> Vec<PanelScene> {
             |settings| settings.general.welcomed = true,
             |panel, window, cx| panel.demo_open(PanelView::Compact, window, cx),
         ),
+        scene("compact-further-down", plain, |panel, window, cx| {
+            panel.demo_open(PanelView::Compact, window, cx);
+            panel.demo_steps(12, false, cx);
+        }),
         scene("compact-folder", plain, |panel, window, cx| {
             panel.demo_open(PanelView::Compact, window, cx);
             panel.demo_folder("Work", cx);

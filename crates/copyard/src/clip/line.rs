@@ -6,7 +6,7 @@ use gpui::{
 
 use super::{
     Item, kind_icon,
-    parts::{Tones, app_icon, check_mark, folder_dot, marks, number_cap, styled, swatch, thumbnail},
+    parts::{Tones, app_icon, check_mark, folder_dot, marks, place_number, styled, swatch, thumbnail},
     when,
 };
 use crate::{
@@ -118,7 +118,7 @@ impl RenderOnce for Line {
             })
             .child(icon.when(self.emphasis == Emphasis::Marked, |icon| icon.child(check_mark(&theme))))
             .children(self.number.map(|number| {
-                number_cap(number, selected, &theme).when(self.quiet_number, |cap| cap.opacity(0.4))
+                place_number(number, selected, &theme).when(self.quiet_number, |cap| cap.opacity(0.4))
             }))
             .children(color.map(|color| swatch(color, 14., selected, &theme)))
             .children(picture)

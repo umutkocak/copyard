@@ -6,6 +6,22 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- In the small menu, the numbers of the clips go on after 9 while you scroll. They began with 1 again on every
+  part of the list. The digits 1 to 9 always paste the first nine clips of the list, and only while you see them.
+- Text that looks like a password or a key stays in the history like everything else, still hidden. Copyard
+  erased it a day after its last use. You can turn that on in the settings under “Recording”. An update does
+  not change what is set on your computer.
+
+### Fixed
+
+- The portable version for Windows showed an empty history after the computer started, if “Start with Windows”
+  was on. Windows started it without its folder. The clips were never deleted: open `copyard-portable.cmd` of
+  the new version once, and they are there after every start.
+- The close button of the settings needed two or three clicks at times on Windows, and so did the two buttons
+  next to it. Their upper edge works now as well.
+
 ## [0.2.0] - 2026-12-27
 
 Copyard speaks seven languages, makes its groups by itself and keeps itself up to date.

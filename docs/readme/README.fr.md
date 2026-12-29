@@ -252,7 +252,7 @@ Chaque commande affiche du texte simple pour vous ou du JSON pour un script. `co
 - Copyard n’a ni compte ni télémétrie. Il ne va en ligne que pour les nouvelles versions, si vous les voulez, et pour
   télécharger la liste de mots quand vous la demandez.
 - Ce qu’un gestionnaire de mots de passe signale comme privé n’est pas gardé. Le texte qui ressemble à un mot de passe
-  est masqué dans la liste, puis effacé un jour après la dernière utilisation.
+  est masqué dans la liste et, si vous l’activez, effacé un jour après la dernière utilisation.
 - Un interrupteur cache le panneau aux autres quand vous partagez votre écran (Windows).
 - Vous pouvez ignorer des apps et suspendre l’historique.
 

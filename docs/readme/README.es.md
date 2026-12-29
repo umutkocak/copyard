@@ -249,7 +249,7 @@ muestra lo que puede hacer la app.
 - Copyard no tiene cuentas ni telemetría. Solo se conecta a internet para buscar versiones nuevas, si quieres, y para
   descargar la lista de palabras cuando se la pides.
 - Lo que un gestor de contraseñas marca como privado no se guarda. El texto que parece una contraseña se oculta en la
-  lista y se borra un día después de que lo uses por última vez.
+  lista y, si lo activas, se borra un día después de que lo uses por última vez.
 - Un interruptor oculta el panel a los demás cuando compartes tu pantalla (Windows).
 - Puedes excluir apps y pausar el historial.
 
