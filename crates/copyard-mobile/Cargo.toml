@@ -14,6 +14,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 copyard-core.workspace = true
 copyard-sync.workspace = true
+fxtranslate = "0.5"
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true

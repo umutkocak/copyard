@@ -170,32 +170,34 @@ private fun AddDevice(adding: Adding?, problem: String?) {
     LaunchedEffect(adding?.failed) { if (adding?.failed != null) isTrying = false }
 
     Sheet(note = stringResource(R.string.add_help)) {
-        Box(Modifier.fillMaxWidth().padding(14.dp).aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(if (showsOwn) Color.White else palette.field), Alignment.Center) {
-            when {
-                problem != null -> Words(problem, Modifier.padding(24.dp), color = palette.ink2)
-                showsOwn -> adding?.ticket?.let { Code(it) }
-                !maySee -> Column(Modifier.padding(24.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-                    Symbol(R.drawable.ic_qr_code, tint = palette.accentInk, size = 44.dp)
-                    Words(stringResource(R.string.camera_help), style = Type.body.copy(textAlign = TextAlign.Center), color = palette.ink2)
-                    FilledButton(stringResource(R.string.scan), icon = R.drawable.ic_camera) { ask.launch(Manifest.permission.CAMERA) }
-                }
-                isTrying -> Words(stringResource(R.string.connecting), color = palette.ink2)
-                else -> Scanner { text ->
-                    if (!isTrying && text.startsWith("copyard://")) {
-                        isTrying = true
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        scope.launch { Clips.useTicket(text) }
+        Part {
+            Box(Modifier.fillMaxWidth().padding(14.dp).aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(if (showsOwn) Color.White else palette.field), Alignment.Center) {
+                when {
+                    problem != null -> Words(problem, Modifier.padding(24.dp), color = palette.ink2)
+                    showsOwn -> adding?.ticket?.let { Code(it) }
+                    !maySee -> Column(Modifier.padding(24.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
+                        Symbol(R.drawable.ic_qr_code, tint = palette.accentInk, size = 44.dp)
+                        Words(stringResource(R.string.camera_help), style = Type.body.copy(textAlign = TextAlign.Center), color = palette.ink2)
+                        FilledButton(stringResource(R.string.scan), icon = R.drawable.ic_camera) { ask.launch(Manifest.permission.CAMERA) }
+                    }
+                    isTrying -> Words(stringResource(R.string.connecting), color = palette.ink2)
+                    else -> Scanner { text ->
+                        if (!isTrying && text.startsWith("copyard://")) {
+                            isTrying = true
+                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            scope.launch { Clips.useTicket(text) }
+                        }
                     }
                 }
             }
-        }
-        adding?.failed?.let { failed ->
-            val text = when (failed) {
-                "no_ticket" -> R.string.failed_code
-                "unreachable" -> R.string.failed_unreachable
-                else -> R.string.failed_refused
+            adding?.failed?.let { failed ->
+                val text = when (failed) {
+                    "no_ticket" -> R.string.failed_code
+                    "unreachable" -> R.string.failed_unreachable
+                    else -> R.string.failed_refused
+                }
+                Words(stringResource(text), Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), Type.small.copy(fontSize = 13.sp), palette.danger)
             }
-            Words(stringResource(text), Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), Type.small.copy(fontSize = 13.sp), palette.danger)
         }
         Line(stringResource(if (showsOwn) R.string.scan else R.string.show_code), icon = if (showsOwn) R.drawable.ic_camera else R.drawable.ic_qr_code, tint = palette.accentInk, onClick = { showsOwn = !showsOwn })
     }
@@ -209,12 +211,14 @@ private fun AddDevice(adding: Adding?, problem: String?) {
         }
     }
     Sheet(stringResource(R.string.have_code)) {
-        Row(Modifier.padding(12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Field(code, "copyard://…", Modifier.weight(1f)) { code = it }
-            FilledButton(stringResource(R.string.connect), isEnabled = code.text.isNotBlank()) {
-                val ticket = code.text
-                code = TextFieldValue()
-                scope.launch { Clips.useTicket(ticket) }
+        Part {
+            Row(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Field(code, "copyard://…", Modifier.weight(1f)) { code = it }
+                FilledButton(stringResource(R.string.connect), isEnabled = code.text.isNotBlank()) {
+                    val ticket = code.text
+                    code = TextFieldValue()
+                    scope.launch { Clips.useTicket(ticket) }
+                }
             }
         }
     }

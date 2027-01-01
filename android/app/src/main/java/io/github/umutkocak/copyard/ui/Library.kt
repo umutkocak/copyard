@@ -613,9 +613,7 @@ private fun Nothing(state: LibraryState, found: Found, modifier: Modifier, onDev
         }
         Words(stringResource(R.string.welcome), style = Type.title)
         Words(stringResource(R.string.welcome_text), Modifier.padding(top = 6.dp, bottom = 20.dp).widthIn(max = 400.dp), color = palette.ink2)
-        Column(
-            Modifier.widthIn(max = 460.dp).background(palette.sheet, androidx.compose.foundation.shape.RoundedCornerShape(20.dp)),
-        ) {
+        Sheet {
             Line(stringResource(R.string.way_devices), help = stringResource(R.string.way_devices_help), icon = R.drawable.ic_devices, tint = palette.accentInk, onClick = onDevices)
             Line(stringResource(R.string.way_keyboard), help = stringResource(R.string.way_keyboard_help), icon = R.drawable.ic_keyboard, tint = palette.folder(7), onClick = onKeyboard)
             ShotsLine(R.drawable.ic_screenshot, palette.folder(3))

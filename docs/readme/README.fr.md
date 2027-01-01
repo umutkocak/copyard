@@ -65,9 +65,9 @@ sans vue web.
 - **Sur le téléphone**, vos clips sont des cartes, et un clavier les insère dans n’importe quelle app. Enregistrez de
   partout avec Partager ou en sélectionnant du texte. Android ne montre le presse-papiers qu’à l’app au premier plan et
   au clavier choisi ; les autres copies arrivent donc quand vous ouvrez Copyard ou son clavier.
-- **Le clavier du téléphone** sert aussi à écrire, avec accents, émojis et suggestions. Il colle plusieurs clips un par
-  un dans un formulaire et, après un seul clip, votre clavier habituel revient. Il y a aussi un widget et un verrouillage
-  par empreinte ou visage.
+- **Le clavier du téléphone** devine votre prochain mot, traduit pendant la saisie et écrit ce que vous dites. Vos clips
+  sont à portée de doigt, et plusieurs vont un par un dans un formulaire. Ce qu’il apprend reste sur le téléphone. Il y a
+  aussi un widget et un verrouillage par empreinte ou visage.
 - **Les captures d’écran** du téléphone deviennent des clips d’elles-mêmes, si vous l’activez.
 - Les mots de passe, les clés et les fichiers copiés restent où ils sont. Ce que vous supprimez l’est partout.
 

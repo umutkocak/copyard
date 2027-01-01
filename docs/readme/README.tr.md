@@ -239,8 +239,9 @@ yapabildiğini gösterir.
 - **Telefonda** klipleriniz kart olarak durur, klavyesi de onları her uygulamaya koyar. Paylaş ile ya da yazı seçerek her
   yerden kaydedin. Android panoyu yalnızca öndeki uygulamaya ve seçili klavyeye gösterir; diğer kopyalar Copyard'ı ya da
   klavyesini açtığınızda gelir.
-- **Telefonun klavyesi** yazı da yazar: aksanlı harfler, emojiler ve öneriler. Birkaç klibi bir forma sırayla yapıştırır,
-  tek klipten sonra her zamanki klavyeniz geri gelir. Bir widget ve parmak izi ya da yüz ile kilit de vardır.
+- **Telefonun klavyesi** sıradaki kelimenizi tahmin eder, yazarken çevirir ve söylediklerinizi yazar. Klipleriniz bir
+  dokunuş uzaktadır, birkaçı bir forma sırayla yapıştırılır. Öğrendikleri telefonda kalır. Bir widget ve parmak izi ya da
+  yüz ile kilit de vardır.
 - **Ekran görüntüleri** kendiliğinden klip olur, açarsanız.
 - Şifreler, anahtarlar ve kopyalanan dosyalar oldukları yerde kalır. Sildikleriniz her yerden silinir.
 

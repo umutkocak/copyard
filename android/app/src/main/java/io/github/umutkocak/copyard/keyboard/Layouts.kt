@@ -85,7 +85,7 @@ private fun currencies(language: String): Key {
 }
 
 /** The lowest row. `way` is the key on its left, which changes what the others are. */
-private fun foot(way: Act, field: Field, widest: Float, language: String, isSearch: Boolean): List<Key> {
+private fun foot(way: Act, field: Field, widest: Float, language: String, isSearch: Boolean, hasEmoji: Boolean = true): List<Key> {
     val one = widest / 10
     if (isSearch) return listOf(Key(way, 1.5f * one, isRound = true), Key(Act.Space, 6.5f * one), Key(Act.Enter, 2 * one, isRound = true))
     val dot = if (field == Field.Link || field == Field.Mail) {
@@ -99,10 +99,10 @@ private fun foot(way: Act, field: Field, widest: Float, language: String, isSear
         Field.Link -> Key(Act.Type, one, "/", more = listOf(":", "?", "&", "=", "#", "-", "_"))
         else -> Key(Act.Type, one, ",")
     }
-    return listOf(Key(way, 1.5f * one, isRound = true), comma, Key(Act.Emoji, one), Key(Act.Space, 4 * one), dot, Key(Act.Enter, 1.5f * one, isRound = true))
+    return listOf(Key(way, 1.5f * one, isRound = true), comma) + (if (hasEmoji) listOf(Key(Act.Emoji, one), Key(Act.Space, 4 * one)) else listOf(Key(Act.Space, 5 * one))) + listOf(dot, Key(Act.Enter, 1.5f * one, isRound = true))
 }
 
-internal fun letterPad(layout: Layout, field: Field, hasDigits: Boolean, isSearch: Boolean): List<List<Key>> {
+internal fun letterPad(layout: Layout, field: Field, hasDigits: Boolean, isSearch: Boolean, hasEmoji: Boolean = true): List<List<Key>> {
     val widest = layout.rows.maxOf { it.length }.toFloat()
     val shown = layout.rows.joinToString("")
     val side = ((widest - layout.rows.last().length) / 2).coerceAtLeast(1.25f)
@@ -116,22 +116,22 @@ internal fun letterPad(layout: Layout, field: Field, hasDigits: Boolean, isSearc
             }
             add(if (at == layout.rows.lastIndex) listOf(Key(Act.Shift, side)) + keys + Key(Act.Erase, side) else keys)
         }
-        add(foot(Act.Signs, field, widest, layout.language, isSearch))
+        add(foot(Act.Signs, field, widest, layout.language, isSearch, hasEmoji))
     }
 }
 
-internal fun signPad(language: String, field: Field, isSearch: Boolean): List<List<Key>> = listOf(
+internal fun signPad(language: String, field: Field, isSearch: Boolean, hasEmoji: Boolean = true): List<List<Key>> = listOf(
     row(DIGITS),
     row("@#") + currencies(language) + row("_&-+()/"),
     listOf(Key(Act.MoreSigns, 1.5f)) + row("*\"':;!?") + Key(Act.Erase, 1.5f),
-    foot(Act.Letters, field, 10f, language, isSearch),
+    foot(Act.Letters, field, 10f, language, isSearch, hasEmoji),
 )
 
-internal fun moreSignPad(language: String, field: Field, isSearch: Boolean): List<List<Key>> = listOf(
+internal fun moreSignPad(language: String, field: Field, isSearch: Boolean, hasEmoji: Boolean = true): List<List<Key>> = listOf(
     row("~`|•√π÷×§∆"),
     row("£€$¢^°={}\\"),
     listOf(Key(Act.Signs, 1.5f)) + row("%©®™✓[]") + Key(Act.Erase, 1.5f),
-    foot(Act.Letters, field, 10f, language, isSearch),
+    foot(Act.Letters, field, 10f, language, isSearch, hasEmoji),
 )
 
 /** Large keys for a field that only takes a number. */

@@ -50,12 +50,18 @@ fun Screen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.(
     }
 }
 
+/** Lines that belong together. Each is a block of its own, and only the group has round corners. */
 @Composable
 fun Sheet(title: String? = null, note: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val palette = LocalPalette.current
     Column {
-        if (title != null) Words(title, Modifier.padding(start = 6.dp, bottom = 7.dp), Type.label, palette.ink2)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(palette.sheet), content = content)
-        if (note != null) Words(note, Modifier.padding(start = 6.dp, end = 6.dp, top = 7.dp), Type.small, palette.ink3)
+        if (title != null) Words(title, Modifier.padding(start = 8.dp, bottom = 9.dp), Type.label, palette.ink2)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)), Arrangement.spacedBy(3.dp), content = content)
+        if (note != null) Words(note, Modifier.padding(start = 8.dp, end = 8.dp, top = 9.dp), Type.small, palette.ink3)
     }
 }
+
+/** One block of a sheet, for what is more than a line. */
+@Composable
+fun Part(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(LocalPalette.current.sheet), content = content)

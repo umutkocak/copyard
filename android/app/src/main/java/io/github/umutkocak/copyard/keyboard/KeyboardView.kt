@@ -1,6 +1,7 @@
 package io.github.umutkocak.copyard.keyboard
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -39,12 +40,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Clip
 import io.github.umutkocak.copyard.core.Clips
@@ -77,7 +81,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** What the keyboard shows. Everything has the same height, so that the app behind it stays where it is. */
-enum class Mode { Clips, Search, Letters, Emoji, Menu, Edit, Resize }
+enum class Mode { Clips, Search, Letters, Emoji, Menu, Edit, Resize, Translate, Gifs, GifSearch }
 
 internal val BAR = 48.dp
 
@@ -139,6 +143,15 @@ private fun Panel(keyboard: ClipKeyboard, row: Dp, keys: Dp) {
                 }
                 mode == Mode.Menu -> MenuPanel(keyboard, keys)
                 mode == Mode.Edit -> EditPanel(keyboard, keys)
+                mode == Mode.Translate -> TranslatePanel(keyboard, keys) { Letters(keyboard.interpreter, keyboard, keys, layout, isSearch = false, onEnter = keyboard::enterTranslation) }
+                mode == Mode.Gifs -> {
+                    GifPanel(keyboard, BAR + keys - row)
+                    foot()
+                }
+                mode == Mode.GifSearch -> {
+                    GifRow(keyboard)
+                    Letters(keyboard.gifs, keyboard, row * 4, layout, isSearch = true, onEnter = { keyboard.mode = Mode.Gifs })
+                }
                 mode == Mode.Search -> {
                     SearchLine(words, { words = "" }) {
                         words = ""
@@ -149,7 +162,9 @@ private fun Panel(keyboard: ClipKeyboard, row: Dp, keys: Dp) {
                     Letters(search, keyboard, row * 4, layout, isSearch = true)
                 }
                 mode == Mode.Letters || mode == Mode.Resize -> {
+                    val hearing = keyboard.hearing
                     when {
+                        hearing != null -> HearingBar(keyboard, hearing)
                         inHand != null && !Lock.isClosed -> StackBar(keyboard, inHand)
                         else -> LettersBar(keyboard, found)
                     }
@@ -295,13 +310,17 @@ private fun LettersBar(keyboard: ClipKeyboard, found: Found) {
         QuietButton(R.drawable.ic_menu, stringResource(R.string.more), tint = palette.ink, area = 42.dp) { keyboard.mode = Mode.Menu }
         QuietButton(R.drawable.ic_clipboard, stringResource(R.string.clips), tint = palette.accentInk, area = 42.dp) { keyboard.mode = Mode.Clips }
         val hints = keyboard.hints
-        if (hints.words.isNotEmpty() || hints.clip != null) {
-            hints.clip?.let { clip ->
-                Chip(labelOf(clip), false, Modifier.padding(horizontal = 4.dp).weight(1.4f, fill = false), icon = R.drawable.ic_clipboard, color = palette.accentInk, height = 34.dp) { keyboard.complete(clip) }
+        val guess = hints.guess
+        // What is typed stands on the left, as it is, so that one can insist on it.
+        val words = if (guess.typed.isEmpty()) guess.words else listOf(guess.typed) + guess.words
+        if (words.isNotEmpty() || hints.clip != null) {
+            val shown = words.take(if (hints.clip == null) 3 else 2)
+            shown.forEachIndexed { at, word ->
+                if (at > 0) Box(Modifier.width(1.dp).height(22.dp).background(palette.line))
+                Hint(word, isSure = Prefs.corrects && word == guess.fix) { keyboard.complete(word) }
             }
-            hints.words.take(if (hints.clip == null) 3 else 2).forEachIndexed { at, word ->
-                if (at > 0) Box(Modifier.width(1.dp).height(20.dp).background(palette.line))
-                Hint(word) { keyboard.complete(word) }
+            hints.clip?.let { clip ->
+                Chip(labelOf(clip), false, Modifier.padding(horizontal = 4.dp).weight(1.2f, fill = false), icon = R.drawable.ic_clipboard, color = palette.accentInk, height = 34.dp) { keyboard.complete(clip) }
             }
         } else {
             LazyRow(Modifier.weight(1f), stateAtStart(keyboard.hasSelection, found), contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -336,6 +355,28 @@ private fun PictureChip(clip: Clip, onClick: () -> Unit) {
     }
 }
 
+/** Somebody speaks, and the words go into the field at once. The circle grows with the voice. */
+@Composable
+private fun HearingBar(keyboard: ClipKeyboard, hearing: Hearing) {
+    val palette = LocalPalette.current
+    val level by animateFloatAsState(hearing.level, label = "level")
+    Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        QuietButton(R.drawable.ic_arrow_left, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, area = 38.dp, onClick = keyboard::hush)
+        Box(Modifier.weight(1f), Alignment.Center) {
+            Words(stringResource(if (hearing.hasWords) R.string.listening else R.string.speak_now), style = Type.body, lines = 1)
+        }
+        val halo = palette.accentInk.copy(alpha = 0.28f)
+        QuietButton(
+            R.drawable.ic_mic,
+            stringResource(R.string.done),
+            Modifier.padding(3.dp).drawBehind { drawCircle(halo, size.minDimension / 2 * (1f + 0.32f * level)) }.background(palette.accent, CircleShape),
+            Color.White,
+            area = 38.dp,
+            onClick = keyboard::hush,
+        )
+    }
+}
+
 /** Speaking, or the way to the other keyboards on a phone that cannot write what one says. */
 @Composable
 internal fun VoiceButton(keyboard: ClipKeyboard) {
@@ -348,8 +389,9 @@ internal fun VoiceButton(keyboard: ClipKeyboard) {
 }
 
 @Composable
-private fun RowScope.Hint(word: String, onPick: () -> Unit) {
-    Box(Modifier.weight(1f).height(40.dp).pressable(onClick = onPick).padding(horizontal = 6.dp), Alignment.Center) { Words(word, style = Type.body, lines = 1) }
+private fun RowScope.Hint(word: String, isSure: Boolean, onPick: () -> Unit) {
+    val style = Type.body.copy(fontSize = 16.sp, fontWeight = if (isSure) FontWeight.SemiBold else FontWeight.Normal)
+    Box(Modifier.weight(1f).height(44.dp).pressable(onClick = onPick).padding(horizontal = 4.dp), Alignment.Center) { Words(word, style = style, lines = 1) }
 }
 
 /** Several clips, or the parts of one, that go into the fields one after the other. */
@@ -395,6 +437,7 @@ private fun OneClip(keyboard: ClipKeyboard, clip: Clip, height: Dp, onClose: () 
                     onClose()
                 }
             }
+            Chip(stringResource(R.string.translate), false, icon = R.drawable.ic_translate, height = 36.dp) { keyboard.translate(clip) }
             parts.ways.forEach { way -> Chip(way.name, false, height = 36.dp) { keyboard.insert(clip, way) } }
         }
     }
@@ -419,8 +462,10 @@ private enum class Page { Letters, Signs, MoreSigns }
 
 /** Letters, numbers and signs. They go into the field of the app, or into the search. */
 @Composable
-private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: Layout, isSearch: Boolean) {
-    val field = if (isSearch) Field.Text else keyboard.field
+private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: Layout, isSearch: Boolean, onEnter: (() -> Unit)? = null) {
+    // Only the field of the app says what belongs into it.
+    val field = if (isSearch || onEnter != null) Field.Text else keyboard.field
+    val hasEmoji = onEnter == null
     val isNumber = field == Field.Number || field == Field.Phone
     var page by remember(keyboard.opened, field) { mutableStateOf(Page.Letters) }
     val caps = remember(keyboard.opened, field) { Caps() }
@@ -445,9 +490,9 @@ private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: 
     val rows = remember(layout, page, field, isSearch, Prefs.hasDigits) {
         when {
             isNumber && page == Page.Letters -> numberPad(field)
-            page == Page.Signs -> signPad(layout.language, field, isSearch)
-            page == Page.MoreSigns -> moreSignPad(layout.language, field, isSearch)
-            else -> letterPad(layout, field, Prefs.hasDigits && !isSearch, isSearch)
+            page == Page.Signs -> signPad(layout.language, field, isSearch, hasEmoji)
+            page == Page.MoreSigns -> moreSignPad(layout.language, field, isSearch, hasEmoji)
+            else -> letterPad(layout, field, Prefs.hasDigits && !isSearch, isSearch, hasEmoji)
         }
     }
     Pad(
@@ -467,7 +512,7 @@ private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: 
             Act.MoreSigns -> page = Page.MoreSigns
             Act.Letters -> page = Page.Letters
             Act.Emoji -> keyboard.mode = Mode.Emoji
-            Act.Enter -> if (isSearch) keyboard.mode = Mode.Clips else keyboard.enter()
+            Act.Enter -> if (onEnter != null) onEnter() else if (isSearch) keyboard.mode = Mode.Clips else keyboard.enter()
             Act.Space -> if (isHeld) keyboard.chooseKeyboard()
             else -> {}
         }

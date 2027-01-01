@@ -237,9 +237,9 @@ Every command prints plain text for you or JSON for a script. `copyard help` exp
 - **On the phone** your clips are cards, and a keyboard puts them into any app. Save from everywhere with Share, or by
   selecting text. Android shows the clipboard only to the app in front and to the chosen keyboard, so other copies
   arrive when you open Copyard or its keyboard.
-- **The keyboard of the phone** also types, with accents, emojis and suggestions. It pastes several clips one by one
-  into a form, and after a single clip your usual keyboard comes back. There is a widget, too, and a lock with your
-  finger or your face.
+- **The keyboard of the phone** guesses your next word, translates while you type, and writes down what you say. Your
+  clips are one tap away, and several go into a form one by one. What it learns stays on the phone. There is a widget,
+  too, and a lock with your finger or your face.
 - **Screenshots** of the phone become clips by themselves, if you turn that on.
 - Passwords, keys and copied files stay where they are. What you delete is deleted everywhere.
 

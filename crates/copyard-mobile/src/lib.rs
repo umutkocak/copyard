@@ -6,6 +6,8 @@
 
 #[cfg(target_os = "android")]
 mod android;
+mod translation;
+mod words;
 
 use std::{
     fs, io,
@@ -34,6 +36,9 @@ use copyard_core::{
 use copyard_sync::{AddError, Devices, Event, Home, Job, Me, Reach, Status};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+
+use translation::Translator;
+use words::{Learned, Lexicon};
 
 const SETTINGS: &str = "settings.json";
 const KEY: &str = "device.key";
@@ -66,6 +71,36 @@ type Result<T> = std::result::Result<T, Error>;
 #[derive(Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 enum Request {
+    /// Translates with the models in these folders, one after the other.
+    Translate {
+        folders: Vec<PathBuf>,
+        text: String,
+    },
+    /// What may be meant by the text before the cursor. `file` is the list of the words of the language.
+    Guess {
+        language: String,
+        file: PathBuf,
+        text: String,
+    },
+    /// The text ends with a word that is finished, and the user wants the keyboard to learn.
+    Learn {
+        language: String,
+        file: PathBuf,
+        text: String,
+    },
+    /// The words only the user has.
+    OwnWords {
+        language: String,
+        file: PathBuf,
+    },
+    /// Without a word, everything that was learned in every language.
+    Unlearn {
+        language: String,
+        file: PathBuf,
+        word: Option<String>,
+    },
+    /// The keyboard is closed: what was learned goes to the disk, and the lists and models leave the memory.
+    Rest,
     /// The language of the few words that come from here, such as the names of the topics.
     Language {
         code: String,
@@ -257,6 +292,26 @@ impl Card {
 pub struct Mobile {
     shared: Arc<Shared>,
     devices: Mutex<Option<Devices>>,
+    translator: Translator,
+    words: Mutex<Option<Words>>,
+}
+
+/// What the keyboard knows of the language somebody types in.
+struct Words {
+    language: String,
+    lexicon: Lexicon,
+    learned: Learned,
+}
+
+/// The files with what was learned begin like this. They end with the language.
+const LEARNED: &str = "learned.";
+
+impl Words {
+    fn save(&mut self) {
+        if let Err(error) = self.learned.save() {
+            log::warn!("what the keyboard learned was not stored: {error}");
+        }
+    }
 }
 
 struct Shared {
@@ -391,7 +446,12 @@ impl Mobile {
                 listener,
             };
             shared.tidy()?;
-            Ok(Mobile { shared: Arc::new(shared), devices: Mutex::new(None) })
+            Ok(Mobile {
+                shared: Arc::new(shared),
+                devices: Mutex::new(None),
+                translator: Translator::default(),
+                words: Mutex::default(),
+            })
         };
         open().map_err(|error| error.to_string())
     }
@@ -475,11 +535,73 @@ impl Mobile {
         Ok(result)
     }
 
+    /// `missing` says that the list of the language is not there yet.
+    fn with_words(
+        &self,
+        language: &str,
+        file: &Path,
+        act: impl FnOnce(&Lexicon, &mut Learned) -> Value,
+    ) -> Value {
+        let mut words = lock(&self.words);
+        if words.as_ref().is_none_or(|words| words.language != language) {
+            if let Some(mut words) = words.take() {
+                words.save();
+            }
+            let Ok(lexicon) = Lexicon::load(file) else {
+                return json!({ "missing": true });
+            };
+            let learned = Learned::load(&self.shared.dir.join(format!("{LEARNED}{language}")));
+            *words = Some(Words { language: language.to_owned(), lexicon, learned });
+        }
+        words.as_mut().map_or(Value::Null, |words| act(&words.lexicon, &mut words.learned))
+    }
+
     fn answer(&self, request: Request) -> Result<Value> {
         let done = Value::Null;
         Ok(match request {
             Request::Language { code } => {
                 lang::choose(&code, &[]);
+                done
+            }
+            Request::Translate { folders, text } => match self.translator.translate(folders, text) {
+                Ok(text) => json!({ "text": text }),
+                Err(error) => json!({ "refused": error }),
+            },
+            Request::Guess { language, file, text } => {
+                self.with_words(&language, &file, |lexicon, learned| {
+                    let guess = words::guess(lexicon, learned, &text, &language);
+                    json!({ "typed": guess.typed, "words": guess.words, "fix": guess.fix })
+                })
+            }
+            Request::Learn { language, file, text } => self.with_words(&language, &file, |_, learned| {
+                words::learn(learned, &text, &language);
+                Value::Null
+            }),
+            Request::OwnWords { language, file } => self.with_words(
+                &language,
+                &file,
+                |lexicon, learned| json!({ "words": learned.own_words(lexicon, &language) }),
+            ),
+            Request::Unlearn { word: None, .. } => {
+                *lock(&self.words) = None;
+                for file in fs::read_dir(&self.shared.dir).into_iter().flatten().flatten() {
+                    if file.file_name().to_string_lossy().starts_with(LEARNED) {
+                        let _ = fs::remove_file(file.path());
+                    }
+                }
+                done
+            }
+            Request::Unlearn { language, file, word: Some(word) } => {
+                self.with_words(&language, &file, |_, learned| {
+                    learned.forget(&word, &language);
+                    Value::Null
+                })
+            }
+            Request::Rest => {
+                self.translator.forget();
+                if let Some(mut words) = lock(&self.words).take() {
+                    words.save();
+                }
                 done
             }
             Request::Overview => self.overview()?,

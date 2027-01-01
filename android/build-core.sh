@@ -44,6 +44,8 @@ for abi in "${abis[@]}"; do
   name=${target//-/_}
   upper=$(echo "$name" | tr '[:lower:]' '[:upper:]')
   export "CC_$name=$tools/clang$suffix" "CFLAGS_$name=--target=$target$api" "AR_$name=$tools/llvm-ar$suffix"
+  # The translation has one part in C++. Its library goes into ours, so that the app needs no other file.
+  export "CXX_$name=$tools/clang++$suffix" "CXXFLAGS_$name=--target=$target$api" "CXXSTDLIB_$name=c++_static"
   export "CARGO_TARGET_${upper}_LINKER=$tools/clang$suffix"
   # Newer phones have memory pages of 16 KB.
   export "CARGO_TARGET_${upper}_RUSTFLAGS=-Clink-arg=--target=$target$api -Clink-arg=-Wl,-z,max-page-size=16384"

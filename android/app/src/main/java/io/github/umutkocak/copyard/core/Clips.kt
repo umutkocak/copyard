@@ -69,7 +69,7 @@ object Clips {
         removed.value = false
     }
 
-    private suspend fun ask(what: String, fill: JSONObject.() -> Unit = {}): JSONObject = withContext(Dispatchers.IO) {
+    internal suspend fun ask(what: String, fill: JSONObject.() -> Unit = {}): JSONObject = withContext(Dispatchers.IO) {
         val answer = Native.call(JSONObject().put("do", what).apply(fill).toString())
         if (answer == "null") JSONObject() else JSONObject(answer)
     }

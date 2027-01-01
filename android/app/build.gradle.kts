@@ -27,6 +27,12 @@ android {
         targetSdk = 36
         versionCode = numbers[0] * 10_000 + numbers[1] * 100 + numbers[2]
         versionName = version
+        // The lists of words the app unpacks for itself belong to one build of it.
+        val lists = projectDir.resolve("src/main/res/raw").listFiles { file -> file.name.startsWith("words_") }.orEmpty()
+        buildConfigField("String", "BUILT", "\"${lists.sumOf { it.length() }}\"")
+        // KLIPY gives a key to everyone who asks for GIFs. Without one, the keyboard has none.
+        val gifs = providers.environmentVariable("COPYARD_GIF_KEY").orNull ?: keystore?.getProperty("gifs").orEmpty()
+        buildConfigField("String", "GIF_KEY", "\"$gifs\"")
         // Some libraries bring files for every processor. Without the core for it, the app would be
         // installed there and not start.
         ndk.abiFilters += projectDir.resolve("src/main/jniLibs").list()?.toList() ?: listOf("arm64-v8a")
@@ -97,4 +103,6 @@ dependencies {
     implementation("androidx.camera:camera-view:1.5.1")
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
+    // Android brings this by itself, but not where the tests run.
+    testImplementation("org.json:json:20250517")
 }

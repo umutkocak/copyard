@@ -20,6 +20,9 @@ This file lists the changes that people who use Copyard will notice. The format 
     the space bar for the cursor. Whoever only came for a clip gets the usual keyboard back.
     It looks and works like the keyboard most phones have: a number row, a height and a place of your choice, one
     hand, floating, and a panel to move the cursor, select and undo.
+  - It guesses the word you type and the next one, learns the words you use, and can correct slips. All of that stays on
+    the phone.
+  - It translates while you type, into 19 languages and without the internet, and it writes down what you say.
   - Screenshots become clips by themselves, if you turn that on.
   - “Paste from Copyard” in the menu of a selected text, a tile that opens the clips over any app, and a widget.
   - A lock that asks for your finger, your face or the code of the phone.

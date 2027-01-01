@@ -243,9 +243,9 @@ Jeder Befehl gibt einfachen Text für dich aus oder JSON für ein Skript. `copya
 - **Auf dem Telefon** sind deine Clips Karten, und eine Tastatur setzt sie in jede App ein. Sichere von überall mit
   Teilen oder indem du Text markierst. Android zeigt die Zwischenablage nur der App im Vordergrund und der gewählten
   Tastatur, daher kommen andere Kopien an, wenn du Copyard oder seine Tastatur öffnest.
-- **Die Tastatur auf dem Telefon** schreibt auch, mit Akzenten, Emojis und Vorschlägen. Sie setzt mehrere Clips
-  nacheinander in ein Formular ein, und nach einem einzelnen Clip kommt deine gewohnte Tastatur zurück. Dazu gibt es ein
-  Widget und eine Sperre mit Finger oder Gesicht.
+- **Die Tastatur auf dem Telefon** errät dein nächstes Wort, übersetzt beim Tippen und schreibt auf, was du sagst. Deine
+  Clips sind einen Tipp entfernt, und mehrere gehen nacheinander in ein Formular. Was sie lernt, bleibt auf dem Telefon.
+  Dazu gibt es ein Widget und eine Sperre mit Finger oder Gesicht.
 - **Screenshots** vom Telefon werden von selbst zu Clips, wenn du das einschaltest.
 - Passwörter, Schlüssel und kopierte Dateien bleiben, wo sie sind. Was du löschst, wird überall gelöscht.
 

@@ -108,14 +108,4 @@ class KeyboardTest {
         assertEquals("", lastWord("done "))
         assertEquals("ayse@ex", lastToken("mail to ayse@ex"))
     }
-
-    @Test
-    fun onlyWordsThatAreCloseAreOffered() {
-        assertTrue(isLike("wor", "working"))
-        assertTrue(isLike("Ayse", "Ayşe"))
-        assertTrue(isLike("teh", "the"))
-        assertTrue(isLike("recieve", "receive"))
-        assertFalse(isLike("ayse", "anyone"))
-        assertFalse(isLike("copyard", "courtyard"))
-    }
 }

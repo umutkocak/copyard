@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.umutkocak.copyard.R
+import io.github.umutkocak.copyard.core.Gifs
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Prefs.Stand
 import io.github.umutkocak.copyard.ui.LocalPalette
@@ -60,7 +61,8 @@ internal fun MenuPanel(keyboard: ClipKeyboard, height: Dp) {
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         QuietButton(R.drawable.ic_dismiss, stringResource(R.string.close), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, area = 38.dp) { keyboard.mode = Mode.Letters }
         QuietButton(R.drawable.ic_clipboard, stringResource(R.string.clips), tint = palette.accentInk) { keyboard.mode = Mode.Clips }
-        QuietButton(R.drawable.ic_globe, stringResource(R.string.other_keyboard), tint = palette.ink, onClick = keyboard::leave)
+        if (Gifs.isPossible) QuietButton(R.drawable.ic_gif, "GIF", tint = palette.ink, size = 24.dp) { keyboard.mode = Mode.Gifs }
+        QuietButton(R.drawable.ic_translate, stringResource(R.string.translate), tint = palette.ink, onClick = keyboard::beginTranslation)
         QuietButton(R.drawable.ic_settings, stringResource(R.string.settings), tint = palette.ink, onClick = keyboard::openSettings)
         VoiceButton(keyboard)
     }
@@ -87,7 +89,7 @@ internal fun MenuPanel(keyboard: ClipKeyboard, height: Dp) {
                 keyboard.mode = Mode.Letters
             }
         }
-        item { Tile(R.drawable.ic_emoji, stringResource(R.string.emojis)) { keyboard.mode = Mode.Emoji } }
+        item { Tile(R.drawable.ic_globe, stringResource(R.string.other_keyboard), onClick = keyboard::leave) }
         item { Tile(R.drawable.ic_digits, stringResource(R.string.digits), Prefs.hasDigits) { Prefs.changeDigits(!Prefs.hasDigits) } }
         item {
             val names = listOf(R.string.look_system, R.string.look_light, R.string.look_dark)

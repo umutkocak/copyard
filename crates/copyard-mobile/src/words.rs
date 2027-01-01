@@ -1,0 +1,693 @@
+//! Guesses the word somebody is typing, and the one that comes after it, for the keyboard.
+//!
+//! What is likely comes from a list for each language, which `tools/words/make.py` makes, and from what the
+//! user has typed before. Both stay on the phone.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::{fs, io};
+
+/// `rare` in a list is this many times the natural logarithm.
+const SCALE: f32 = 12.0;
+/// Words and pairs of words the user has typed. With more, those that were seldom used go.
+const MOST_WORDS: usize = 6_000;
+const MOST_PAIRS: usize = 15_000;
+
+struct Entry {
+    /// Where the word begins, with and without its marks.
+    text: u32,
+    plain: u32,
+    follow: u32,
+    len: u8,
+    plain_len: u8,
+    rare: u8,
+    follows: u8,
+}
+
+/// The words of a language, in the order of their letters without marks.
+pub struct Lexicon {
+    data: Vec<u8>,
+    plain: Vec<u8>,
+    entries: Vec<Entry>,
+    /// The likeliest words of all, for a place nothing is known about.
+    common: Vec<u32>,
+}
+
+impl Lexicon {
+    pub fn load(file: &Path) -> io::Result<Lexicon> {
+        Lexicon::read(fs::read(file)?)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "not a list of words"))
+    }
+
+    fn read(data: Vec<u8>) -> Option<Lexicon> {
+        let number = |at: usize| Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?) as usize);
+        if data.get(..4)? != b"CYW1" {
+            return None;
+        }
+        let (words, pairs) = (number(4)?, number(8)?);
+        let table = data.get(12..12 + 3 * words)?;
+        let mut text = 12 + 3 * words;
+        let mut follow = text + table.chunks(3).map(|entry| entry[0] as usize).sum::<usize>();
+        if data.len() != follow + 4 * pairs {
+            return None;
+        }
+        let mut plain = Vec::with_capacity(follow - text);
+        let mut entries = Vec::with_capacity(words);
+        for entry in table.chunks(3) {
+            let (len, rare, follows) = (entry[0], entry[1], entry[2]);
+            let start = plain.len();
+            let word = std::str::from_utf8(data.get(text..text + len as usize)?).ok()?;
+            word.chars().for_each(|letter| push_plain(&mut plain, letter));
+            entries.push(Entry {
+                text: text as u32,
+                plain: start as u32,
+                follow: follow as u32,
+                len,
+                plain_len: (plain.len() - start) as u8,
+                rare,
+                follows,
+            });
+            text += len as usize;
+            follow += 4 * follows as usize;
+        }
+        let mut common: Vec<u32> = (1..entries.len() as u32).collect();
+        common.sort_by_key(|&at| entries[at as usize].rare);
+        common.truncate(40);
+        Some(Lexicon { data, plain, entries, common })
+    }
+
+    fn word(&self, at: u32) -> &str {
+        let entry = &self.entries[at as usize];
+        std::str::from_utf8(&self.data[entry.text as usize..][..entry.len as usize]).unwrap_or_default()
+    }
+
+    fn plain(&self, entry: &Entry) -> &[u8] {
+        &self.plain[entry.plain as usize..][..entry.plain_len as usize]
+    }
+
+    /// The words that begin with these letters.
+    fn range(&self, start: &[u8]) -> std::ops::Range<usize> {
+        let from = self.entries.partition_point(|entry| self.plain(entry) < start);
+        let to = from + self.entries[from..].partition_point(|entry| self.plain(entry).starts_with(start));
+        from..to
+    }
+
+    fn find(&self, word: &str, language: &str) -> Option<u32> {
+        let plain = plain(word);
+        self.range(&plain)
+            .take_while(|&at| self.entries[at].plain_len as usize == plain.len())
+            .find(|&at| lower(self.word(at as u32), language) == word)
+            .map(|at| at as u32)
+    }
+
+    /// What is known to come after a word, with how rare it is.
+    fn after(&self, at: u32) -> impl Iterator<Item = (u32, u8)> + '_ {
+        let entry = &self.entries[at as usize];
+        let pairs = &self.data[entry.follow as usize..][..4 * entry.follows as usize];
+        pairs.chunks(4).map(|pair| (u32::from_le_bytes([pair[0], pair[1], pair[2], 0]), pair[3]))
+    }
+}
+
+/// What the user has typed so far, in one language.
+#[derive(Default)]
+pub struct Learned {
+    file: PathBuf,
+    /// By the word in small letters: how it was written last, and how often.
+    words: HashMap<String, (String, u32)>,
+    /// By the word before, which is empty at the beginning of a sentence.
+    pairs: HashMap<String, HashMap<String, u32>>,
+    total: u32,
+    is_changed: bool,
+}
+
+impl Learned {
+    pub fn load(file: &Path) -> Learned {
+        let mut learned = Learned { file: file.to_owned(), ..Learned::default() };
+        for line in fs::read_to_string(file).unwrap_or_default().lines() {
+            let parts: Vec<&str> = line.split('\t').collect();
+            match parts[..] {
+                ["w", word, form, times] => {
+                    let times = times.parse().unwrap_or(0);
+                    learned.total += times;
+                    learned.words.insert(word.to_owned(), (form.to_owned(), times));
+                }
+                ["p", first, second, times] => {
+                    let follow = learned.pairs.entry(first.to_owned()).or_default();
+                    follow.insert(second.to_owned(), times.parse().unwrap_or(0));
+                }
+                _ => {}
+            }
+        }
+        learned
+    }
+
+    pub fn save(&mut self) -> io::Result<()> {
+        if !self.is_changed {
+            return Ok(());
+        }
+        let mut out = String::new();
+        for (word, (form, times)) in &self.words {
+            out.push_str(&format!("w\t{word}\t{form}\t{times}\n"));
+        }
+        for (first, follow) in &self.pairs {
+            for (second, times) in follow {
+                out.push_str(&format!("p\t{first}\t{second}\t{times}\n"));
+            }
+        }
+        let part = self.file.with_extension("part");
+        fs::write(&part, out)?;
+        fs::rename(part, &self.file)?;
+        self.is_changed = false;
+        Ok(())
+    }
+
+    fn add(&mut self, before: Option<&str>, word: &str, form: &str) {
+        self.total += 1;
+        let entry = self.words.entry(word.to_owned()).or_default();
+        form.clone_into(&mut entry.0);
+        entry.1 += 1;
+        if let Some(before) = before {
+            *self.pairs.entry(before.to_owned()).or_default().entry(word.to_owned()).or_default() += 1;
+        }
+        self.is_changed = true;
+        if self.words.len() > MOST_WORDS || self.pairs.values().map(HashMap::len).sum::<usize>() > MOST_PAIRS
+        {
+            self.fade();
+        }
+    }
+
+    /// Everything counts half, and what was only there once goes.
+    fn fade(&mut self) {
+        self.words.values_mut().for_each(|entry| entry.1 /= 2);
+        self.words.retain(|_, entry| entry.1 > 0);
+        self.pairs.values_mut().for_each(|follow| {
+            follow.values_mut().for_each(|times| *times /= 2);
+            follow.retain(|_, times| *times > 0);
+        });
+        self.pairs.retain(|_, follow| !follow.is_empty());
+        self.total = self.words.values().map(|entry| entry.1).sum();
+    }
+
+    /// The words the list of the language does not have, the most used first.
+    pub fn own_words(&self, lexicon: &Lexicon, language: &str) -> Vec<String> {
+        let mut own: Vec<_> = self
+            .words
+            .iter()
+            .filter(|(word, entry)| entry.1 > 1 && lexicon.find(word, language).is_none())
+            .collect();
+        own.sort_by(|a, b| b.1.1.cmp(&a.1.1).then(a.0.cmp(b.0)));
+        own.into_iter().map(|(_, entry)| entry.0.clone()).collect()
+    }
+
+    pub fn forget(&mut self, word: &str, language: &str) {
+        let word = lower(word, language);
+        if let Some((_, times)) = self.words.remove(&word) {
+            self.total -= times.min(self.total);
+        }
+        self.pairs.remove(&word);
+        self.pairs.values_mut().for_each(|follow| {
+            follow.remove(&word);
+        });
+        self.is_changed = true;
+    }
+}
+
+/// What may be meant.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Guess {
+    /// What is being typed, as it is.
+    pub typed: String,
+    /// The likeliest first. `typed` itself is never among them.
+    pub words: Vec<String>,
+    /// What `typed` should surely be, because it is no word at all.
+    pub fix: Option<String>,
+}
+
+/// Where the cursor is: the word that is being typed, and the one before it.
+struct Place<'a> {
+    typed: &'a str,
+    /// `Some("")` at the beginning of a sentence, and `None` after something that is no word.
+    before: Option<&'a str>,
+}
+
+fn is_part(letter: char) -> bool {
+    letter.is_alphabetic() || letter == '\'' || letter == '’'
+}
+
+fn place(text: &str) -> Place<'_> {
+    let rest = text.trim_end_matches(is_part);
+    let typed = text[rest.len()..].trim_start_matches(['\'', '’']);
+    let rest = rest.trim_end_matches([' ', '\u{a0}']);
+    let start = rest.trim_end_matches(is_part).len();
+    let before = match rest.chars().next_back() {
+        None | Some('.' | '!' | '?' | '…' | '\n') => Some(""),
+        Some(last) if is_part(last) => Some(&rest[start..]),
+        _ => None,
+    };
+    Place { typed, before }
+}
+
+pub fn guess(lexicon: &Lexicon, learned: &Learned, text: &str, language: &str) -> Guess {
+    let Place { typed, before } = place(text);
+    let small = lower(typed, language);
+    let before = before.map(|word| lower(word, language));
+    let scorer = Scorer::new(lexicon, learned, before.as_deref(), language);
+    let mut found: HashMap<String, (f32, String)> = HashMap::new();
+    let mut offer = |form: &str, score: f32| {
+        let word = lower(form, language);
+        if word == small {
+            return;
+        }
+        let entry = found.entry(word).or_insert((f32::MIN, String::new()));
+        if score > entry.0 {
+            *entry = (score, form.to_owned());
+        }
+    };
+    let mut fix: Option<(f32, String)> = None;
+    if typed.is_empty() {
+        for (at, _) in scorer.before.map(|at| lexicon.after(at)).into_iter().flatten() {
+            offer(lexicon.word(at), scorer.of(at));
+        }
+        for at in &lexicon.common {
+            offer(lexicon.word(*at), scorer.of(*at));
+        }
+        for (word, form) in scorer.learned_after() {
+            offer(form, scorer.of_learned(word));
+        }
+    } else {
+        let start = plain(&small);
+        let is_known = lexicon.find(&small, language).is_some()
+            || learned.words.get(&small).is_some_and(|entry| entry.1 > 2);
+        // The beginning of a word is no slip, even if the word never comes.
+        let is_begun = !lexicon.range(&start).is_empty();
+        for at in lexicon.range(&start) {
+            let word = lexicon.word(at as u32);
+            let cost = marks(&small, word, language);
+            let score = scorer.of(at as u32) - cost;
+            offer(word, score);
+            if !is_known
+                && lexicon.entries[at].plain_len as usize == start.len()
+                && cost < 3.0
+                && fix.as_ref().is_none_or(|best| score > best.0)
+            {
+                fix = Some((score, word.to_owned()));
+            }
+        }
+        for (word, (form, times)) in &learned.words {
+            // Once can be a slip of the finger.
+            if *times > 1 && plain(word).starts_with(&start) {
+                offer(form, scorer.of_learned(word) - marks(&small, word, language));
+            }
+        }
+        if start.len() > 2 {
+            let most = if start.len() < 6 { 5.5 } else { 9.0 };
+            for (at, entry) in lexicon.entries.iter().enumerate().skip(1) {
+                let word = lexicon.plain(entry);
+                if !may_begin(&start, word) || word.len() + 1 < start.len() {
+                    continue;
+                }
+                let Some((slips, used)) = slips(&start, word, most) else { continue };
+                if slips == 0.0 {
+                    continue;
+                }
+                let longer = word.len() - used;
+                let score = scorer.of(at as u32) - slips - if longer > 0 { 1.5 } else { 0.0 };
+                offer(lexicon.word(at as u32), score);
+                let is_sure = !is_known && !is_begun && longer == 0 && entry.rare < 130 && slips < 5.0;
+                if is_sure && fix.as_ref().is_none_or(|best| score > best.0) {
+                    fix = Some((score, lexicon.word(at as u32).to_owned()));
+                }
+            }
+        }
+    }
+    // The user knows best how a word is written: for most, `umut` is hope, but for some it is a friend.
+    let written = |word: String, form: String| match learned.words.get(&word) {
+        Some((own, times)) if *times > 1 => own.clone(),
+        _ => form,
+    };
+    let mut words: Vec<_> =
+        found.into_iter().map(|(word, (score, form))| (score, written(word, form))).collect();
+    words.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let shape = |word: &str| shaped(word, typed, before.as_deref(), language);
+    Guess {
+        typed: typed.to_owned(),
+        words: words.iter().take(3).map(|(_, word)| shape(word)).collect(),
+        fix: fix.map(|(_, word)| shape(&word)),
+    }
+}
+
+/// The word before the cursor is finished. `text` ends with it.
+pub fn learn(learned: &mut Learned, text: &str, language: &str) {
+    let Place { typed, before } = place(text.trim_end());
+    let length = typed.chars().count();
+    if !(2..=24).contains(&length) {
+        return;
+    }
+    let small = lower(typed, language);
+    // At the beginning of a sentence, a large letter says nothing about the word.
+    let form = if before == Some("") && typed.chars().skip(1).all(char::is_lowercase) {
+        learned.words.get(&small).map_or_else(|| small.clone(), |entry| entry.0.clone())
+    } else {
+        typed.to_owned()
+    };
+    let before = before.map(|word| lower(word, language));
+    learned.add(before.as_deref(), &small, &form);
+}
+
+/// How likely a word is at this place.
+struct Scorer<'a> {
+    lexicon: &'a Lexicon,
+    learned: &'a Learned,
+    language: &'a str,
+    before: Option<u32>,
+    pairs: HashMap<u32, u8>,
+    own_pairs: Option<&'a HashMap<String, u32>>,
+    own_total: f32,
+}
+
+impl<'a> Scorer<'a> {
+    fn new(lexicon: &'a Lexicon, learned: &'a Learned, before: Option<&str>, language: &'a str) -> Self {
+        let at = before.and_then(|word| if word.is_empty() { Some(0) } else { lexicon.find(word, language) });
+        let own_pairs = before.and_then(|word| learned.pairs.get(word));
+        Scorer {
+            lexicon,
+            learned,
+            language,
+            before: at,
+            pairs: at.map(|at| lexicon.after(at).collect()).unwrap_or_default(),
+            own_pairs,
+            own_total: own_pairs.map_or(0, |follow| follow.values().sum()) as f32,
+        }
+    }
+
+    fn learned_after(&self) -> impl Iterator<Item = (&'a str, &'a str)> + use<'a> {
+        let learned = self.learned;
+        self.own_pairs
+            .into_iter()
+            .flatten()
+            .filter_map(move |(word, _)| Some((word.as_str(), learned.words.get(word)?.0.as_str())))
+    }
+
+    fn of(&self, at: u32) -> f32 {
+        let likely = |rare: u8| (-f32::from(rare) / SCALE).exp();
+        let alone = likely(self.lexicon.entries[at as usize].rare);
+        let after = self.pairs.get(&at).map_or(0.0, |rare| likely(*rare));
+        let own = if self.learned.words.is_empty() {
+            0.0
+        } else {
+            self.own(&lower(self.lexicon.word(at), self.language))
+        };
+        (0.3 * alone + 0.7 * after + own).ln()
+    }
+
+    fn of_learned(&self, word: &str) -> f32 {
+        match self.lexicon.find(word, self.language) {
+            Some(at) => self.of(at),
+            None => self.own(word).ln(),
+        }
+    }
+
+    /// The habits of the user count more, the more there are.
+    fn own(&self, word: &str) -> f32 {
+        let times = self.learned.words.get(word).map_or(0, |entry| entry.1) as f32;
+        let after = self.own_pairs.and_then(|follow| follow.get(word)).copied().unwrap_or(0) as f32;
+        0.4 * times / (self.learned.total as f32 + 400.0) + 0.8 * after / (self.own_total + 3.0)
+    }
+}
+
+/// Small letters in the way of a language: in Turkish, an I has no dot.
+fn lower(text: &str, language: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for letter in text.chars() {
+        match letter {
+            'I' if language == "tr" => out.push('ı'),
+            'İ' => out.push('i'),
+            '’' => out.push('\''),
+            _ => out.extend(letter.to_lowercase()),
+        }
+    }
+    out
+}
+
+fn upper(letter: char, language: &str) -> String {
+    match letter {
+        'i' if language == "tr" => "İ".to_owned(),
+        'ß' => "ẞ".to_owned(),
+        _ => letter.to_uppercase().collect(),
+    }
+}
+
+/// A letter without its marks, as `plain` in `make.py` has it.
+fn push_plain(out: &mut Vec<u8>, letter: char) {
+    match letter {
+        'a'..='z' => out.push(letter as u8),
+        'A'..='Z' => out.push(letter.to_ascii_lowercase() as u8),
+        'ß' | 'ẞ' => out.extend(b"ss"),
+        'æ' | 'Æ' => out.extend(b"ae"),
+        'œ' | 'Œ' => out.extend(b"oe"),
+        'à'..='å' | 'À'..='Å' | 'ă' | 'ą' | 'ā' => out.push(b'a'),
+        'ç' | 'Ç' | 'ć' | 'č' => out.push(b'c'),
+        'è'..='ë' | 'È'..='Ë' | 'ē' | 'ę' | 'ė' | 'ě' => out.push(b'e'),
+        'ğ' | 'Ğ' => out.push(b'g'),
+        'ì'..='ï' | 'Ì'..='Ï' | 'ı' | 'İ' | 'ī' | 'į' => out.push(b'i'),
+        'ñ' | 'Ñ' | 'ń' | 'ň' => out.push(b'n'),
+        'ò'..='ö' | 'Ò'..='Ö' | 'ø' | 'Ø' | 'ō' | 'ő' => out.push(b'o'),
+        'ş' | 'Ş' | 'ś' | 'š' => out.push(b's'),
+        'ù'..='ü' | 'Ù'..='Ü' | 'ū' | 'ů' | 'ű' | 'ų' => out.push(b'u'),
+        'ý' | 'ÿ' | 'Ý' => out.push(b'y'),
+        'ž' | 'ź' | 'ż' => out.push(b'z'),
+        _ => {}
+    }
+}
+
+fn plain(word: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(word.len());
+    word.chars().for_each(|letter| push_plain(&mut out, letter));
+    out
+}
+
+/// Who types an s may mean an ş, but hardly the other way round.
+fn marks(typed: &str, word: &str, language: &str) -> f32 {
+    let word = lower(word, language);
+    typed
+        .chars()
+        .zip(word.chars())
+        .map(|(typed, meant)| match (typed, meant) {
+            _ if typed == meant => 0.0,
+            ('ı', 'i') => 1.2,
+            _ if typed.is_ascii() => 0.8,
+            _ => 4.0,
+        })
+        .sum()
+}
+
+/// The keys around a letter, where a finger lands by mistake. The same for all layouts of ours, or nearly.
+fn is_near(a: u8, b: u8) -> bool {
+    const ROWS: [&[u8]; 3] = [b"qwertyuiop", b"asdfghjkl", b"zxcvbnm"];
+    let spot = |letter: u8| {
+        ROWS.iter().enumerate().find_map(|(row, keys)| {
+            let at = keys.iter().position(|&key| key == letter)?;
+            Some((row as i32, 2 * at as i32 + [0, 1, 3][row]))
+        })
+    };
+    match (spot(a), spot(b)) {
+        (Some(a), Some(b)) => (a.0 - b.0).abs() <= 1 && (a.1 - b.1).abs() <= 2,
+        _ => false,
+    }
+}
+
+/// Whether the first letters leave any hope, which spares most words the long way.
+fn may_begin(typed: &[u8], word: &[u8]) -> bool {
+    match (typed, word) {
+        ([a, b, ..], [x, y, ..]) => a == x || b == x || a == y || (is_near(*a, *x) && b == y),
+        _ => false,
+    }
+}
+
+/// How much went wrong if somebody meant the beginning of `word`, and how many letters of it are typed.
+fn slips(typed: &[u8], word: &[u8], most: f32) -> Option<(f32, usize)> {
+    let wide = word.len().min(typed.len() + 2);
+    let mut older = [0.0_f32; 32];
+    let mut last = [0.0_f32; 32];
+    let mut now = [0.0_f32; 32];
+    if wide >= last.len() || typed.len() >= last.len() {
+        return None;
+    }
+    for (at, cell) in last.iter_mut().enumerate().take(wide + 1) {
+        *cell = at as f32 * 4.5;
+    }
+    for i in 1..=typed.len() {
+        now[0] = i as f32 * 4.5;
+        let mut least = now[0];
+        for j in 1..=wide {
+            let (t, w) = (typed[i - 1], word[j - 1]);
+            let swap = if t == w {
+                0.0
+            } else if is_near(t, w) {
+                3.0
+            } else {
+                5.5
+            };
+            // The same letter twice, or once too few, happens more easily than another one.
+            let extra = if i > 1 && typed[i - 2] == t { 2.8 } else { 4.5 };
+            let missing = if j > 1 && word[j - 2] == w { 2.8 } else { 4.5 };
+            let mut best = (last[j - 1] + swap).min(last[j] + extra).min(now[j - 1] + missing);
+            if i > 1 && j > 1 && t == word[j - 2] && typed[i - 2] == w {
+                best = best.min(older[j - 2] + 3.4);
+            }
+            now[j] = best;
+            least = least.min(best);
+        }
+        if least > most {
+            return None;
+        }
+        older = last;
+        last = now;
+    }
+    let (used, cost) =
+        (0..=wide).map(|at| (at, last[at])).min_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))?;
+    (cost <= most).then_some((cost, used))
+}
+
+/// The word with large letters where the user has begun with them, or where a sentence begins.
+fn shaped(word: &str, typed: &str, before: Option<&str>, language: &str) -> String {
+    let letters = typed.chars().filter(|letter| letter.is_alphabetic()).count();
+    if letters > 1 && typed.chars().filter(|letter| letter.is_alphabetic()).all(char::is_uppercase) {
+        return word.chars().map(|letter| upper(letter, language)).collect();
+    }
+    let is_large = match typed.chars().next() {
+        Some(first) => first.is_uppercase(),
+        None => before == Some(""),
+    };
+    let mut rest = word.chars();
+    match rest.next() {
+        Some(first) if is_large => upper(first, language) + rest.as_str(),
+        _ => word.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A word, how rare it is, and the words after it with how rare they are there.
+    type Word<'a> = (&'a str, u8, &'a [(&'a str, u8)]);
+
+    /// A list as `make.py` writes it. The pairs name words by their text.
+    fn lexicon(words: &[Word]) -> Lexicon {
+        let mut words = words.to_vec();
+        words.sort_by_key(|(word, ..)| plain(word));
+        let number = |word: &str| words.iter().position(|(other, ..)| *other == word).unwrap() as u32;
+        let mut data = b"CYW1".to_vec();
+        data.extend((words.len() as u32).to_le_bytes());
+        data.extend((words.iter().map(|(.., pairs)| pairs.len()).sum::<usize>() as u32).to_le_bytes());
+        words
+            .iter()
+            .for_each(|(word, rare, pairs)| data.extend([word.len() as u8, *rare, pairs.len() as u8]));
+        words.iter().for_each(|(word, ..)| data.extend(word.as_bytes()));
+        for (second, rare) in words.iter().flat_map(|(.., pairs)| pairs.iter()) {
+            data.extend(&number(second).to_le_bytes()[..3]);
+            data.push(*rare);
+        }
+        Lexicon::read(data).unwrap()
+    }
+
+    fn turkish() -> Lexicon {
+        lexicon(&[
+            ("", 0, &[("bu", 30), ("umarım", 50)]),
+            ("bu", 50, &[("akşam", 30), ("iş", 40)]),
+            ("akşam", 80, &[]),
+            ("aksam", 150, &[]),
+            ("iş", 70, &[]),
+            ("umarım", 90, &[]),
+            ("umut", 95, &[]),
+            ("çok", 50, &[]),
+            ("değil", 55, &[]),
+            ("merhaba", 85, &[]),
+            ("İstanbul", 100, &[]),
+            ("yazarken", 110, &[]),
+            ("yazarak", 115, &[]),
+        ])
+    }
+
+    fn guesses(text: &str) -> Vec<String> {
+        guess(&turkish(), &Learned::default(), text, "tr").words
+    }
+
+    #[test]
+    fn a_word_is_finished() {
+        assert_eq!(guesses("Um"), ["Umarım", "Umut"]);
+        assert_eq!(guesses("yazark"), ["yazarken", "yazarak"]);
+        assert_eq!(guesses("UMU")[0], "UMUT");
+        assert_eq!(guesses("ist")[0], "İstanbul");
+    }
+
+    #[test]
+    fn the_word_before_counts() {
+        assert_eq!(guesses("bu a")[0], "akşam");
+        assert_eq!(guesses("bu ")[..2], ["akşam", "iş"]);
+        assert_eq!(guesses("Tamam. ")[0], "Bu");
+        assert_eq!(guesses("")[0], "Bu");
+    }
+
+    #[test]
+    fn marks_can_be_left_out() {
+        assert_eq!(guesses("aks")[0], "akşam");
+        assert_eq!(guesses("cok"), ["çok"]);
+        assert_eq!(guess(&turkish(), &Learned::default(), "degil", "tr").fix.as_deref(), Some("değil"));
+    }
+
+    #[test]
+    fn slips_of_the_finger_are_seen() {
+        assert_eq!(guesses("merhsba")[0], "merhaba");
+        assert_eq!(guesses("mehraba")[0], "merhaba");
+        assert_eq!(guesses("merhab")[0], "merhaba");
+        assert_eq!(guess(&turkish(), &Learned::default(), "merhsba", "tr").fix.as_deref(), Some("merhaba"));
+        // What is a word stays one.
+        assert_eq!(guess(&turkish(), &Learned::default(), "aksam", "tr").fix, None);
+    }
+
+    #[test]
+    fn habits_are_learned() {
+        let lexicon = turkish();
+        let mut learned = Learned::default();
+        for _ in 0..3 {
+            learn(&mut learned, "selam Umut ", "tr");
+            learn(&mut learned, "bu Kadıköy", "tr");
+        }
+        assert_eq!(guess(&lexicon, &learned, "selam ", "tr").words[0], "Umut");
+        assert_eq!(guess(&lexicon, &learned, "selam um", "tr").words[0], "Umut");
+        assert_eq!(guess(&lexicon, &learned, "bu ", "tr").words[0], "Kadıköy");
+        assert_eq!(guess(&lexicon, &learned, "kadi", "tr").words[0], "Kadıköy");
+        assert_eq!(learned.own_words(&lexicon, "tr"), ["Kadıköy"]);
+        learned.forget("Kadıköy", "tr");
+        assert!(learned.own_words(&lexicon, "tr").is_empty());
+        assert_ne!(guess(&lexicon, &learned, "bu ", "tr").words[0], "Kadıköy");
+    }
+
+    #[test]
+    fn one_slip_is_not_a_habit() {
+        let mut learned = Learned::default();
+        learn(&mut learned, "Yapmaso", "tr");
+        assert!(guess(&turkish(), &learned, "yapm", "tr").words.is_empty());
+    }
+
+    #[test]
+    fn habits_survive() {
+        let folder = std::env::temp_dir().join(format!("copyard-words-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("learned.tr");
+        let mut learned = Learned::load(&file);
+        learn(&mut learned, "selam Umut", "tr");
+        learn(&mut learned, "selam Umut", "tr");
+        learned.save().unwrap();
+        assert_eq!(guess(&turkish(), &Learned::load(&file), "selam ", "tr").words[0], "Umut");
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_broken_list_is_refused() {
+        assert!(Lexicon::read(b"CYW1\x05\0\0\0\0\0\0\0".to_vec()).is_none());
+        assert!(Lexicon::read(Vec::new()).is_none());
+    }
+}

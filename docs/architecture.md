@@ -147,6 +147,14 @@ next one down before the last one is up. Android gives a keyboard no say in who 
 one was chosen before it. It goes back there after a clip, unless somebody has typed with it, because then it is the
 keyboard of the user.
 
+The guesses over the letters come from `words.rs` in `copyard-mobile`. It has a list for each language with the words,
+how likely they are, and which words often follow. `tools/words/make.py` counts them in the subtitles of films and in
+the sentences of Tatoeba. What the user types is counted on top of that. A list is a few megabytes, and it leaves the
+memory when the keyboard closes.
+
+`translation.rs` runs the models of Firefox with [fxtranslate](https://crates.io/crates/fxtranslate).
+`tools/translation/make.py` writes the list of the models, with their size and their hash.
+
 `Frame.kt` decides where the keyboard stands. A floating one has a window as large as the screen, and tells Android that
 only the panel takes touches.
 

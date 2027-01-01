@@ -84,27 +84,26 @@ fun SettingsScreen(onDevices: () -> Unit, onKeyboard: () -> Unit, onLicenses: ()
                         Switch(Prefs.hasLock, { on -> Lock.ask(activity) { if (it) Lock.change(on) } })
                     }
                 }
-                Line(stringResource(R.string.how_many))
-                Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), Arrangement.spacedBy(8.dp)) {
-                    for (number in listOf(1_000, 5_000, 20_000, 0)) {
-                        Chip(if (number == 0) stringResource(R.string.no_limit) else "%,d".format(number), chosen.maxClips == number, Modifier.weight(1f, fill = false)) {
-                            scope.launch { choices = Clips.choose { put("max_clips", number) } }
+                Part {
+                    Line(stringResource(R.string.how_many))
+                    Row(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 18.dp), Arrangement.spacedBy(8.dp)) {
+                        for (number in listOf(1_000, 5_000, 20_000, 0)) {
+                            Chip(if (number == 0) stringResource(R.string.no_limit) else "%,d".format(number), chosen.maxClips == number, Modifier.weight(1f, fill = false)) {
+                                scope.launch { choices = Clips.choose { put("max_clips", number) } }
+                            }
                         }
                     }
                 }
             }
         }
         Sheet(stringResource(R.string.look)) {
-            Row(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
-                val names = listOf(R.string.look_system, R.string.look_light, R.string.look_dark)
-                Prefs.Look.entries.forEach { look -> Chip(stringResource(names[look.ordinal]), Prefs.look == look) { Prefs.changeLook(look) } }
-            }
+            Part { Looks(Modifier.padding(20.dp)) }
             Line(stringResource(R.string.tap_copies), help = stringResource(R.string.tap_copies_help)) { Switch(Prefs.tapCopies, Prefs::changeTapCopies) }
         }
         choices?.let { chosen ->
             var name by remember(chosen.name) { mutableStateOf(TextFieldValue(chosen.name, TextRange(chosen.name.length))) }
             Sheet(stringResource(R.string.this_device), note = stringResource(R.string.this_device_help)) {
-                Field(name, chosen.name, Modifier.padding(12.dp), onDone = { scope.launch { choices = Clips.choose { put("name", name.text.trim()) } } }) { name = it }
+                Part { Field(name, chosen.name, Modifier.padding(16.dp), onDone = { scope.launch { choices = Clips.choose { put("name", name.text.trim()) } } }) { name = it } }
             }
         }
         Sheet(note = stringResource(R.string.about_text, BuildConfig.VERSION_NAME)) {
@@ -113,6 +112,12 @@ fun SettingsScreen(onDevices: () -> Unit, onKeyboard: () -> Unit, onLicenses: ()
             Line(stringResource(R.string.licenses), icon = R.drawable.ic_document, onClick = onLicenses)
         }
     }
+}
+
+@Composable
+fun Looks(modifier: Modifier) = Row(modifier, Arrangement.spacedBy(8.dp)) {
+    val names = listOf(R.string.look_system, R.string.look_light, R.string.look_dark)
+    Prefs.Look.entries.forEach { look -> Chip(stringResource(names[look.ordinal]), Prefs.look == look) { Prefs.changeLook(look) } }
 }
 
 /** Screenshots as clips. Android has to allow it first. */

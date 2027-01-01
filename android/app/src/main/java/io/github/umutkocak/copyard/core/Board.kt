@@ -112,6 +112,11 @@ object Board {
         runCatching { context.getSystemService<ClipboardManager>()?.setPrimaryClip(ClipData.newPlainText(LABEL, text)) }
     }
 
+    /** Puts a file on the clipboard that other apps may read. It is none of the clips. */
+    fun putFile(context: Context, uri: Uri, kind: String) = runCatching {
+        context.getSystemService<ClipboardManager>()?.setPrimaryClip(ClipData(ClipDescription(LABEL, arrayOf(kind)), ClipData.Item(uri)))
+    }.isSuccess
+
     private suspend fun dataOf(context: Context, clip: Clip, isPlain: Boolean): ClipData? {
         if (clip.face is Face.Image) {
             val uri = fileOf(context, clip) ?: return null

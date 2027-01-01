@@ -122,9 +122,21 @@ A device that you remove gets nothing new, but it keeps what it has. If you lose
 passwords that were in clips Copyard did not recognize.
 
 On the phone, the clips are in the private folder of the app, which other apps cannot open. They are left out of
-the backup of Android. The keyboard of Copyard stores nothing you type and sends it nowhere. To suggest words, it asks
-the spell checker that is set up on the phone, as most text fields of Android do, and you can turn that off. It never
-asks about passwords. While it is the chosen keyboard, it keeps every copy, except what its app marks as private.
+the backup of Android. The keyboard of Copyard sends nothing you type anywhere. While it is the chosen keyboard, it keeps every copy, except
+what its app marks as private. What else it does with your words:
+
+- **Suggestions.** To guess what you mean, the keyboard counts the words you type and which of them follow each other.
+  The counts stay on the phone, in the private folder of the app. It learns nothing from passwords, and nothing in
+  fields whose app asks for that, such as a private tab of a browser. You can look at the words only you use, delete
+  them, and turn the learning off.
+- **Translation** is done on the phone, with the models Mozilla made for Firefox. Only when you ask for a language, its
+  models are loaded from the internet.
+- **Speaking.** The speech recognition of the phone listens, in most cases the one of Google. Copyard takes the one that
+  works without the internet if the phone has it for your language. Otherwise, what you say can go to the maker of the
+  speech recognition, as with any other keyboard. Copyard stores no sound.
+- **GIFs and stickers** come from [KLIPY](https://klipy.com), but only after you have agreed. KLIPY gets what you search
+  for and the language of the phone, and sees your internet address. It hears nothing else you type, and Copyard sends
+  nothing that says who you are.
 
 If you turn on “Save screenshots”, every new screenshot of the phone becomes a clip, also on your other devices. Android
 has no permission for screenshots alone, so it asks for all pictures. Copyard only looks into the folder with the

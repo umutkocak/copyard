@@ -63,6 +63,10 @@ object Prefs {
     var look by mutableStateOf(Look.System)
         private set
 
+    /** The keyboard begins with the clips instead of the letters, for those who type with another one. */
+    var opensClips by mutableStateOf(false)
+        private set
+
     /** The keyboard gives way to the one before it once a clip is in the field. */
     var goesBack by mutableStateOf(true)
         private set
@@ -102,6 +106,26 @@ object Prefs {
     var vibrates by mutableStateOf(true)
         private set
 
+    /** The keyboard remembers the words the user types, to guess them better. */
+    var learns by mutableStateOf(true)
+        private set
+
+    /** A word that is surely wrong is put right with the space after it. */
+    var corrects by mutableStateOf(false)
+        private set
+
+    /** The languages that were chosen last for a translation. `null` follows the keyboard. */
+    var translatesFrom: String?
+        get() = store.getString("translate_from", null)
+        private set(value) = store.edit { putString("translate_from", value) }
+    var translatesTo: String?
+        get() = store.getString("translate_to", null)
+        private set(value) = store.edit { putString("translate_to", value) }
+
+    /** The user has agreed that KLIPY hears what they search for. */
+    var allowsGifs by mutableStateOf(false)
+        private set
+
     /** Offers words and clips that fit what is being typed. */
     var offersWords by mutableStateOf(true)
         private set
@@ -115,6 +139,7 @@ object Prefs {
         takesShots = store.getBoolean("takes_shots", false)
         takesIn = store.getBoolean("takes_in", true)
         tapCopies = store.getBoolean("tap_copies", false)
+        opensClips = store.getBoolean("opens_clips", false)
         goesBack = store.getBoolean("goes_back", true)
         hasLock = store.getBoolean("lock", false)
         goesOn = store.getBoolean("goes_on", true)
@@ -125,6 +150,9 @@ object Prefs {
         floatsAt = store.getFloat("float_x", 0.5f) to store.getFloat("float_y", 0.8f)
         hasDigits = store.getBoolean("digits", true)
         vibrates = store.getBoolean("vibrates", true)
+        learns = store.getBoolean("learns", true)
+        corrects = store.getBoolean("corrects", false)
+        allowsGifs = store.getBoolean("gifs", false)
         offersWords = store.getBoolean("offers_words", true)
         tone = store.getInt("tone", 0)
         look = Look.entries.getOrElse(store.getInt("look", 0)) { Look.System }
@@ -144,6 +172,11 @@ object Prefs {
     fun changeTapCopies(on: Boolean) {
         tapCopies = on
         store.edit { putBoolean("tap_copies", on) }
+    }
+
+    fun changeOpensClips(on: Boolean) {
+        opensClips = on
+        store.edit { putBoolean("opens_clips", on) }
     }
 
     fun changeGoesBack(on: Boolean) {
@@ -194,6 +227,26 @@ object Prefs {
     fun changeVibrates(on: Boolean) {
         vibrates = on
         store.edit { putBoolean("vibrates", on) }
+    }
+
+    fun changeLearns(on: Boolean) {
+        learns = on
+        store.edit { putBoolean("learns", on) }
+    }
+
+    fun changeCorrects(on: Boolean) {
+        corrects = on
+        store.edit { putBoolean("corrects", on) }
+    }
+
+    fun changeTranslates(from: String, to: String) {
+        translatesFrom = from
+        translatesTo = to
+    }
+
+    fun changeAllowsGifs(on: Boolean) {
+        allowsGifs = on
+        store.edit { putBoolean("gifs", on) }
     }
 
     fun changeOffersWords(on: Boolean) {

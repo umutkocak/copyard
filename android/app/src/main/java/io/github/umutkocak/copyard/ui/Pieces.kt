@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun Symbol(@DrawableRes icon: Int, modifier: Modifier = Modifier, tint: Color = LocalPalette.current.ink2, size: Dp = 20.dp, label: String? = null) {
@@ -190,16 +192,18 @@ fun Line(
     val palette = LocalPalette.current
     Row(
         modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(palette.sheet)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .defaultMinSize(minHeight = 58.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        Arrangement.spacedBy(12.dp),
+            .defaultMinSize(minHeight = 70.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        Arrangement.spacedBy(20.dp),
         Alignment.CenterVertically,
     ) {
-        if (icon != null) Tile(icon, tint ?: palette.ink2)
-        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Words(title, style = Type.body)
-            if (help != null) Words(help, style = Type.small.copy(fontSize = androidx.compose.ui.unit.TextUnit(12.5f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = androidx.compose.ui.unit.TextUnit(17f, androidx.compose.ui.unit.TextUnitType.Sp)), color = palette.ink3)
+        if (icon != null) Symbol(icon, tint = tint ?: palette.ink2, size = 24.dp)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Words(title, style = Type.body.copy(fontSize = 16.sp, lineHeight = 21.sp))
+            if (help != null) Words(help, style = Type.small.copy(fontSize = 13.sp, lineHeight = 17.5.sp), color = palette.ink3)
         }
         control()
     }
