@@ -135,7 +135,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [format, clippy, test, dependencies]
+    needs: [format, clippy, test, android, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
