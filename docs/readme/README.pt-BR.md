@@ -242,6 +242,7 @@ Cada comando mostra texto simples para você ou JSON para um script. `copyard he
 - **O teclado do telefone** também digita, com acentos, emojis e sugestões. Ele cola vários clipes um por um em um
   formulário e, depois de um único clipe, o seu teclado de sempre volta. Há também um widget e um bloqueio com digital ou
   rosto.
+- **As capturas de tela** do telefone viram clipes sozinhas, se você ativar isso.
 - Senhas, chaves e arquivos copiados ficam onde estão. O que você exclui é excluído em todos.
 
 ## Privado desde o início

@@ -147,6 +147,12 @@ next one down before the last one is up. Android gives a keyboard no say in who 
 one was chosen before it. It goes back there after a clip, unless somebody has typed with it, because then it is the
 keyboard of the user.
 
+`Frame.kt` decides where the keyboard stands. A floating one has a window as large as the screen, and tells Android that
+only the panel takes touches.
+
+Screenshots come in through `Shots.kt`. Android starts a job when there is a new picture, even while Copyard is closed, so
+nothing has to run or wait for it.
+
 The emojis are in `res/raw/emoji.txt`, which `tools/emoji/make.py` makes from the list of Unicode.
 
 ## Liquid Glass

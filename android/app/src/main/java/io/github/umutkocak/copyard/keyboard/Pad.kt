@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -56,7 +57,7 @@ import kotlin.math.roundToInt
 
 private val GAP_X = 5.dp
 private val GAP_Y = 9.dp
-private val BUBBLE = 46.dp
+private val BUBBLE = 48.dp
 
 /**
  * The keys themselves. One place looks after all fingers, because they touch more than one key at a time and
@@ -140,7 +141,7 @@ private fun Preview(fingers: Fingers) {
     val spot = fingers.preview ?: return
     val palette = LocalPalette.current
     val density = LocalDensity.current
-    val width = with(density) { maxOf((spot.right - spot.left).toDp() + 8.dp, 44.dp) }
+    val width = with(density) { maxOf((spot.right - spot.left).toDp() + 8.dp, 52.dp) }
     Box(
         Modifier
             .offset {
@@ -149,12 +150,14 @@ private fun Preview(fingers: Fingers) {
             }
             .width(width)
             .height(BUBBLE)
-            .shadow(5.dp, RoundedCornerShape(12.dp))
-            .background(if (palette.isDark) Color(0xFF414855) else Color.White, RoundedCornerShape(12.dp))
+            .shadow(5.dp, CircleShape)
+            .background(if (palette.isDark) Color(0xFF3A404D) else Color.White, CircleShape)
             .clearAndSetSemantics {},
         Alignment.Center,
     ) {
-        Words(fingers.shown(spot.key.text), style = Type.body.copy(fontSize = 27.sp, lineHeight = 32.sp), lines = 1)
+        Words(fingers.shown(spot.key.text), style = Type.body.copy(fontSize = 26.sp, lineHeight = 31.sp), lines = 1)
+        // There is more for those who hold it.
+        if (spot.key.more.isNotEmpty()) Words("…", Modifier.align(Alignment.BottomCenter).offset(y = 1.dp), Type.small.copy(lineHeight = 14.sp), palette.ink2, 1)
     }
 }
 
@@ -168,7 +171,7 @@ private fun Options(fingers: Fingers) {
             .offset { IntOffset(popup.left.roundToInt(), (popup.spot.top + GAP_Y.toPx() / 2 - BUBBLE.toPx()).roundToInt()) }
             .height(BUBBLE)
             .shadow(8.dp, RoundedCornerShape(14.dp))
-            .background(if (palette.isDark) Color(0xFF414855) else Color.White, RoundedCornerShape(14.dp))
+            .background(if (palette.isDark) Color(0xFF3A404D) else Color.White, RoundedCornerShape(14.dp))
             .padding(vertical = 3.dp)
             .clearAndSetSemantics {},
     ) {
@@ -184,12 +187,11 @@ private fun Options(fingers: Fingers) {
 @Composable
 private fun Cap(key: Key, caps: Caps, writer: Writer, fingers: Fingers, spaceLabel: String, @DrawableRes enterIcon: Int, isDown: () -> Boolean) {
     val palette = LocalPalette.current
-    val ground = when (key.act) {
-        Act.Type, Act.Space -> if (palette.isDark) Color(0xFF343A45) else Color.White
-        Act.Enter -> palette.accent
-        else -> if (palette.isDark) Color(0xFF262B34) else Color(0xFFD8DFEC)
+    val ground = when {
+        key.act == Act.Enter -> palette.accent
+        key.isQuiet -> palette.quietKey
+        else -> palette.key
     }
-    val shade = if (palette.isDark) Color.Black.copy(alpha = 0.4f) else Color(0xFF8C97AC).copy(alpha = 0.55f)
     val wash = palette.ink.copy(alpha = 0.14f)
     val isLarge = (key.act == Act.Type || key.act == Act.Shift) && caps.isLarge(writer)
     val label = when (key.act) {
@@ -200,7 +202,7 @@ private fun Cap(key: Key, caps: Caps, writer: Writer, fingers: Fingers, spaceLab
         Act.Enter -> stringResource(R.string.enter)
         Act.Signs -> "?123"
         Act.MoreSigns -> "=\\<"
-        Act.Letters -> "abc"
+        Act.Letters -> "ABC"
         Act.Emoji -> stringResource(R.string.emojis)
         Act.Globe -> stringResource(R.string.other_keyboard)
     }
@@ -215,8 +217,8 @@ private fun Cap(key: Key, caps: Caps, writer: Writer, fingers: Fingers, spaceLab
                 }
             }
             .drawBehind {
-                val corner = CornerRadius(10.dp.toPx())
-                drawRoundRect(shade, Offset(0f, 1.dp.toPx()), size, corner)
+                // The keys at both ends of the lowest row are round, so that the thumb aims at the right one.
+                val corner = CornerRadius(if (key.isRound) size.height / 2 else 8.dp.toPx())
                 drawRoundRect(ground, Offset.Zero, size, corner)
                 if (isDown()) drawRoundRect(wash, Offset.Zero, size, corner)
             },
@@ -224,7 +226,7 @@ private fun Cap(key: Key, caps: Caps, writer: Writer, fingers: Fingers, spaceLab
     ) {
         when (key.act) {
             Act.Type -> {
-                Words(label, style = Type.body.copy(fontSize = 21.sp), lines = 1)
+                Words(label, style = Type.body.copy(fontSize = 22.sp, lineHeight = 27.sp), lines = 1)
                 if (key.hint.isNotEmpty()) {
                     Words(key.hint, Modifier.align(Alignment.TopEnd).padding(end = 3.dp), Type.small.copy(fontSize = 9.5.sp, lineHeight = 13.sp), palette.ink3, 1)
                 }

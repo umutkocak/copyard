@@ -246,6 +246,7 @@ Jeder Befehl gibt einfachen Text für dich aus oder JSON für ein Skript. `copya
 - **Die Tastatur auf dem Telefon** schreibt auch, mit Akzenten, Emojis und Vorschlägen. Sie setzt mehrere Clips
   nacheinander in ein Formular ein, und nach einem einzelnen Clip kommt deine gewohnte Tastatur zurück. Dazu gibt es ein
   Widget und eine Sperre mit Finger oder Gesicht.
+- **Screenshots** vom Telefon werden von selbst zu Clips, wenn du das einschaltest.
 - Passwörter, Schlüssel und kopierte Dateien bleiben, wo sie sind. Was du löschst, wird überall gelöscht.
 
 ## Von Anfang an privat

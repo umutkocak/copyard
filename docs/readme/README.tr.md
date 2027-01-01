@@ -241,6 +241,7 @@ yapabildiğini gösterir.
   klavyesini açtığınızda gelir.
 - **Telefonun klavyesi** yazı da yazar: aksanlı harfler, emojiler ve öneriler. Birkaç klibi bir forma sırayla yapıştırır,
   tek klipten sonra her zamanki klavyeniz geri gelir. Bir widget ve parmak izi ya da yüz ile kilit de vardır.
+- **Ekran görüntüleri** kendiliğinden klip olur, açarsanız.
 - Şifreler, anahtarlar ve kopyalanan dosyalar oldukları yerde kalır. Sildikleriniz her yerden silinir.
 
 ## Gizlilik en baştan düşünüldü

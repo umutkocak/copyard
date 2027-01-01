@@ -165,7 +165,9 @@ private fun BoxScope.Picture(clip: Clip) {
     val ratio = picture.width / picture.height.toFloat()
     // A very long or very wide one is shown whole, before itself as a blur of color.
     val isOdd = ratio > 2.6f || ratio < 0.42f
-    Image(picture, null, Modifier.matchParentSize().graphicsLayer { alpha = if (isOdd) 0.25f else 1f }, contentScale = ContentScale.Crop)
+    // One knows the picture of a screen by its top.
+    val place = if (ratio < 0.8f) Alignment.TopCenter else Alignment.Center
+    Image(picture, null, Modifier.matchParentSize().graphicsLayer { alpha = if (isOdd) 0.25f else 1f }, place, ContentScale.Crop)
     if (isOdd) Image(picture, null, Modifier.matchParentSize().padding(10.dp), contentScale = ContentScale.Fit)
     Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.42f))))
 }

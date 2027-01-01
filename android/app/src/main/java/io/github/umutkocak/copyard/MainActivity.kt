@@ -34,6 +34,7 @@ import io.github.umutkocak.copyard.core.Board
 import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Prefs
+import io.github.umutkocak.copyard.core.Shots
 import io.github.umutkocak.copyard.core.Presence
 import io.github.umutkocak.copyard.ui.CopyardTheme
 import io.github.umutkocak.copyard.ui.DevicesScreen
@@ -123,8 +124,9 @@ class MainActivity : ComponentActivity() {
         read(intent)
     }
 
-    /** The camera app may have read the code of another device. */
+    /** The camera app may have read the code of another device, or the keyboard opens its settings. */
     private fun read(intent: Intent) {
+        if (intent.action == OPEN_KEYBOARD) state.go(Place.Keyboard)
         val link = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW && it.scheme == "copyard" } ?: return
         state.ticket = link.toString()
         state.go(Place.Devices)
@@ -148,6 +150,14 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // Android shows the clipboard only to a window that has the focus.
-        if (hasFocus && Prefs.takesIn) lifecycleScope.launch { Board.take(this@MainActivity) }
+        if (!hasFocus) return
+        lifecycleScope.launch {
+            if (Prefs.takesIn) Board.take(this@MainActivity)
+            Shots.take(this@MainActivity)
+        }
+    }
+
+    companion object {
+        const val OPEN_KEYBOARD = "io.github.umutkocak.copyard.KEYBOARD"
     }
 }

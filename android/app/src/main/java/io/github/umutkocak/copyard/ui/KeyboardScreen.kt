@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -25,6 +28,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.keyboard.Layout
+import kotlin.math.roundToInt
 
 /** How far the user is with the keyboard of Copyard. */
 private enum class KeyboardState { Off, On, Chosen }
@@ -37,6 +41,12 @@ private fun keyboardState(context: Context): KeyboardState {
         methods.any { it.packageName == context.packageName } -> KeyboardState.On
         else -> KeyboardState.Off
     }
+}
+
+@Composable
+private fun Measure(name: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    Line(name)
+    Slider(value.toFloat(), { onChange(it.roundToInt()) }, Modifier.padding(horizontal = 16.dp).semantics { contentDescription = name }, valueRange = range.first.toFloat()..range.last.toFloat())
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -86,11 +96,8 @@ fun KeyboardScreen(onBack: () -> Unit) {
                 Chip(stringResource(R.string.look_system), Prefs.layout == null) { Prefs.changeLayout(null) }
                 Layout.entries.forEach { layout -> Chip(layout.title, Prefs.layout == layout.name) { Prefs.changeLayout(layout.name) } }
             }
-            Line(stringResource(R.string.key_size))
-            Choice {
-                val names = listOf(R.string.size_low, R.string.size_normal, R.string.size_high)
-                Prefs.Size.entries.forEach { size -> Chip(stringResource(names[size.ordinal]), Prefs.keySize == size) { Prefs.changeKeySize(size) } }
-            }
+            Measure(stringResource(R.string.key_size), Prefs.rowHeight, Prefs.ROWS, Prefs::changeRowHeight)
+            Measure(stringResource(R.string.raise), Prefs.raise, Prefs.RAISES, Prefs::changeRaise)
             Line(stringResource(R.string.digits)) { Switch(Prefs.hasDigits, Prefs::changeDigits) }
             Line(stringResource(R.string.offers_words), help = stringResource(R.string.offers_words_help)) { Switch(Prefs.offersWords, Prefs::changeOffersWords) }
             Line(stringResource(R.string.vibrates)) { Switch(Prefs.vibrates, Prefs::changeVibrates) }

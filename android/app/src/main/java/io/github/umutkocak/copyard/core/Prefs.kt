@@ -12,7 +12,12 @@ import androidx.core.content.edit
 object Prefs {
     enum class Look { System, Light, Dark }
 
-    enum class Size { Low, Normal, High }
+    /** Where the keyboard stands. */
+    enum class Stand { Full, Left, Right, Floating }
+
+    const val ROW = 50
+    val ROWS = 40..66
+    val RAISES = 0..140
 
     private lateinit var store: SharedPreferences
 
@@ -37,6 +42,15 @@ object Prefs {
     /** The tone of skin that was picked last, from 1 to 5. 0 is the yellow one. */
     var tone by mutableIntStateOf(0)
         private set
+
+    /** Every screenshot becomes a clip. */
+    var takesShots by mutableStateOf(false)
+        private set
+
+    /** When the last screenshot was made that is a clip, in seconds, and its number among the pictures. */
+    var lastShot: Pair<Long, Long>
+        get() = store.getLong("shot_time", 0) to store.getLong("shot_id", 0)
+        set(value) = store.edit { putLong("shot_time", value.first).putLong("shot_id", value.second) }
 
     /** Takes in what was copied elsewhere whenever Copyard opens. */
     var takesIn by mutableStateOf(true)
@@ -65,11 +79,23 @@ object Prefs {
     var layout by mutableStateOf<String?>(null)
         private set
 
-    var keySize by mutableStateOf(Size.Normal)
+    /** How high a row of keys is, in dp. */
+    var rowHeight by mutableIntStateOf(ROW)
+        private set
+
+    /** How far the keyboard is above the lower edge, in dp, for those whose thumb does not reach down there. */
+    var raise by mutableIntStateOf(0)
+        private set
+
+    var stand by mutableStateOf(Stand.Full)
+        private set
+
+    /** Where the floating keyboard is, as parts of the room there is: 0 is left and on top. */
+    var floatsAt by mutableStateOf(0.5f to 0.8f)
         private set
 
     /** The keyboard has a row of its own for the numbers. */
-    var hasDigits by mutableStateOf(false)
+    var hasDigits by mutableStateOf(true)
         private set
 
     /** The phone answers each key with a short tremble. */
@@ -86,14 +112,18 @@ object Prefs {
 
     fun open(context: Context) {
         store = context.getSharedPreferences("copyard", Context.MODE_PRIVATE)
+        takesShots = store.getBoolean("takes_shots", false)
         takesIn = store.getBoolean("takes_in", true)
         tapCopies = store.getBoolean("tap_copies", false)
         goesBack = store.getBoolean("goes_back", true)
         hasLock = store.getBoolean("lock", false)
         goesOn = store.getBoolean("goes_on", true)
         layout = store.getString("layout", null)
-        keySize = Size.entries.getOrElse(store.getInt("key_size", 1)) { Size.Normal }
-        hasDigits = store.getBoolean("digits", false)
+        rowHeight = store.getInt("row_height", ROW).coerceIn(ROWS)
+        raise = store.getInt("raise", 0).coerceIn(RAISES)
+        stand = Stand.entries.getOrElse(store.getInt("stand", 0)) { Stand.Full }
+        floatsAt = store.getFloat("float_x", 0.5f) to store.getFloat("float_y", 0.8f)
+        hasDigits = store.getBoolean("digits", true)
         vibrates = store.getBoolean("vibrates", true)
         offersWords = store.getBoolean("offers_words", true)
         tone = store.getInt("tone", 0)
@@ -104,6 +134,11 @@ object Prefs {
     fun changeTakesIn(on: Boolean) {
         takesIn = on
         store.edit { putBoolean("takes_in", on) }
+    }
+
+    fun changeTakesShots(on: Boolean) {
+        takesShots = on
+        store.edit { putBoolean("takes_shots", on) }
     }
 
     fun changeTapCopies(on: Boolean) {
@@ -131,9 +166,24 @@ object Prefs {
         store.edit { putString("layout", new) }
     }
 
-    fun changeKeySize(new: Size) {
-        keySize = new
-        store.edit { putInt("key_size", new.ordinal) }
+    fun changeRowHeight(new: Int) {
+        rowHeight = new.coerceIn(ROWS)
+        store.edit { putInt("row_height", rowHeight) }
+    }
+
+    fun changeRaise(new: Int) {
+        raise = new.coerceIn(RAISES)
+        store.edit { putInt("raise", raise) }
+    }
+
+    fun changeStand(new: Stand) {
+        stand = new
+        store.edit { putInt("stand", new.ordinal) }
+    }
+
+    fun changeFloatsAt(x: Float, y: Float) {
+        floatsAt = x.coerceIn(0f, 1f) to y.coerceIn(0f, 1f)
+        store.edit { putFloat("float_x", floatsAt.first).putFloat("float_y", floatsAt.second) }
     }
 
     fun changeDigits(on: Boolean) {

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -381,13 +382,18 @@ private fun ChoiceBar(state: LibraryState, onCopy: () -> Unit, onStack: () -> Un
 private fun Chips(state: LibraryState) {
     val palette = LocalPalette.current
     val overview = state.overview
+    val showsKinds = state.isSearching || state.words.isNotEmpty() || state.kind != null
+    val row = rememberLazyListState()
+    // A row keeps what it shows when something comes in front of it, and then nobody would see the kinds.
+    LaunchedEffect(showsKinds) { row.scrollToItem(0) }
     LazyRow(
         Modifier.fillMaxWidth(),
+        row,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Whoever searches may know what it was. Otherwise these would only be in the way.
-        if (state.isSearching || state.words.isNotEmpty() || state.kind != null) {
+        if (showsKinds) {
             items(Kinds.entries.size, { "k$it" }) { at ->
                 val kind = Kinds.entries[at]
                 Chip(stringResource(kind.label), state.kind == kind, icon = kind.icon) { state.kind = kind.takeIf { it != state.kind } }
@@ -612,6 +618,7 @@ private fun Nothing(state: LibraryState, found: Found, modifier: Modifier, onDev
         ) {
             Line(stringResource(R.string.way_devices), help = stringResource(R.string.way_devices_help), icon = R.drawable.ic_devices, tint = palette.accentInk, onClick = onDevices)
             Line(stringResource(R.string.way_keyboard), help = stringResource(R.string.way_keyboard_help), icon = R.drawable.ic_keyboard, tint = palette.folder(7), onClick = onKeyboard)
+            ShotsLine(R.drawable.ic_screenshot, palette.folder(3))
             Line(stringResource(R.string.way_share), help = stringResource(R.string.way_share_help), icon = R.drawable.ic_share, tint = palette.folder(4))
         }
     }

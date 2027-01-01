@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.DrawableRes
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,13 +31,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.umutkocak.copyard.BuildConfig
@@ -44,6 +46,7 @@ import io.github.umutkocak.copyard.core.Choices
 import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Prefs
+import io.github.umutkocak.copyard.core.Shots
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,6 +72,7 @@ fun SettingsScreen(onDevices: () -> Unit, onKeyboard: () -> Unit, onLicenses: ()
         }
         Sheet(stringResource(R.string.saving), note = stringResource(R.string.saving_note)) {
             Line(stringResource(R.string.take_in), help = stringResource(R.string.take_in_help)) { Switch(Prefs.takesIn, Prefs::changeTakesIn) }
+            ShotsLine()
             choices?.let { chosen ->
                 Line(stringResource(R.string.skip_secrets), help = stringResource(R.string.skip_secrets_help)) {
                     Switch(chosen.skipsSecrets, { on -> scope.launch { choices = Clips.choose { put("skip_secrets", on) } } })
@@ -108,6 +112,42 @@ fun SettingsScreen(onDevices: () -> Unit, onKeyboard: () -> Unit, onLicenses: ()
             Line(stringResource(R.string.source_code), help = "Apache-2.0", icon = R.drawable.ic_code, onClick = { open(context, Uri.parse("https://github.com/umutkocak/copyard")) })
             Line(stringResource(R.string.licenses), icon = R.drawable.ic_document, onClick = onLicenses)
         }
+    }
+}
+
+/** Screenshots as clips. Android has to allow it first. */
+@Composable
+fun ShotsLine(@DrawableRes icon: Int? = null, tint: Color? = null) {
+    val context = LocalContext.current
+    var isRefused by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        isRefused = !Shots.isAllowed(context)
+        if (!isRefused) Shots.change(context, true)
+    }
+    // The permission can be taken away in the settings of Android.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (Prefs.takesShots && !Shots.isAllowed(context)) Shots.change(context, false)
+        if (isRefused && Shots.isAllowed(context)) {
+            isRefused = false
+            Shots.change(context, true)
+        }
+    }
+    Line(
+        stringResource(R.string.shots),
+        help = stringResource(if (isRefused) R.string.shots_refused else R.string.shots_help),
+        icon = icon,
+        tint = tint,
+        onClick = if (!isRefused) null else ({
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+        }),
+    ) {
+        Switch(Prefs.takesShots, { on ->
+            when {
+                !on -> Shots.change(context, false)
+                Shots.isAllowed(context) -> Shots.change(context, true)
+                else -> ask.launch(Shots.permissions)
+            }
+        })
     }
 }
 

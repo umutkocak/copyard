@@ -31,7 +31,17 @@ internal enum class Act { Type, Shift, Erase, Space, Enter, Signs, MoreSigns, Le
  * One key. `width` is compared with the other keys of its row, and `more` is what comes up when one holds it,
  * the most likely first. `hint` is the one of them that stands in the corner.
  */
-internal data class Key(val act: Act, val width: Float = 1f, val text: String = "", val hint: String = "", val more: List<String> = emptyList())
+internal data class Key(
+    val act: Act,
+    val width: Float = 1f,
+    val text: String = "",
+    val hint: String = "",
+    val more: List<String> = emptyList(),
+    val isRound: Boolean = false,
+) {
+    /** It stands back, because it is not one of the letters. */
+    val isQuiet get() = act != Act.Type && act != Act.Space && act != Act.Emoji || text == "," || text == "."
+}
 
 private const val DIGITS = "1234567890"
 
@@ -77,7 +87,7 @@ private fun currencies(language: String): Key {
 /** The lowest row. `way` is the key on its left, which changes what the others are. */
 private fun foot(way: Act, field: Field, widest: Float, language: String, isSearch: Boolean): List<Key> {
     val one = widest / 10
-    if (isSearch) return listOf(Key(way, 1.5f * one), Key(Act.Space, 6.5f * one), Key(Act.Enter, 2 * one))
+    if (isSearch) return listOf(Key(way, 1.5f * one, isRound = true), Key(Act.Space, 6.5f * one), Key(Act.Enter, 2 * one, isRound = true))
     val dot = if (field == Field.Link || field == Field.Mail) {
         val ends = listOf(".com", ".org", ".net") + if (language == "en") emptyList() else listOf(if (language == "pt") ".com.br" else if (language == "tr") ".com.tr" else ".$language")
         Key(Act.Type, one, ".", more = ends)
@@ -89,7 +99,7 @@ private fun foot(way: Act, field: Field, widest: Float, language: String, isSear
         Field.Link -> Key(Act.Type, one, "/", more = listOf(":", "?", "&", "=", "#", "-", "_"))
         else -> Key(Act.Type, one, ",")
     }
-    return listOf(Key(way, 1.5f * one), comma, Key(Act.Emoji, one), Key(Act.Space, 4 * one), dot, Key(Act.Enter, 1.5f * one))
+    return listOf(Key(way, 1.5f * one, isRound = true), comma, Key(Act.Emoji, one), Key(Act.Space, 4 * one), dot, Key(Act.Enter, 1.5f * one, isRound = true))
 }
 
 internal fun letterPad(layout: Layout, field: Field, hasDigits: Boolean, isSearch: Boolean): List<List<Key>> {
@@ -142,7 +152,7 @@ internal fun numberPad(field: Field): List<List<Key>> {
 
 /** The row under the clips and the emojis, so that nobody has to change for a space or a new line. */
 internal fun footPad(): List<List<Key>> =
-    listOf(listOf(Key(Act.Letters, 1.5f), Key(Act.Globe, 1.15f), Key(Act.Space, 4.2f), Key(Act.Erase, 1.5f), Key(Act.Enter, 1.65f)))
+    listOf(listOf(Key(Act.Letters, 1.5f, isRound = true), Key(Act.Globe, 1.15f), Key(Act.Space, 4.35f), Key(Act.Erase, 1.5f), Key(Act.Enter, 1.5f, isRound = true)))
 
 /** Where a key is. The places of all keys touch each other, so that no finger falls between them. */
 internal class Spot(val index: Int, val key: Key, val left: Float, val top: Float, val right: Float, val bottom: Float) {

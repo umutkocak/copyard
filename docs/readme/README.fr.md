@@ -68,6 +68,7 @@ sans vue web.
 - **Le clavier du téléphone** sert aussi à écrire, avec accents, émojis et suggestions. Il colle plusieurs clips un par
   un dans un formulaire et, après un seul clip, votre clavier habituel revient. Il y a aussi un widget et un verrouillage
   par empreinte ou visage.
+- **Les captures d’écran** du téléphone deviennent des clips d’elles-mêmes, si vous l’activez.
 - Les mots de passe, les clés et les fichiers copiés restent où ils sont. Ce que vous supprimez l’est partout.
 
 ## Retrouver un clip en le décrivant

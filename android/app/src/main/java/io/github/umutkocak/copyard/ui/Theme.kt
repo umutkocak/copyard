@@ -39,6 +39,8 @@ data class Palette(
     val pin: Color,
     val danger: Color,
     val good: Color,
+    val key: Color,
+    val quietKey: Color,
 ) {
     /** The colors a folder can have, by their number in the core. */
     fun folder(color: Int): Color {
@@ -73,6 +75,8 @@ private val Light = Palette(
     pin = Color(0xFFE8930C),
     danger = Color(0xFFC9343A),
     good = Color(0xFF23804F),
+    key = Color(0xFFFFFFFF),
+    quietKey = Color(0xFFD5DDEF),
 )
 
 private val Dark = Palette(
@@ -90,6 +94,8 @@ private val Dark = Palette(
     pin = Color(0xFFFFC04D),
     danger = Color(0xFFFF7B80),
     good = Color(0xFF5CCB93),
+    key = Color(0xFF292D37),
+    quietKey = Color(0xFF383F52),
 )
 
 val LocalPalette = staticCompositionLocalOf { Light }

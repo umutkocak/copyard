@@ -18,6 +18,9 @@ This file lists the changes that people who use Copyard will notice. The format 
   - Copy only the code, the address or the phone number out of a text, or the whole of it in another form.
   - The keyboard types as well: accents and numbers on a held letter, emojis, words and clips that fit, a swipe over
     the space bar for the cursor. Whoever only came for a clip gets the usual keyboard back.
+    It looks and works like the keyboard most phones have: a number row, a height and a place of your choice, one
+    hand, floating, and a panel to move the cursor, select and undo.
+  - Screenshots become clips by themselves, if you turn that on.
   - “Paste from Copyard” in the menu of a selected text, a tile that opens the clips over any app, and a widget.
   - A lock that asks for your finger, your face or the code of the phone.
 - Clips from another device say so, on the card and in the details.

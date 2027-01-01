@@ -6,6 +6,7 @@ import io.github.umutkocak.copyard.core.Board
 import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Prefs
+import io.github.umutkocak.copyard.core.Shots
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -17,6 +18,7 @@ class CopyardApp : Application() {
         Lock.start()
         Clips.open(this)
         Board.clearFiles(this)
+        Shots.watch(this)
         Clips.scope.launch {
             // Many clips can come at once, and the widget is no reason to hurry.
             Clips.changes.collectLatest {

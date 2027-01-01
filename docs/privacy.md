@@ -126,6 +126,10 @@ the backup of Android. The keyboard of Copyard stores nothing you type and sends
 the spell checker that is set up on the phone, as most text fields of Android do, and you can turn that off. It never
 asks about passwords. While it is the chosen keyboard, it keeps every copy, except what its app marks as private.
 
+If you turn on “Save screenshots”, every new screenshot of the phone becomes a clip, also on your other devices. Android
+has no permission for screenshots alone, so it asks for all pictures. Copyard only looks into the folder with the
+screenshots, and only at those made after you turned it on.
+
 You can lock the app and its keyboard with your finger, your face or the code of the phone. Then the widget shows no
 clips, and Android shows nothing of the app in the list of open apps. The lock keeps others from looking; it does not
 encrypt the clips once more.

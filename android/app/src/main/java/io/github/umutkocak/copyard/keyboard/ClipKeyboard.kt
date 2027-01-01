@@ -3,9 +3,11 @@ package io.github.umutkocak.copyard.keyboard
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Rect
 import android.inputmethodservice.InputMethodService
 import android.os.SystemClock
 import android.text.InputType
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -21,6 +23,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.getSystemService
 import androidx.core.graphics.Insets as Edges
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.inputmethod.EditorInfoCompat
 import androidx.core.view.inputmethod.InputConnectionCompat
@@ -34,6 +37,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.umutkocak.copyard.LockActivity
+import io.github.umutkocak.copyard.MainActivity
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Board
 import io.github.umutkocak.copyard.core.Clip
@@ -43,6 +47,7 @@ import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Presence
 import io.github.umutkocak.copyard.core.Scope
+import io.github.umutkocak.copyard.core.Shots
 import io.github.umutkocak.copyard.core.Source
 import io.github.umutkocak.copyard.core.Stack
 import io.github.umutkocak.copyard.core.Way
@@ -104,6 +109,8 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     var bars by mutableStateOf(Edges.NONE)
         private set
 
+    private val panel = Rect()
+
     /** Where the cursor is, or both ends of what is selected. */
     private var cursor = -1 to -1
 
@@ -155,8 +162,31 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
      */
     override fun onComputeInsets(outInsets: Insets) {
         super.onComputeInsets(outInsets)
-        val insets = window?.window?.decorView?.let(ViewCompat::getRootWindowInsets) ?: return
-        bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout())
+        val view = window?.window?.decorView ?: return
+        val insets = ViewCompat.getRootWindowInsets(view) ?: return
+        // Android can draw a bar of its own under a keyboard, to close it and to choose another one. It counts
+        // as a caption.
+        bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar() or WindowInsetsCompat.Type.displayCutout())
+        if (Prefs.stand != Prefs.Stand.Floating) return
+        // The app keeps the whole screen, and gets every touch that is not on the keyboard.
+        outInsets.contentTopInsets = view.height
+        outInsets.visibleTopInsets = view.height
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+        outInsets.touchableRegion.set(panel)
+    }
+
+    /** The signs in that bar have to stand out from our colors. */
+    fun tellLook(isDark: Boolean) {
+        val window = window?.window ?: return
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !isDark
+    }
+
+    /** Where the floating keyboard is now. Android only asks for it again with a new layout. */
+    fun seePanel(bounds: androidx.compose.ui.geometry.Rect) {
+        val now = Rect(bounds.left.toInt(), bounds.top.toInt(), bounds.right.toInt(), bounds.bottom.toInt())
+        if (now == panel) return
+        panel.set(now)
+        window?.window?.decorView?.let { view -> view.post { view.requestLayout() } }
     }
 
     /** A turned phone is low, and then the field has to stay in sight. */
@@ -187,6 +217,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         mode = if (isVisit || mode == Mode.Clips || mode == Mode.Search) Mode.Clips else Mode.Letters
         hasVoice = voice() != null
         opened++
+        Clips.scope.launch { Shots.take(this@ClipKeyboard) }
         Lock.look()
         Presence.begin(this)
         take()
@@ -401,6 +432,34 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     override fun stand(from: Int, to: Int) {
         currentInputConnection?.setSelection(from, to)
     }
+
+    /** A key that only a computer has, such as Ctrl with Z. */
+    fun press(key: Int, meta: Int = 0) {
+        val now = SystemClock.uptimeMillis()
+        val flags = KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            currentInputConnection?.sendKeyEvent(KeyEvent(now, now, action, key, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags))
+        }
+    }
+
+    /** Moves the cursor, or the end of what is selected. At the end of a text, the arrows would leave the field. */
+    fun go(key: Int, selects: Boolean) {
+        val connection = currentInputConnection ?: return
+        val hasRoom = when (key) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP -> !connection.getTextBeforeCursor(1, 0).isNullOrEmpty() || hasSelection
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN -> !connection.getTextAfterCursor(1, 0).isNullOrEmpty() || hasSelection
+            else -> true
+        }
+        if (hasRoom) press(key, if (selects) KeyEvent.META_SHIFT_ON else 0)
+    }
+
+    /** What the menu of a selected text has, such as `android.R.id.copy`. */
+    fun ask(what: Int) {
+        currentInputConnection?.performContextMenuAction(what)
+    }
+
+    fun openSettings() =
+        startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.OPEN_KEYBOARD).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     /** Takes a word in place of the one that was begun. */
     fun complete(word: String) = replace(lastWord(hints.typed), word, hasSpace = true)

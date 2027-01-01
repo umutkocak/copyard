@@ -5,6 +5,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -69,9 +70,19 @@ object Board {
     private fun isPicture(context: Context, uri: Uri) =
         runCatching { context.contentResolver.getType(uri) }.getOrNull()?.startsWith("image/") == true
 
+    /** What is a PNG of a good size already, such as most screenshots, stays as it is. */
+    private fun png(context: Context, uri: Uri): ByteArray? {
+        if (context.contentResolver.getType(uri) != "image/png") return null
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, size) }
+        if (size.outMimeType != "image/png" || max(size.outWidth, size.outHeight) > LARGEST) return null
+        return context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+    }
+
     /** A picture from another app as PNG, made smaller when it is very large. */
     suspend fun read(context: Context, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
         runCatching {
+            png(context, uri)?.let { return@runCatching it }
             val source = ImageDecoder.createSource(context.contentResolver, uri)
             val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
