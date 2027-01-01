@@ -24,11 +24,19 @@ struct Entry {
     follows: u8,
 }
 
+/// A number of three bytes.
+fn short(bytes: &[u8]) -> u32 {
+    u32::from_le_bytes([bytes[0], bytes[1], bytes[2], 0])
+}
+
 /// The words of a language, in the order of their letters without marks.
 pub struct Lexicon {
     data: Vec<u8>,
     plain: Vec<u8>,
     entries: Vec<Entry>,
+    /// Where the places after two words are, seven bytes each, and where the words begin that follow there.
+    places: std::ops::Range<usize>,
+    after_two: Vec<u32>,
     /// The likeliest words of all, for a place nothing is known about.
     common: Vec<u32>,
 }
@@ -41,14 +49,24 @@ impl Lexicon {
 
     fn read(data: Vec<u8>) -> Option<Lexicon> {
         let number = |at: usize| Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?) as usize);
-        if data.get(..4)? != b"CYW1" {
+        if data.get(..4)? != b"CYW2" {
             return None;
         }
-        let (words, pairs) = (number(4)?, number(8)?);
-        let table = data.get(12..12 + 3 * words)?;
-        let mut text = 12 + 3 * words;
+        let (words, pairs, places, after) = (number(4)?, number(8)?, number(12)?, number(16)?);
+        let table = data.get(20..20 + 3 * words)?;
+        let mut text = 20 + 3 * words;
         let mut follow = text + table.chunks(3).map(|entry| entry[0] as usize).sum::<usize>();
-        if data.len() != follow + 4 * pairs {
+        let places = follow + 4 * pairs..follow + 4 * pairs + 7 * places;
+        if data.len() != places.end + 4 * after {
+            return None;
+        }
+        let mut next = places.end as u32;
+        let mut after_two = Vec::with_capacity(places.len() / 7);
+        for place in data[places.clone()].chunks(7) {
+            after_two.push(next);
+            next += 4 * u32::from(place[6]);
+        }
+        if next as usize != data.len() {
             return None;
         }
         let mut plain = Vec::with_capacity(follow - text);
@@ -73,7 +91,7 @@ impl Lexicon {
         let mut common: Vec<u32> = (1..entries.len() as u32).collect();
         common.sort_by_key(|&at| entries[at as usize].rare);
         common.truncate(40);
-        Some(Lexicon { data, plain, entries, common })
+        Some(Lexicon { data, plain, entries, places, after_two, common })
     }
 
     pub fn word(&self, at: u32) -> &str {
@@ -104,7 +122,26 @@ impl Lexicon {
     fn after(&self, at: u32) -> impl Iterator<Item = (u32, u8)> + '_ {
         let entry = &self.entries[at as usize];
         let pairs = &self.data[entry.follow as usize..][..4 * entry.follows as usize];
-        pairs.chunks(4).map(|pair| (u32::from_le_bytes([pair[0], pair[1], pair[2], 0]), pair[3]))
+        pairs.chunks(4).map(|pair| (short(pair), pair[3]))
+    }
+
+    /// What is known to come after two words, with how rare it is there.
+    fn after_two(&self, older: u32, last: u32) -> impl Iterator<Item = (u32, u8)> + '_ {
+        let place = |at: usize| &self.data[self.places.start + 7 * at..][..7];
+        let words = |at: usize| (short(place(at)), short(&place(at)[3..]));
+        let (mut from, mut to) = (0, self.after_two.len());
+        while from < to {
+            let middle = usize::midpoint(from, to);
+            if words(middle) < (older, last) {
+                from = middle + 1;
+            } else {
+                to = middle;
+            }
+        }
+        let is_known = from < self.after_two.len() && words(from) == (older, last);
+        let found =
+            is_known.then(|| &self.data[self.after_two[from] as usize..][..4 * place(from)[6] as usize]);
+        found.unwrap_or_default().chunks(4).map(|word| (short(word), word[3]))
     }
 }
 
@@ -223,11 +260,13 @@ pub struct Guess {
     pub fix: Option<String>,
 }
 
-/// Where the cursor is: the word that is being typed, and the one before it.
+/// Where the cursor is: the word that is being typed, and the two before it.
 struct Place<'a> {
     typed: &'a str,
     /// `Some("")` at the beginning of a sentence, and `None` after something that is no word.
     before: Option<&'a str>,
+    /// The word before that one, in the same way.
+    older: Option<&'a str>,
 }
 
 fn is_part(letter: char) -> bool {
@@ -237,14 +276,20 @@ fn is_part(letter: char) -> bool {
 fn place(text: &str) -> Place<'_> {
     let rest = text.trim_end_matches(is_part);
     let typed = text[rest.len()..].trim_start_matches(['\'', '’']);
-    let rest = rest.trim_end_matches([' ', '\u{a0}']);
-    let start = rest.trim_end_matches(is_part).len();
-    let before = match rest.chars().next_back() {
-        None | Some('.' | '!' | '?' | '…' | '\n') => Some(""),
-        Some(last) if is_part(last) => Some(&rest[start..]),
-        _ => None,
-    };
-    Place { typed, before }
+    let (before, rest) = last_word(rest);
+    let older = before.filter(|word| !word.is_empty()).and_then(|_| last_word(rest).0);
+    Place { typed, before, older }
+}
+
+/// The word a text ends with, as in [`Place::before`], and the text without it.
+fn last_word(text: &str) -> (Option<&str>, &str) {
+    let text = text.trim_end_matches([' ', '\u{a0}']);
+    let start = text.trim_end_matches(is_part).len();
+    match text.chars().next_back() {
+        None | Some('.' | '!' | '?' | '…' | '\n') => (Some(""), text),
+        Some(last) if is_part(last) => (Some(&text[start..]), &text[..start]),
+        _ => (None, text),
+    }
 }
 
 /// One language somebody types in.
@@ -257,12 +302,16 @@ pub struct Tongue<'a> {
 /// A second language has to be clearly better to come first, unless the word before was one of its own.
 const FOREIGN: f32 = 1.4;
 
+/// A word with its score.
+type Scored = (f32, String);
+
 /// What may be meant in any of these languages. The first one is the main one.
 pub fn guess(tongues: &[Tongue], text: &str) -> Guess {
-    let Place { typed, before } = place(text);
+    let here = place(text);
+    let Place { typed, before, .. } = here;
     let Some(main) = tongues.first() else { return Guess::default() };
     let mut all: Vec<(f32, String)> = Vec::new();
-    let mut fix: Option<(f32, String)> = None;
+    let mut fix: Option<Scored> = None;
     let mut is_known = false;
     for (at, tongue) in tongues.iter().enumerate() {
         let knows = |tongue: &Tongue, word: &str| {
@@ -271,7 +320,7 @@ pub fn guess(tongues: &[Tongue], text: &str) -> Guess {
         let is_at_home =
             before.is_some_and(|word| !word.is_empty() && knows(tongue, word) && !knows(main, word));
         let less = if at == 0 || is_at_home { 0.0 } else { FOREIGN };
-        let (words, own_fix) = guess_in(tongue, typed, before);
+        let (words, own_fix) = guess_in(tongue, &here);
         is_known |= !typed.is_empty() && knows(tongue, typed);
         for (score, word) in words {
             match all.iter_mut().find(|(_, other)| lower(other, main.language) == lower(&word, main.language))
@@ -280,10 +329,10 @@ pub fn guess(tongues: &[Tongue], text: &str) -> Guess {
                 None => all.push((score - less, word)),
             }
         }
-        if let Some((score, word)) = own_fix {
-            if fix.as_ref().is_none_or(|best| score - less > best.0) {
-                fix = Some((score - less, word));
-            }
+        if let Some((score, word)) = own_fix
+            && fix.as_ref().is_none_or(|best| score - less > best.0)
+        {
+            fix = Some((score - less, word));
         }
     }
     all.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
@@ -296,15 +345,13 @@ pub fn guess(tongues: &[Tongue], text: &str) -> Guess {
 }
 
 /// The likeliest words of one language with their scores, and what `typed` should surely be.
-fn guess_in(
-    tongue: &Tongue,
-    typed: &str,
-    before: Option<&str>,
-) -> (Vec<(f32, String)>, Option<(f32, String)>) {
+fn guess_in(tongue: &Tongue, here: &Place) -> (Vec<Scored>, Option<Scored>) {
+    let &Place { typed, before, older } = here;
     let &Tongue { language, lexicon, learned } = tongue;
     let small = lower(typed, language);
     let before = before.map(|word| lower(word, language));
-    let scorer = Scorer::new(lexicon, learned, before.as_deref(), language);
+    let older = older.map(|word| lower(word, language));
+    let scorer = Scorer::new(lexicon, learned, older.as_deref(), before.as_deref(), language);
     let mut found: HashMap<String, (f32, String)> = HashMap::new();
     let mut offer = |form: &str, score: f32| {
         let word = lower(form, language);
@@ -319,6 +366,9 @@ fn guess_in(
     let mut fix: Option<(f32, String)> = None;
     if typed.is_empty() {
         for (at, _) in scorer.before.map(|at| lexicon.after(at)).into_iter().flatten() {
+            offer(lexicon.word(at), scorer.of(at));
+        }
+        for &at in scorer.after_two.keys() {
             offer(lexicon.word(at), scorer.of(at));
         }
         for at in &lexicon.common {
@@ -395,11 +445,12 @@ pub fn glide(
     width: f32,
     is_large: bool,
 ) -> Vec<String> {
-    let Place { before, .. } = place(text);
+    let Place { before, older, .. } = place(text);
     let mut all: Vec<(f32, String)> = Vec::new();
     for (at, &Tongue { language, lexicon, learned }) in tongues.iter().enumerate() {
         let before = before.map(|word| lower(word, language));
-        let scorer = Scorer::new(lexicon, learned, before.as_deref(), language);
+        let older = older.map(|word| lower(word, language));
+        let scorer = Scorer::new(lexicon, learned, older.as_deref(), before.as_deref(), language);
         for (score, word) in crate::glide::read(lexicon, &scorer, keys, path, width, language) {
             let word = match learned.words.get(&lower(&word, language)) {
                 Some((own, times)) if *times > 1 => own.clone(),
@@ -417,7 +468,7 @@ pub fn glide(
 
 /// The word before the cursor is finished. `text` ends with it.
 pub fn learn(learned: &mut Learned, text: &str, language: &str) {
-    let Place { typed, before } = place(text.trim_end());
+    let Place { typed, before, .. } = place(text.trim_end());
     let length = typed.chars().count();
     if !(2..=24).contains(&length) {
         return;
@@ -446,13 +497,23 @@ pub struct Scorer<'a> {
     language: &'a str,
     before: Option<u32>,
     pairs: HashMap<u32, u8>,
+    after_two: HashMap<u32, u8>,
     own_pairs: Option<&'a HashMap<String, u32>>,
     own_total: f32,
 }
 
 impl<'a> Scorer<'a> {
-    pub fn new(lexicon: &'a Lexicon, learned: &'a Learned, before: Option<&str>, language: &'a str) -> Self {
-        let at = before.and_then(|word| if word.is_empty() { Some(0) } else { lexicon.find(word, language) });
+    /// `before` is the word before this place and `older` the one before that, as in [`Place`].
+    pub fn new(
+        lexicon: &'a Lexicon,
+        learned: &'a Learned,
+        older: Option<&str>,
+        before: Option<&str>,
+        language: &'a str,
+    ) -> Self {
+        let find = |word: &str| if word.is_empty() { Some(0) } else { lexicon.find(word, language) };
+        let at = before.and_then(find);
+        let both = older.and_then(find).zip(at);
         let own_pairs = before.and_then(|word| learned.pairs.get(word));
         Scorer {
             lexicon,
@@ -460,6 +521,7 @@ impl<'a> Scorer<'a> {
             language,
             before: at,
             pairs: at.map(|at| lexicon.after(at).collect()).unwrap_or_default(),
+            after_two: both.map(|(older, last)| lexicon.after_two(older, last).collect()).unwrap_or_default(),
             own_pairs,
             own_total: own_pairs.map_or(0, |follow| follow.values().sum()) as f32,
         }
@@ -482,7 +544,12 @@ impl<'a> Scorer<'a> {
         } else {
             self.own(&lower(self.lexicon.word(at), self.language))
         };
-        (0.3 * alone + 0.7 * after + own).ln()
+        // Two words say more than one, where something is known about them.
+        if self.after_two.is_empty() {
+            return (0.3 * alone + 0.7 * after + own).ln();
+        }
+        let after_two = self.after_two.get(&at).map_or(0.0, |rare| likely(*rare));
+        (0.2 * alone + 0.35 * after + 0.45 * after_two + own).ln()
     }
 
     /// What the user has typed more than once, with how it is written.
@@ -672,9 +739,18 @@ pub mod tests {
         let mut words = words.to_vec();
         words.sort_by_key(|(word, ..)| plain(word));
         let number = |word: &str| words.iter().position(|(other, ..)| *other == word).unwrap() as u32;
-        let mut data = b"CYW1".to_vec();
+        let mut data = b"CYW2".to_vec();
         data.extend((words.len() as u32).to_le_bytes());
         data.extend((words.iter().map(|(.., pairs)| pairs.len()).sum::<usize>() as u32).to_le_bytes());
+        // `bu akşam umut` and `çok iş merhaba` are the only three words in a row, in the order of the numbers.
+        let is_there = |word: &str| words.iter().any(|(other, ..)| *other == word);
+        let mut places: Vec<_> = [["bu", "akşam", "umut"], ["çok", "iş", "merhaba"]]
+            .into_iter()
+            .filter(|three| three.iter().all(|word| is_there(word)))
+            .map(|[older, last, next]| (number(older), number(last), number(next)))
+            .collect();
+        places.sort_unstable();
+        data.extend([places.len() as u32; 2].iter().flat_map(|count| count.to_le_bytes()));
         words
             .iter()
             .for_each(|(word, rare, pairs)| data.extend([word.len() as u8, *rare, pairs.len() as u8]));
@@ -682,6 +758,14 @@ pub mod tests {
         for (second, rare) in words.iter().flat_map(|(.., pairs)| pairs.iter()) {
             data.extend(&number(second).to_le_bytes()[..3]);
             data.push(*rare);
+        }
+        for (older, last, _) in &places {
+            data.extend([older, last].into_iter().flat_map(|word| word.to_le_bytes().into_iter().take(3)));
+            data.push(1);
+        }
+        for (.., next) in places {
+            data.extend(&next.to_le_bytes()[..3]);
+            data.push(6);
         }
         Lexicon::read(data).unwrap()
     }
@@ -718,6 +802,17 @@ pub mod tests {
         assert_eq!(guesses("yazark"), ["yazarken", "yazarak"]);
         assert_eq!(guesses("UMU")[0], "UMUT");
         assert_eq!(guesses("ist")[0], "İstanbul");
+    }
+
+    #[test]
+    fn two_words_say_more_than_one() {
+        assert_eq!(guesses("bu akşam ")[0], "umut");
+        assert_eq!(guesses("Merhaba. Bu akşam ")[0], "umut");
+        assert_eq!(guesses("çok iş ")[0], "merhaba");
+        assert_ne!(guesses("çok akşam ")[0], "umut");
+        assert_ne!(guesses("bu, akşam ")[0], "umut");
+        assert_eq!(guesses("bu akşam um")[0], "umut");
+        assert_eq!(guesses("çok akşam um")[0], "umarım");
     }
 
     #[test]
@@ -804,7 +899,7 @@ pub mod tests {
 
     #[test]
     fn a_broken_list_is_refused() {
-        assert!(Lexicon::read(b"CYW1\x05\0\0\0\0\0\0\0".to_vec()).is_none());
+        assert!(Lexicon::read(b"CYW2\x05\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0".to_vec()).is_none());
         assert!(Lexicon::read(Vec::new()).is_none());
     }
 }

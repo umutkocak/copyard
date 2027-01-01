@@ -29,6 +29,9 @@ interface Writer {
 
     /** Puts the cursor somewhere, or selects what is between two places. */
     fun stand(from: Int, to: Int)
+
+    /** Changes the letters of a selected text to the next way of writing them. `false` if nothing is selected. */
+    fun recase(locale: Locale): Boolean = false
 }
 
 /** Which letters are large. */
@@ -164,7 +167,7 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
                 onTap(true)
                 onAct(Act.Space, true)
             }
-            Act.Shift -> caps.press(writer, now)
+            Act.Shift -> if (!writer.recase(locale)) caps.press(writer, now)
             // The keys change at once, so that one can already aim at the next.
             Act.Signs, Act.MoreSigns, Act.Letters -> {
                 finger.isSpent = true
@@ -318,7 +321,7 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
         Act.Type -> put(shown(key.text))
         Act.Space -> writer.space()
         Act.Erase -> writer.erase()
-        Act.Shift -> caps.press(writer, now)
+        Act.Shift -> if (writer.recase(locale)) Unit else caps.press(writer, now)
         else -> onAct(key.act, false)
     }
 }
@@ -328,4 +331,22 @@ internal fun large(text: String, locale: Locale): String = when {
     text.length != 1 -> text
     text == "ß" -> "ẞ"
     else -> text.uppercase(locale)
+}
+
+/** The ways to write a text, one after the other: all small, each word with a large letter, all large. */
+internal fun recased(text: String, locale: Locale): String {
+    val small = text.lowercase(locale)
+    val large = text.uppercase(locale)
+    val titled = buildString {
+        small.forEachIndexed { at, letter ->
+            val isFirst = at == 0 || !(small[at - 1].isLetterOrDigit() || small[at - 1] in "'’")
+            append(if (isFirst) large(letter.toString(), locale) else letter)
+        }
+    }
+    return when (text) {
+        large -> small
+        titled -> large
+        small -> titled
+        else -> small
+    }
 }

@@ -18,7 +18,7 @@ pub struct Keys {
 impl Keys {
     /// `places` has x and y of each letter in pixels.
     pub fn new(letters: &str, places: &[f32], width: f32) -> Keys {
-        let points = places.chunks_exact(2).map(|at| (at[0] / width, at[1] / width));
+        let points = places.as_chunks().0.iter().map(|[x, y]| (x / width, y / width));
         Keys { letters: letters.chars().zip(points).collect() }
     }
 
@@ -54,7 +54,7 @@ pub fn read(
     width: f32,
     language: &str,
 ) -> Vec<(f32, String)> {
-    let finger: Vec<Point> = path.chunks_exact(2).map(|at| (at[0] / width, at[1] / width)).collect();
+    let finger: Vec<Point> = path.as_chunks().0.iter().map(|[x, y]| (x / width, y / width)).collect();
     let (Some(&start), Some(&end)) = (finger.first(), finger.last()) else { return Vec::new() };
     let long = length(&finger);
     let drawn = spread(&finger, long);
@@ -198,7 +198,7 @@ mod tests {
     fn read_word(word: &str, before: Option<&str>) -> String {
         let (letters, places) = keys();
         let (lexicon, learned) = (turkish(), Learned::default());
-        let scorer = Scorer::new(&lexicon, &learned, before, "tr");
+        let scorer = Scorer::new(&lexicon, &learned, None, before, "tr");
         let keys = Keys::new(&letters.iter().collect::<String>(), &places, 100.0);
         read(&lexicon, &scorer, &keys, &finger(word), 100.0, "tr")
             .first()

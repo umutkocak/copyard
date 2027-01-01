@@ -70,6 +70,7 @@ import io.github.umutkocak.copyard.core.Way
 import io.github.umutkocak.copyard.core.labelOf
 import io.github.umutkocak.copyard.ui.Dark
 import io.github.umutkocak.copyard.ui.Palette
+import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -610,6 +611,23 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     override fun stand(from: Int, to: Int) {
         currentInputConnection?.setSelection(from, to)
+    }
+
+    override fun recase(locale: Locale): Boolean {
+        val connection = currentInputConnection ?: return false
+        if (!hasSelection) return false
+        val text = connection.getSelectedText(0)?.toString().orEmpty()
+        if (text.isEmpty()) return false
+        val from = minOf(cursor.first, cursor.second)
+        val other = recased(text, locale)
+        // Without letters, Shift is for what comes instead.
+        if (other == text) return false
+        connection.beginBatchEdit()
+        connection.commitText(other, 1)
+        // It stays selected, for the next way.
+        if (from >= 0) connection.setSelection(from, from + other.length)
+        connection.endBatchEdit()
+        return true
     }
 
     /** What is selected gets translated, and otherwise what one writes from now on. */

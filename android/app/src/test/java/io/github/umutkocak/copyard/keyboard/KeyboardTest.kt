@@ -92,6 +92,19 @@ class KeyboardTest {
     }
 
     @Test
+    fun shiftChangesWhatIsSelected() {
+        val turkish = Locale.forLanguageTag("tr")
+        assertEquals("İyi Akşamlar Istakoz", recased("iyi akşamlar ıstakoz", turkish))
+        assertEquals("İYİ AKŞAMLAR ISTAKOZ", recased("İyi Akşamlar Istakoz", turkish))
+        assertEquals("iyi akşamlar ıstakoz", recased("İYİ AKŞAMLAR ISTAKOZ", turkish))
+        assertEquals("iyi akşamlar", recased("iYi akşamlar", turkish))
+        assertEquals("Don't (Stop)", recased("don't (stop)", Locale.ENGLISH))
+        assertEquals("A", recased("a", Locale.ENGLISH))
+        assertEquals("a", recased("A", Locale.ENGLISH))
+        assertEquals("12 + 3", recased("12 + 3", Locale.ENGLISH))
+    }
+
+    @Test
     fun wordsAreErasedWhole() {
         val around = Around("Dear Ms. Smith, hello", "", 21)
         assertEquals(21, around.back(0))

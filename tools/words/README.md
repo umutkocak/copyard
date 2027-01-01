@@ -1,6 +1,6 @@
 # Words for the keyboard
 
-`make.py` counts words, and which words follow each other, and writes `words_<language>.bin` for the Android keyboard. To
+`make.py` counts words, and which words follow one or two others, and writes `words_<language>.bin` for the Android keyboard. To
 run it, put these files into a folder, for each of `tr en de fr es pt`:
 
 - `sub.<language>.gz`: the first 160 MB of `mono/<language>.txt.gz` of
@@ -15,3 +15,4 @@ python make.py <folder>
 ```
 
 `android/licenses/words/LICENSE` names the sources. The lists only hold words and numbers, no sentence of anybody.
+Three words in a row are in them only if they were there at least five times.

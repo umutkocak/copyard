@@ -8,10 +8,13 @@ offered). README.md says where they are. Only counts of words and of pairs of wo
 
 What is in a list, all numbers little endian:
 
-    "CYW1", the number of words (u32), the number of pairs (u32)
+    "CYW2", the number of words (u32), of pairs (u32), of places (u32) and of words at these places (u32)
     for each word: its length in bytes (u8), how rare it is (u8), how many words are known to follow (u8)
     the words, one after the other, in the order of their letters without marks
     for each pair: the number of the word that follows (u24) and how rare that is after the first (u8)
+    for each place after two words that says more than the last one alone: both words (u24 each) and how many words
+    are known to follow (u8), in the order of the two
+    for each of those: the number of the word (u24) and how rare it is there (u8)
 
 The first word is empty and stands for the beginning of a sentence. `rare` is -12 times the natural logarithm of
 how likely something is.
@@ -19,6 +22,7 @@ how likely something is.
 
 import bz2
 import collections
+import functools
 import gzip
 import math
 import multiprocessing
@@ -41,10 +45,12 @@ LETTERS = {
 WORDS = {"tr": 110_000, "de": 90_000}
 OTHER_WORDS = 70_000
 PAIRS = 260_000
+TRIPLES = 110_000
 # The sentences of Tatoeba are about the same two people again and again.
 NAMES = {"tom", "tom'un", "mary", "maria", "marie", "john", "jack", "ali"}
 
 
+@functools.lru_cache(1 << 19)
 def lower(text: str, language: str) -> str:
     if language == "tr":
         text = text.replace("İ", "i").replace("I", "ı")
@@ -72,43 +78,69 @@ def lines(folder: pathlib.Path, language: str):
             yield line.rstrip("\n").split("\t")[-1], 2
 
 
-def count(folder: pathlib.Path, language: str):
+def sentences(folder: pathlib.Path, language: str):
+    """The words of each sentence as they are written, with `None` where something is that is no word."""
     letters = LETTERS[language]
     inner = "'" if language == "en" else ""
-    token = re.compile(f"[{letters}{letters.upper()}İI]+(?:[{inner}][{letters}]+)?|[.!?…:]+|[^\\s]" if inner else f"[{letters}{letters.upper()}İI]+['’]?|[.!?…:]+|[^\\s]")
-    forms: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
-    words = collections.Counter()
-    pairs = collections.Counter()
+    word = f"[{letters}{letters.upper()}İI]+"
+    token = re.compile(f"{word}(?:[{inner}][{letters}]+)?|[.!?…:]+|[^\\s]" if inner else f"{word}['’]?|[.!?…:]+|[^\\s]")
     for line, weight in lines(folder, language):
         line = line.strip().lstrip("-–—♪* ").replace("’", "'")
         # Shouted or foreign lines teach nothing.
         if not line or line.isupper() or len(line) > 300:
             continue
-        last = ""
+        found: list[str | None] = []
         isCut = False
-        for found in token.findall(line):
-            if not found[0].isalpha():
-                last = "" if found[0] in ".!?…" else None
+        for part in token.findall(line):
+            if not part[0].isalpha():
+                if part[0] in ".!?…":
+                    yield found, weight
+                    found = []
+                else:
+                    found.append(None)
                 isCut = False
-                continue
-            bare = found.rstrip("'")
-            word = lower(bare, language)
-            if isCut and language == "tr":
+            elif isCut and language == "tr":
                 # What follows an apostrophe is an ending, not a word.
+                found.append(None)
                 isCut = False
-                last = None
-                continue
-            isCut = bare != found
-            if word in NAMES:
-                last = None
-                continue
-            words[word] += weight
-            if last != "":
-                forms[word][bare] += 1
-            if last is not None:
-                pairs[last, word] += weight
+            else:
+                bare = part.rstrip("'")
+                isCut = bare != part
+                found.append(None if lower(bare, language) in NAMES else bare)
+        yield found, weight
+
+
+def count(folder: pathlib.Path, language: str):
+    forms: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    words = collections.Counter()
+    pairs = collections.Counter()
+    for sentence, weight in sentences(folder, language):
+        last: str | None = ""
+        for bare in sentence:
+            word = lower(bare, language) if bare else None
+            if word:
+                words[word] += weight
+                if last != "":
+                    forms[word][bare] += 1
+                if last is not None:
+                    pairs[last, word] += weight
             last = word
     return words, pairs, forms
+
+
+def count_triples(folder: pathlib.Path, language: str, numbers: dict[str, int], often: set[int]) -> dict[int, collections.Counter]:
+    """What follows two words, but only after pairs that are `often` there. Words are their numbers."""
+    found: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
+    for sentence, weight in sentences(folder, language):
+        older, last = None, 0
+        for bare in sentence:
+            word = numbers.get(lower(bare, language)) if bare else None
+            if word is not None and older is not None and last is not None:
+                place = older << 24 | last
+                if place in often:
+                    found[place][word] += weight
+            older, last = last, word
+    return found
 
 
 def shorter(word: str) -> set[str]:
@@ -166,6 +198,24 @@ def make(folder: pathlib.Path, language: str) -> str:
     for _, first, second, times in kept[:PAIRS]:
         chosen[first].append((times, second))
 
+    # A place after two words is worth it if the last one alone would say something else.
+    often = {numbers[first] << 24 | numbers[second] for (first, second), times in pairs.items() if times >= 40 and first in numbers and second in numbers}
+    triples = count_triples(folder, language, numbers, often)
+    names = [""] + [word for word, _ in listed]
+    better = []
+    for place, after in triples.items():
+        whole = sum(after.values())
+        last = names[place & 0xFFFFFF]
+        for word, times in after.most_common(12):
+            usual = pairs.get((last, names[word]), 0) / sums[last]
+            gain = times * math.log(times / whole / max(usual, 1e-6))
+            if times >= 5 and gain > 0:
+                better.append((gain, place, word, times, whole))
+    better.sort(reverse=True)
+    places = collections.defaultdict(list)
+    for _, place, word, times, whole in better[:TRIPLES]:
+        places[place].append((times / whole, word))
+
     table, blob, tail = bytearray(), bytearray(), bytearray()
     amount = 0
     for word, times in [("", total)] + listed:
@@ -176,10 +226,17 @@ def make(folder: pathlib.Path, language: str) -> str:
         for pair_times, second in entries:
             tail += struct.pack("<I", numbers[second])[:3] + bytes([rare(pair_times / sums[word])])
         amount += len(entries)
-    data = b"CYW1" + struct.pack("<II", len(listed) + 1, amount) + table + blob + tail
+    places_table, places_tail, after_two = bytearray(), bytearray(), 0
+    for place in sorted(places):
+        places_table += struct.pack("<I", place >> 24)[:3] + struct.pack("<I", place & 0xFFFFFF)[:3] + bytes([len(places[place])])
+        for share, word in sorted(places[place], reverse=True):
+            places_tail += struct.pack("<I", word)[:3] + bytes([rare(share)])
+            after_two += 1
+    head = struct.pack("<IIII", len(listed) + 1, amount, len(places), after_two)
+    data = b"CYW2" + head + table + blob + tail + places_table + places_tail
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"words_{language}.bin").write_bytes(data)
-    return f"{language}: {len(listed)} words, {amount} pairs, {len(data) / 1e6:.1f} MB, {len(zlib.compress(data, 9)) / 1e6:.1f} MB packed, from {total / 1e6:.0f} million words"
+    return f"{language}: {len(listed)} words, {amount} pairs, {after_two} words after {len(places)} places, {len(data) / 1e6:.1f} MB, {len(zlib.compress(data, 9)) / 1e6:.1f} MB packed, from {total / 1e6:.0f} million words"
 
 
 if __name__ == "__main__":

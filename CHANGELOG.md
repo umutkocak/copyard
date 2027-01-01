@@ -19,7 +19,7 @@ This file lists the changes that people who use Copyard will notice. The format 
   - The keyboard types as well: accents and numbers on a held letter, emojis, words and clips that fit, a swipe over
     the space bar for the cursor. Whoever only came for a clip gets the usual keyboard back.
     It looks and works like the keyboard most phones have: a number row, a height and a place of your choice, one
-    hand, floating, and a panel to move the cursor, select and undo.
+    hand, floating, and a panel to move the cursor, select and undo. Shift changes the letters of a selected text.
   - It guesses the word you type and the next one, in two languages at once if you want, learns the words you use, and can
     correct slips. You can also glide over the letters without lifting your finger. All of that stays on the phone.
   - What a password manager has for a field, or the code out of a message, stands over the letters.

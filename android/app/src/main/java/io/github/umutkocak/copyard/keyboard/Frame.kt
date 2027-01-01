@@ -85,8 +85,8 @@ internal fun Frame(keyboard: ClipKeyboard, isLow: Boolean, content: @Composable 
 @Composable
 private fun Side(other: Stand, icon: Int) {
     Column(Modifier.width(58.dp), Arrangement.spacedBy(26.dp), Alignment.CenterHorizontally) {
-        QuietButton(R.drawable.ic_maximize, stringResource(R.string.whole_width), area = 48.dp) { Prefs.changeStand(Stand.Full) }
-        QuietButton(icon, stringResource(R.string.other_side), area = 48.dp) { Prefs.changeStand(other) }
+        QuietButton(R.drawable.ic_maximize, stringResource(R.string.whole_width), tint = LocalPalette.current.ink, size = 25.dp, area = 48.dp) { Prefs.changeStand(Stand.Full) }
+        QuietButton(icon, stringResource(R.string.other_side), tint = LocalPalette.current.ink, size = 25.dp, area = 48.dp) { Prefs.changeStand(other) }
     }
 }
 

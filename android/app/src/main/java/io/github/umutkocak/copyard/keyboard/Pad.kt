@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -169,6 +171,13 @@ private fun Trail(fingers: Fingers) {
     }
 }
 
+/** As large as its key allows, whatever size the texts of the phone have. A letter is never cut off. */
+@Composable
+private fun Letter(text: String, size: Dp, style: TextStyle = Type.body) {
+    val sized = with(LocalDensity.current) { style.copy(fontSize = size.toSp(), lineHeight = (size * 1.2f).toSp()) }
+    Words(text, Modifier.wrapContentWidth(unbounded = true), sized, lines = 1)
+}
+
 /** The letter under the finger, where the finger does not cover it. */
 @Composable
 private fun Preview(fingers: Fingers) {
@@ -189,7 +198,7 @@ private fun Preview(fingers: Fingers) {
             .clearAndSetSemantics {},
         Alignment.Center,
     ) {
-        Words(fingers.shown(spot.key.text), style = Type.body.copy(fontSize = 26.sp, lineHeight = 31.sp), lines = 1)
+        Letter(fingers.shown(spot.key.text), 26.dp)
         // There is more for those who hold it.
         if (spot.key.more.isNotEmpty()) Words("…", Modifier.align(Alignment.BottomCenter).offset(y = 1.dp), Type.small.copy(lineHeight = 14.sp), palette.ink2, 1)
     }
@@ -262,13 +271,13 @@ private fun Cap(key: Key, caps: Caps, writer: Writer, fingers: Fingers, spaceLab
     ) {
         when (key.act) {
             Act.Type -> {
-                Words(label, style = Type.body.copy(fontSize = 24.sp, lineHeight = 29.sp), lines = 1)
+                Letter(label, if (Prefs.stand == Prefs.Stand.Floating) 21.dp else 24.dp)
                 if (key.hint.isNotEmpty()) {
                     Words(key.hint, Modifier.align(Alignment.TopEnd).padding(end = 3.dp), Type.small.copy(fontSize = 9.5.sp, lineHeight = 13.sp), palette.ink3, 1)
                 }
             }
             Act.Space -> Words(spaceLabel, style = Type.small.copy(fontSize = 13.sp), color = palette.ink2, lines = 1)
-            Act.Signs, Act.MoreSigns, Act.Letters -> Words(label, style = Type.label.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), lines = 1)
+            Act.Signs, Act.MoreSigns, Act.Letters -> Letter(label, 16.dp, Type.label.copy(fontWeight = FontWeight.Medium))
             Act.Shift -> Symbol(if (caps.isLocked) R.drawable.kb_shift_lock else if (isLarge) R.drawable.kb_shift_on else R.drawable.kb_shift, tint = palette.ink, size = 28.dp)
             Act.Erase -> Symbol(R.drawable.kb_backspace, tint = palette.ink, size = 27.dp)
             Act.Enter -> Symbol(enterIcon, tint = palette.onAccent, size = 26.dp)

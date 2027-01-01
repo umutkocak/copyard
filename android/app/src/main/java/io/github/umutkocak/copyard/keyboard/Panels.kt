@@ -108,7 +108,7 @@ private fun Tile(@DrawableRes icon: Int, text: String, isOn: Boolean = false, on
         Alignment.CenterVertically,
     ) {
         Symbol(icon, tint = if (isOn) palette.accentInk else palette.ink, size = 25.dp)
-        Words(text, style = Type.body.copy(fontSize = 16.sp), lines = 1)
+        Words(text, style = Type.body.copy(fontSize = 16.sp, lineHeight = 19.sp), lines = 2)
     }
 }
 
