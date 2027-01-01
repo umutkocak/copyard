@@ -361,8 +361,7 @@ private fun ColumnScope.Foot(
             clip.device != null -> Symbol(R.drawable.ic_devices, tint = ink, size = (15 * size.scale).dp)
             else -> Symbol(R.drawable.ic_smartphone, tint = ink, size = (15 * size.scale).dp)
         }
-        val where = clip.device.takeIf { icon == null && size == CardSize.Normal }
-        Words(listOfNotNull(where, ago(clip.usedAt)).joinToString(" · "), Modifier.weight(1f), Type.small.scaled(size, 12f), ink, lines = 1)
+        Words(ago(clip.usedAt), Modifier.weight(1f), Type.small.scaled(size, 12f), ink, lines = 1)
         Marks(clip, folder, ink, size)
         if (onCopy != null) {
             QuietButton(
