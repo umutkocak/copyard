@@ -1,5 +1,5 @@
-//! A second device on a computer, to try the phone with: shows a code to connect with, copies what is
-//! typed, and prints the clips whenever they change.
+//! A second device on a computer, to try the phone with: shows a code to connect with, connects with a
+//! code that is typed, copies everything else, and prints the clips whenever they change.
 //!
 //! `cargo run --package copyard-mobile --example peer -- <folder> [--everywhere]`
 
@@ -27,6 +27,10 @@ fn main() {
     thread::scope(|scope| {
         scope.spawn(|| {
             for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+                if line.starts_with("copyard://") {
+                    mobile.call(&format!(r#"{{"do":"use_ticket","ticket":"{line}"}}"#));
+                    continue;
+                }
                 let text = line.replace('\\', "\\\\").replace('"', "\\\"");
                 mobile.call(&format!(r#"{{"do":"add","text":"{text}"}}"#));
             }
