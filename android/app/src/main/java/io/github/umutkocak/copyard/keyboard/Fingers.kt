@@ -1,0 +1,277 @@
+package io.github.umutkocak.copyard.keyboard
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.abs
+
+/** Where the keys write: into the field of an app, or into the search. */
+interface Writer {
+    /** The next letter begins a sentence. */
+    val beginsSentence: Boolean
+
+    fun type(text: String)
+
+    fun space()
+
+    fun erase()
+
+    /** What the cursor can move in, if it can. */
+    fun around(): Around?
+
+    /** Puts the cursor somewhere, or selects what is between two places. */
+    fun stand(from: Int, to: Int)
+}
+
+/** Which letters are large. */
+@Stable
+internal class Caps {
+    var isLocked by mutableStateOf(false)
+        private set
+
+    /** `null` follows the sentence, until the user wants something else for the next letter. */
+    private var next by mutableStateOf<Boolean?>(null)
+    private var pressedAt = 0L
+    private var hasTyped = false
+
+    fun isLarge(writer: Writer) = isLocked || (next ?: writer.beginsSentence)
+
+    fun press(writer: Writer, now: Long) {
+        val isLarge = isLarge(writer)
+        val isSecond = now - pressedAt < 320
+        hasTyped = false
+        pressedAt = if (isLocked) 0 else now
+        when {
+            isLocked -> {
+                isLocked = false
+                next = false
+            }
+            isSecond -> isLocked = true
+            else -> next = !isLarge
+        }
+    }
+
+    /** With a letter in between, it was held like the key of a computer. */
+    fun release() {
+        if (hasTyped && !isLocked) next = null
+    }
+
+    fun typed(isHeld: Boolean) {
+        hasTyped = true
+        if (!isHeld) next = null
+    }
+
+    fun reset() {
+        isLocked = false
+        next = null
+    }
+}
+
+/** What comes up over a key that is held. */
+internal data class Popup(val spot: Spot, val options: List<String>, val chosen: Int, val left: Float, val cell: Float) {
+    fun at(x: Float) = copy(chosen = ((x - left) / cell).toInt().coerceIn(options.indices))
+}
+
+/** Lengths in pixels of this screen. */
+internal class Lengths(val cell: Float, val slip: Float, val swipe: Float, val step: Float, val word: Float)
+
+/**
+ * Turns fingers into what they mean: a tap, a hold for the accents, a swipe over the space bar for the cursor,
+ * and one to the left from the delete key for whole words.
+ */
+@Stable
+internal class Fingers(private val scope: CoroutineScope, private val lengths: Lengths) {
+    private class Finger(var spot: Spot, val x: Float, val y: Float) {
+        var wait: Job? = null
+
+        /** It has done what it came for. What it does until it is lifted means nothing. */
+        var isSpent = false
+        var around: Around? = null
+        var steps = 0
+        var isSwipe = false
+    }
+
+    // What the keys are at the moment.
+    lateinit var writer: Writer
+    lateinit var caps: Caps
+    lateinit var onAct: (Act, Boolean) -> Unit
+    var onTap: (Boolean) -> Unit = {}
+    var locale: Locale = Locale.ROOT
+    var spots: List<Spot> = emptyList()
+    var width = 0f
+
+    private val fingers = LinkedHashMap<Long, Finger>()
+
+    /** The keys that are down, by their number. */
+    val down = mutableStateListOf<Int>()
+    var preview by mutableStateOf<Spot?>(null)
+        private set
+    var popup by mutableStateOf<Popup?>(null)
+        private set
+    private var held: Finger? = null
+
+    fun shown(text: String): String = if (caps.isLarge(writer)) large(text, locale) else text
+
+    private fun after(millis: Long, what: () -> Unit) = scope.launch {
+        delay(millis)
+        what()
+    }
+
+    fun press(id: Long, x: Float, y: Float, now: Long) {
+        // Whoever is fast has the next finger down before the last one is up.
+        fingers.values.filter { it.spot.key.act == Act.Type && !it.isSpent && it !== held }.forEach(::write)
+        val spot = spots.nearest(x, y) ?: return
+        val finger = Finger(spot, x, y)
+        fingers[id] = finger
+        down += spot.index
+        onTap(false)
+        when (spot.key.act) {
+            Act.Type -> hold(finger)
+            Act.Erase -> {
+                writer.erase()
+                finger.wait = scope.launch {
+                    delay(380)
+                    repeat(Int.MAX_VALUE) { count ->
+                        writer.erase()
+                        delay(if (count < 16) 52 else 26)
+                    }
+                }
+            }
+            Act.Space -> finger.wait = after(520) {
+                finger.isSpent = true
+                onTap(true)
+                onAct(Act.Space, true)
+            }
+            Act.Shift -> caps.press(writer, now)
+            // The keys change at once, so that one can already aim at the next.
+            Act.Signs, Act.MoreSigns, Act.Letters -> {
+                finger.isSpent = true
+                onAct(spot.key.act, false)
+            }
+            Act.Enter, Act.Emoji, Act.Globe -> {}
+        }
+    }
+
+    private fun hold(finger: Finger) {
+        preview = finger.spot
+        finger.wait?.cancel()
+        val key = finger.spot.key
+        finger.wait = if (key.more.isEmpty()) null else after(330) { open(finger) }
+    }
+
+    private fun open(finger: Finger) {
+        val spot = finger.spot
+        val options = spot.key.more.map(::shown)
+        val cell = minOf(lengths.cell, width / options.size)
+        // The first one is right above the finger. The others go to where there is room.
+        val right = spot.middle - cell / 2
+        val fits = right + cell * options.size <= width
+        val left = if (fits) right else spot.middle + cell / 2 - cell * options.size
+        held = finger
+        popup = Popup(spot, if (fits) options else options.reversed(), if (fits) 0 else options.lastIndex, left.coerceIn(0f, width - cell * options.size), cell)
+        preview = null
+        onTap(true)
+    }
+
+    fun move(id: Long, x: Float, y: Float) {
+        val finger = fingers[id] ?: return
+        if (finger === held) {
+            if (abs(x - finger.x) > lengths.slip) popup = popup?.at(x)
+            return
+        }
+        if (finger.isSpent) return
+        val dx = x - finger.x
+        when (finger.spot.key.act) {
+            // A finger that slides to the next key means that one, but not for a hair's breadth.
+            Act.Type -> {
+                val other = spots.nearest(x, y) ?: return
+                if (other.index != finger.spot.index && other.key.act == Act.Type && finger.spot.distance(x, y) > lengths.slip * lengths.slip) {
+                    down -= finger.spot.index
+                    down += other.index
+                    finger.spot = other
+                    hold(finger)
+                }
+            }
+            Act.Space -> swipe(finger, if (abs(dx) > lengths.swipe || finger.isSwipe) (dx / lengths.step).toInt() else 0) { around, steps ->
+                around.step(steps).let { writer.stand(it, it) }
+            }
+            Act.Erase -> swipe(finger, if (dx < -lengths.swipe || finger.isSwipe) (-dx / lengths.word).toInt().coerceAtLeast(0) else 0) { around, words ->
+                writer.stand(around.back(words), around.step(0))
+            }
+            else -> {}
+        }
+    }
+
+    private fun swipe(finger: Finger, steps: Int, act: (Around, Int) -> Unit) {
+        if (steps == finger.steps) return
+        if (!finger.isSwipe) {
+            finger.wait?.cancel()
+            finger.around = writer.around()
+            finger.isSwipe = true
+        }
+        finger.steps = steps
+        finger.around?.let {
+            act(it, steps)
+            onTap(false)
+        }
+    }
+
+    /** `isLost` says that Android took the finger away, so it means nothing. */
+    fun lift(id: Long, x: Float, y: Float, isLost: Boolean) {
+        val finger = fingers.remove(id) ?: return
+        finger.wait?.cancel()
+        down -= finger.spot.index
+        val act = finger.spot.key.act
+        if (finger === held) {
+            val choice = popup
+            held = null
+            popup = null
+            if (!isLost && choice != null) put(choice.options[choice.chosen])
+        } else if (act == Act.Shift) {
+            caps.release()
+        } else if (!isLost && !finger.isSpent) {
+            when (act) {
+                Act.Type -> write(finger)
+                Act.Space -> if (!finger.isSwipe) writer.space()
+                Act.Erase -> if (finger.isSwipe && finger.steps > 0 && finger.around != null) writer.erase()
+                else -> if (finger.spot.distance(x, y) < lengths.slip * lengths.slip) onAct(act, false)
+            }
+        }
+        val seen = preview
+        if (seen != null) after(70) { if (preview === seen && fingers.values.none { it.spot === seen }) preview = null }
+    }
+
+    private fun write(finger: Finger) {
+        finger.isSpent = true
+        finger.wait?.cancel()
+        put(shown(finger.spot.key.text))
+    }
+
+    private fun put(text: String) {
+        writer.type(text)
+        caps.typed(isHeld = fingers.values.any { it.spot.key.act == Act.Shift })
+    }
+
+    /** What a screen reader presses. */
+    fun tap(key: Key, now: Long) = when (key.act) {
+        Act.Type -> put(shown(key.text))
+        Act.Space -> writer.space()
+        Act.Erase -> writer.erase()
+        Act.Shift -> caps.press(writer, now)
+        else -> onAct(key.act, false)
+    }
+}
+
+/** Large in the way of a language: in Turkish, an i keeps its dot. Only single letters, so not `.com`. */
+internal fun large(text: String, locale: Locale): String = when {
+    text.length != 1 -> text
+    text == "ß" -> "ẞ"
+    else -> text.uppercase(locale)
+}

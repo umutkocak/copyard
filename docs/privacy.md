@@ -122,8 +122,13 @@ A device that you remove gets nothing new, but it keeps what it has. If you lose
 passwords that were in clips Copyard did not recognize.
 
 On the phone, the clips are in the private folder of the app, which other apps cannot open. They are left out of
-the backup of Android. The keyboard of Copyard stores nothing you type and sends it nowhere. While it is the chosen
-keyboard, it keeps every copy, except what its app marks as private.
+the backup of Android. The keyboard of Copyard stores nothing you type and sends it nowhere. To suggest words, it asks
+the spell checker that is set up on the phone, as most text fields of Android do, and you can turn that off. It never
+asks about passwords. While it is the chosen keyboard, it keeps every copy, except what its app marks as private.
+
+You can lock the app and its keyboard with your finger, your face or the code of the phone. Then the widget shows no
+clips, and Android shows nothing of the app in the list of open apps. The lock keeps others from looking; it does not
+encrypt the clips once more.
 
 ## AI assistants
 

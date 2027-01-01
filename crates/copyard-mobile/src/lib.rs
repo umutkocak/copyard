@@ -22,11 +22,14 @@ use copyard_core::{
     face::Face,
     lang,
     meaning::{self, Calendar},
+    pieces::pieces,
     search,
     settings::{History, Settings},
+    split::splits,
     store::Ingested,
     time,
     topics::Topic,
+    transform::Transform,
 };
 use copyard_sync::{AddError, Devices, Event, Home, Job, Me, Reach, Status};
 use serde::{Deserialize, Serialize};
@@ -82,6 +85,15 @@ enum Request {
     },
     Detail {
         id: i64,
+    },
+    /// What is in the text of a clip that can be used on its own, and how the text can be changed.
+    Parts {
+        id: i64,
+    },
+    /// The text of a clip, changed. `way` is its place in `Transform::ALL`.
+    Changed {
+        id: i64,
+        way: usize,
     },
     /// Something was copied or shared. `app` is the package and the name of the app.
     Add {
@@ -475,6 +487,15 @@ impl Mobile {
                 self.list(&text, scope, &kinds, offset, limit)?
             }
             Request::Detail { id } => self.detail(ClipId(id))?,
+            Request::Parts { id } => self.parts(ClipId(id))?,
+            Request::Changed { id, way } => {
+                let text = lock(&self.shared.reader).text(ClipId(id))?;
+                match Transform::ALL.get(way).map(|way| way.apply(&text)) {
+                    Some(Ok(text)) => json!({ "text": text }),
+                    Some(Err(error)) => json!({ "refused": error.to_string() }),
+                    None => done,
+                }
+            }
             Request::Add { text, html, app, title, group, on_purpose } => {
                 let mut payloads = Vec::new();
                 payloads.extend(text.map(|text| Payload::text(&text.replace("\r\n", "\n"))));
@@ -676,6 +697,31 @@ impl Mobile {
             "url": detail.source_url,
             "card": Card::new(detail.row),
         }))
+    }
+
+    fn parts(&self, id: ClipId) -> Result<Value> {
+        let detail = lock(&self.shared.reader).detail(id)?;
+        let is_text = !matches!(detail.row.kind, Kind::Image | Kind::Files);
+        let text = if is_text && !detail.row.sensitive { &*detail.text } else { "" };
+        let pieces: Vec<Value> = pieces(text)
+            .iter()
+            .map(|piece| {
+                json!({ "kind": piece.kind, "name": lang::text(piece.kind.label()), "text": piece.to_paste() })
+            })
+            .collect();
+        let splits: Vec<Value> = splits(text, detail.row.kind == Kind::Code)
+            .into_iter()
+            .map(|split| json!({ "part": split.part.name(), "parts": split.parts }))
+            .collect();
+        let ways: Vec<Value> = Transform::ALL
+            .iter()
+            .enumerate()
+            .filter(|(_, way)| !text.is_empty() && way.suits(text))
+            .map(|(place, way)| {
+                json!({ "way": place, "name": lang::text(way.label()), "section": lang::text(way.section()) })
+            })
+            .collect();
+        Ok(json!({ "pieces": pieces, "splits": splits, "ways": ways }))
     }
 
     /// The formatted version of a clip, for apps that can take it.
@@ -925,6 +971,25 @@ mod tests {
         assert_eq!(skipped["skipped"], "Secret");
         let kept = phone.ask(json!({ "do": "add", "text": "9vT!x2@LmQ4zW", "on_purpose": true }));
         assert_eq!(kept["secret"], true);
+    }
+
+    #[test]
+    fn a_clip_has_parts_and_can_be_changed() {
+        let phone = Phone::new("parts");
+        let text = "Name: Ada Lovelace\nPhone: +90 212 555 01 23\nMail: ada@example.org";
+        let id = phone.add(text);
+        let parts = phone.ask(json!({ "do": "parts", "id": id }));
+        let pieces = parts["pieces"].as_array().unwrap().iter();
+        let kinds: Vec<&str> = pieces.map(|piece| piece["kind"].as_str().unwrap()).collect();
+        assert!(kinds.contains(&"phone") && kinds.contains(&"email"), "{parts}");
+        assert!(!parts["splits"].as_array().unwrap().is_empty());
+        assert!(parts["ways"].as_array().unwrap().iter().any(|way| way["way"] == 0));
+        let changed = phone.ask(json!({ "do": "changed", "id": id, "way": 0 }));
+        assert_eq!(changed["text"], text.to_uppercase());
+
+        let secret = phone.add("hT7#kQ9!xZ2pL");
+        let parts = phone.ask(json!({ "do": "parts", "id": secret }));
+        assert_eq!(parts, json!({ "pieces": [], "splits": [], "ways": [] }));
     }
 
     #[test]

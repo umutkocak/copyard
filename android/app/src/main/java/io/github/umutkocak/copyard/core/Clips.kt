@@ -78,9 +78,17 @@ object Clips {
 
     suspend fun overview(): Overview = ask("overview").let { if (it.has("error")) Overview() else readOverview(it) }
 
-    suspend fun find(text: String, scope: Scope, limit: Int, offset: Int = 0): Found = ask("list") {
-        put("text", text).put("scope", scope.toJson()).put("limit", limit).put("offset", offset)
+    /** `kind` is its number in the core, see [Kinds]. */
+    suspend fun find(text: String, scope: Scope, limit: Int, kind: Int? = null): Found = ask("list") {
+        put("text", text).put("scope", scope.toJson()).put("limit", limit)
+        kind?.let { put("kinds", JSONArray().put(it)) }
     }.let(::readFound)
+
+    suspend fun parts(id: Long): Parts = readParts(ask("parts") { put("id", id) })
+
+    /** The text of a clip, changed. `null` if that does not work with this text. */
+    suspend fun changed(id: Long, way: Way): String? =
+        ask("changed") { put("id", id).put("way", way.way) }.takeIf { it.has("text") }?.getString("text")
 
     suspend fun detail(id: Long): Detail? = ask("detail") { put("id", id) }.takeIf { it.has("card") }?.let {
         Detail(

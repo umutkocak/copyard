@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_paste"
+        android:shortcutId="save"
+        android:shortcutShortLabel="@string/tile">
+        <intent
+            android:action="io.github.umutkocak.copyard.TAKE"
+            android:targetClass="io.github.umutkocak.copyard.SaveActivity"
+            android:targetPackage="io.github.umutkocak.copyard" />
+    </shortcut>
+</shortcuts>

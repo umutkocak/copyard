@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Copyard</string>
+    <string name="wordmark" translatable="false">copyard</string>
     <string name="save_to">Save to Copyard</string>
     <string name="tile">Save the last copy</string>
     <string name="keyboard_name">Clips</string>
@@ -105,7 +106,45 @@
     <string name="keyboard_try">Try it</string>
     <string name="keyboard_try_hint">Tap here</string>
     <string name="goes_back">Back to my keyboard after a clip</string>
-    <string name="goes_back_help">Off, the clips stay open for the next one</string>
+    <string name="goes_back_help">As long as you only come for a clip. Once you type with Copyard, it stays.</string>
+    <string name="stack">Paste one by one</string>
+    <string name="stack_help">%1$d of %2$d · the Copyard keyboard pastes it</string>
+    <string name="stack_stop">Stop</string>
+    <string name="stack_next">Paste</string>
+    <string name="stack_back">The one before</string>
+    <string name="stack_skip">Skip</string>
+    <string name="goes_on">Go to the next field</string>
+    <string name="goes_on_help">After each part, when pasting one by one into a form</string>
+    <string name="copy_as">Copy as …</string>
+    <string name="kind_texts">Texts</string>
+    <string name="kind_links">Links</string>
+    <string name="kind_pictures">Pictures</string>
+    <string name="kind_colors">Colors</string>
+    <string name="paste_from">Paste from Copyard</string>
+    <string name="pick_replace">Put a clip here</string>
+    <string name="pick_copy">Tap a clip to copy it</string>
+    <string name="widget_help">Your last clips, one tap away</string>
+    <string name="widget_empty">Nothing to show. With the lock on, the clips stay in the app.</string>
+    <string name="lock">Lock Copyard</string>
+    <string name="lock_help">The app and its keyboard ask for your finger, your face or the code of the phone</string>
+    <string name="locked">Your clips are locked</string>
+    <string name="unlock">Unlock</string>
+    <string name="close">Close</string>
+    <string name="emojis">Emojis</string>
+    <string name="speak">Speak</string>
+    <string name="all_pasted">Everything is pasted</string>
+    <string name="pasting">Pasting</string>
+    <string name="typing">Typing</string>
+    <string name="typing_note">Hold a letter for its accents. Swipe over the space bar to move the cursor, and to the left from the delete key to erase whole words. Two spaces make a full stop.</string>
+    <string name="layout">Letters</string>
+    <string name="key_size">Height of the keys</string>
+    <string name="size_low">Low</string>
+    <string name="size_normal">Normal</string>
+    <string name="size_high">High</string>
+    <string name="digits">A row for the numbers</string>
+    <string name="offers_words">Suggest words</string>
+    <string name="offers_words_help">Asks the spell checker that is set up on this phone, and looks for clips that begin the same</string>
+    <string name="vibrates">Vibrate with each key</string>
     <string name="save_selection">Save selection</string>
     <string name="other_keyboard">Other keyboard</string>
     <string name="space">space</string>
@@ -132,6 +171,22 @@
     <string name="source_code">Source code</string>
     <string name="licenses">Licenses</string>
     <string name="about_text">Copyard %1$s. Free and open source, without an account and without ads.</string>
+    <plurals name="stack_lines">
+        <item quantity="one">Paste %d line one by one</item>
+        <item quantity="other">Paste %d lines one by one</item>
+    </plurals>
+    <plurals name="stack_cells">
+        <item quantity="one">Paste %d cell one by one</item>
+        <item quantity="other">Paste %d cells one by one</item>
+    </plurals>
+    <plurals name="stack_values">
+        <item quantity="one">Paste %d value one by one</item>
+        <item quantity="other">Paste %d values one by one</item>
+    </plurals>
+    <plurals name="stack_parts">
+        <item quantity="one">Paste %d part one by one</item>
+        <item quantity="other">Paste %d parts one by one</item>
+    </plurals>
     <plurals name="deleted">
         <item quantity="one">%d clip deleted</item>
         <item quantity="other">%d clips deleted</item>

@@ -102,7 +102,7 @@ jobs:
         # The runner brings Java and the Android SDK.
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          ./gradlew --no-daemon assembleDebug lintDebug
+          ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
 
   dependencies:
     name: Licenses and sources

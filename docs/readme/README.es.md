@@ -239,6 +239,8 @@ muestra lo que puede hacer la app.
 - **En el teléfono**, tus clips son tarjetas y un teclado los pone en cualquier app. Guarda desde cualquier sitio con
   Compartir o seleccionando texto. Android solo muestra el portapapeles a la app en primer plano y al teclado elegido,
   así que las demás copias llegan al abrir Copyard o su teclado.
+- **El teclado del teléfono** también escribe, con acentos, emojis y sugerencias. Pega varios clips uno a uno en un
+  formulario y, tras un solo clip, vuelve tu teclado habitual. También hay un widget y un bloqueo con huella o rostro.
 - Las contraseñas, las claves y los archivos copiados se quedan donde están. Lo que eliminas se elimina en todas partes.
 
 ## Privado desde el principio

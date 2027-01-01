@@ -3,6 +3,7 @@ package io.github.umutkocak.copyard
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -17,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import io.github.umutkocak.copyard.core.Board
 import io.github.umutkocak.copyard.core.Clips
+import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Presence
 import io.github.umutkocak.copyard.ui.CopyardTheme
@@ -39,6 +42,7 @@ import io.github.umutkocak.copyard.ui.Library
 import io.github.umutkocak.copyard.ui.LibraryState
 import io.github.umutkocak.copyard.ui.LicensesScreen
 import io.github.umutkocak.copyard.ui.LocalPalette
+import io.github.umutkocak.copyard.ui.LockScreen
 import io.github.umutkocak.copyard.ui.SettingsScreen
 import io.github.umutkocak.copyard.ui.Words
 import io.github.umutkocak.copyard.ui.collectAsStateNow
@@ -82,6 +86,15 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Words(it) }
                     return@CopyardTheme
                 }
+                // Neither the overview of apps nor a recording shows what is locked.
+                LaunchedEffect(Prefs.hasLock) {
+                    if (Prefs.hasLock) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+                if (Lock.isClosed) {
+                    LaunchedEffect(Unit) { unlock() }
+                    LockScreen(onUnlock = ::unlock)
+                    return@CopyardTheme
+                }
                 BackHandler(state.places.size > 1) { state.back() }
                 AnimatedContent(
                     state.place,
@@ -103,6 +116,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun unlock() = Lock.ask(this) {}
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         read(intent)
@@ -117,6 +132,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        Lock.look()
         Presence.begin(this)
         // The one to go back to after a clip was put into a field.
         val keyboard = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
@@ -125,6 +141,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        Lock.leave()
         Presence.end()
     }
 

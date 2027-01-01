@@ -1,0 +1,172 @@
+package io.github.umutkocak.copyard.keyboard
+
+import java.util.Locale
+
+/** The letters of a language, row by row, the way its keyboards have them. */
+enum class Layout(val title: String, val language: String, vararg val rows: String) {
+    TurkishQ("Türkçe Q", "tr", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"),
+    TurkishF("Türkçe F", "tr", "fgğıodrnhpqw", "uieaütkmlyşx", "jövcçzsb"),
+    English("English", "en", "qwertyuiop", "asdfghjkl", "zxcvbnm"),
+    German("Deutsch", "de", "qwertzuiopü", "asdfghjklöä", "yxcvbnm"),
+    Spanish("Español", "es", "qwertyuiop", "asdfghjklñ", "zxcvbnm"),
+    French("Français", "fr", "azertyuiop", "qsdfghjklm", "wxcvbn'"),
+    Portuguese("Português", "pt", "qwertyuiop", "asdfghjklç", "zxcvbnm"),
+    ;
+
+    val locale: Locale get() = Locale.forLanguageTag(language)
+
+    companion object {
+        /** The chosen one, or the one of the language of the phone. */
+        fun of(name: String?, locale: Locale): Layout =
+            entries.firstOrNull { it.name == name } ?: entries.firstOrNull { it.language == locale.language } ?: English
+    }
+}
+
+/** What a field is for. Some want other keys than a text. */
+enum class Field { Text, Mail, Link, Number, Phone, Secret }
+
+internal enum class Act { Type, Shift, Erase, Space, Enter, Signs, MoreSigns, Letters, Emoji, Globe }
+
+/**
+ * One key. `width` is compared with the other keys of its row, and `more` is what comes up when one holds it,
+ * the most likely first. `hint` is the one of them that stands in the corner.
+ */
+internal data class Key(val act: Act, val width: Float = 1f, val text: String = "", val hint: String = "", val more: List<String> = emptyList())
+
+private const val DIGITS = "1234567890"
+
+private val accents = mapOf(
+    'a' to "àáâäãåæāăą", 'c' to "çćč", 'd' to "ďđ", 'e' to "éèêëēėęě", 'g' to "ğ", 'i' to "ıíìîïīį", 'l' to "łľĺ", 'n' to "ñńňņ",
+    'o' to "óòôöõøœōő", 'r' to "řŕ", 's' to "ßśšş", 't' to "ťþ", 'u' to "úùûüūůűų", 'y' to "ýÿ", 'z' to "žźż",
+)
+
+/** Which accents a language needs most. They come before the others. */
+private val first = mapOf(
+    "tr" to mapOf('a' to "â", 'i' to "î", 'u' to "û"),
+    "de" to mapOf('a' to "ä", 'o' to "ö", 'u' to "ü", 's' to "ß"),
+    "es" to mapOf('a' to "á", 'e' to "é", 'i' to "í", 'o' to "ó", 'u' to "úü", 'n' to "ñ"),
+    "fr" to mapOf('a' to "àâæ", 'c' to "ç", 'e' to "éèêë", 'i' to "îï", 'o' to "ôœ", 'u' to "ùûü"),
+    "pt" to mapOf('a' to "ãáâà", 'c' to "ç", 'e' to "éê", 'i' to "í", 'o' to "õóô", 'u' to "ú"),
+)
+
+/** As many as fit next to each other above a key. */
+private const val MOST = 8
+
+private fun accentsOf(letter: Char, language: String): List<String> =
+    (first[language]?.get(letter).orEmpty() + accents[letter].orEmpty()).toList().distinct().map(Char::toString)
+
+private val signs = mapOf(
+    "1" to "¹½⅓¼", "2" to "²⅔", "3" to "³¾", "4" to "⁴", "5" to "⁵", "0" to "⁰∅",
+    "-" to "–—·", "+" to "±", "(" to "[{<", ")" to "]}>", "/" to "\\|", "*" to "•†★", "\"" to "“”„«»", "'" to "’‘‚‹›",
+    "!" to "¡", "?" to "¿", "%" to "‰", "=" to "≠≈≤≥", "&" to "§", "_" to "~", "#" to "№", "." to "…?!:;'\"-",
+)
+
+private fun sign(text: String) = Key(Act.Type, text = text, more = signs[text].orEmpty().map(Char::toString))
+
+private fun row(text: String) = text.map { sign(it.toString()) }
+
+private fun currencies(language: String): Key {
+    val own = when (language) {
+        "tr" -> "₺"
+        "de", "fr", "es" -> "€"
+        else -> "$"
+    }
+    return Key(Act.Type, text = own, more = "₺€$£¥₹₽".map(Char::toString) - own)
+}
+
+/** The lowest row. `way` is the key on its left, which changes what the others are. */
+private fun foot(way: Act, field: Field, widest: Float, language: String, isSearch: Boolean): List<Key> {
+    val one = widest / 10
+    if (isSearch) return listOf(Key(way, 1.5f * one), Key(Act.Space, 6.5f * one), Key(Act.Enter, 2 * one))
+    val dot = if (field == Field.Link || field == Field.Mail) {
+        val ends = listOf(".com", ".org", ".net") + if (language == "en") emptyList() else listOf(if (language == "pt") ".com.br" else if (language == "tr") ".com.tr" else ".$language")
+        Key(Act.Type, one, ".", more = ends)
+    } else {
+        sign(".").copy(width = one)
+    }
+    val comma = when (field) {
+        Field.Mail -> Key(Act.Type, one, "@")
+        Field.Link -> Key(Act.Type, one, "/", more = listOf(":", "?", "&", "=", "#", "-", "_"))
+        else -> Key(Act.Type, one, ",")
+    }
+    return listOf(Key(way, 1.5f * one), comma, Key(Act.Emoji, one), Key(Act.Space, 4 * one), dot, Key(Act.Enter, 1.5f * one))
+}
+
+internal fun letterPad(layout: Layout, field: Field, hasDigits: Boolean, isSearch: Boolean): List<List<Key>> {
+    val widest = layout.rows.maxOf { it.length }.toFloat()
+    val shown = layout.rows.joinToString("")
+    val side = ((widest - layout.rows.last().length) / 2).coerceAtLeast(1.25f)
+    return buildList {
+        if (hasDigits) add(DIGITS.map { sign(it.toString()).copy(width = widest / 10) })
+        layout.rows.forEachIndexed { at, letters ->
+            val keys = letters.mapIndexed { place, letter ->
+                val digit = if (at == 0 && !hasDigits) DIGITS.getOrNull(place)?.toString().orEmpty() else ""
+                val more = accentsOf(letter, layout.language).filter { it !in shown }
+                Key(Act.Type, text = letter.toString(), hint = digit, more = (listOf(digit).filter(String::isNotEmpty) + more).take(MOST))
+            }
+            add(if (at == layout.rows.lastIndex) listOf(Key(Act.Shift, side)) + keys + Key(Act.Erase, side) else keys)
+        }
+        add(foot(Act.Signs, field, widest, layout.language, isSearch))
+    }
+}
+
+internal fun signPad(language: String, field: Field, isSearch: Boolean): List<List<Key>> = listOf(
+    row(DIGITS),
+    row("@#") + currencies(language) + row("_&-+()/"),
+    listOf(Key(Act.MoreSigns, 1.5f)) + row("*\"':;!?") + Key(Act.Erase, 1.5f),
+    foot(Act.Letters, field, 10f, language, isSearch),
+)
+
+internal fun moreSignPad(language: String, field: Field, isSearch: Boolean): List<List<Key>> = listOf(
+    row("~`|•√π÷×§∆"),
+    row("£€$¢^°={}\\"),
+    listOf(Key(Act.Signs, 1.5f)) + row("%©®™✓[]") + Key(Act.Erase, 1.5f),
+    foot(Act.Letters, field, 10f, language, isSearch),
+)
+
+/** Large keys for a field that only takes a number. */
+internal fun numberPad(field: Field): List<List<Key>> {
+    val isPhone = field == Field.Phone
+    val minus = Key(Act.Type, text = "-", more = (if (isPhone) "()/." else "+/*()=").map(Char::toString))
+    return listOf(
+        "123".map { Key(Act.Type, text = it.toString()) } + minus,
+        "456".map { Key(Act.Type, text = it.toString()) } + Key(Act.Space),
+        "789".map { Key(Act.Type, text = it.toString()) } + Key(Act.Erase),
+        if (isPhone) {
+            listOf(Key(Act.Type, text = "*", more = listOf(",", ";")), Key(Act.Type, text = "0", hint = "+", more = listOf("+")), Key(Act.Type, text = "#"), Key(Act.Enter))
+        } else {
+            listOf(Key(Act.Type, text = ",", more = listOf(":", "/")), Key(Act.Type, text = "0"), Key(Act.Type, text = "."), Key(Act.Enter))
+        },
+    )
+}
+
+/** The row under the clips and the emojis, so that nobody has to change for a space or a new line. */
+internal fun footPad(): List<List<Key>> =
+    listOf(listOf(Key(Act.Letters, 1.5f), Key(Act.Globe, 1.15f), Key(Act.Space, 4.2f), Key(Act.Erase, 1.5f), Key(Act.Enter, 1.65f)))
+
+/** Where a key is. The places of all keys touch each other, so that no finger falls between them. */
+internal class Spot(val index: Int, val key: Key, val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    val middle get() = (left + right) / 2
+
+    /** How far outside of it a point is. */
+    fun distance(x: Float, y: Float): Float {
+        val dx = maxOf(left - x, 0f, x - right)
+        val dy = maxOf(top - y, 0f, y - bottom)
+        return dx * dx + dy * dy
+    }
+}
+
+internal fun place(rows: List<List<Key>>, width: Float, height: Float): List<Spot> {
+    val unit = width / rows.maxOf { row -> row.sumOf { it.width.toDouble() } }.toFloat()
+    val high = height / rows.size
+    var index = 0
+    return rows.flatMapIndexed { at, row ->
+        var left = (width - unit * row.sumOf { it.width.toDouble() }.toFloat()) / 2
+        row.map { key ->
+            val right = left + key.width * unit
+            Spot(index++, key, left, at * high, right, (at + 1) * high).also { left = right }
+        }
+    }
+}
+
+internal fun List<Spot>.nearest(x: Float, y: Float): Spot? = minByOrNull { it.distance(x, y) }

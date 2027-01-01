@@ -83,13 +83,15 @@ fun ClipCard(
     folder: Folder?,
     modifier: Modifier = Modifier,
     size: CardSize = CardSize.Normal,
-    isChosen: Boolean = false,
+    /** Its place among the chosen ones, from 1 on. */
+    place: Int? = null,
     copyLabel: String? = null,
     onCopy: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
+    val isChosen = place != null
     val shape = RoundedCornerShape(size.corner)
     val face = clip.face
     val isFull = face is Face.Image || face is Face.Color
@@ -141,7 +143,7 @@ fun ClipCard(
             Box(
                 Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp).background(palette.accent, CircleShape),
                 Alignment.Center,
-            ) { Symbol(R.drawable.ic_check, tint = Color.White, size = 15.dp) }
+            ) { Words("$place", style = Type.small.copy(fontWeight = FontWeight.SemiBold), color = Color.White) }
         }
     }
 }
@@ -211,7 +213,7 @@ private fun ColumnScope.FaceWords(face: Face, size: CardSize, hasTitle: Boolean)
             val points = when {
                 isSymbol -> 40f
                 hasTitle -> 15f
-                face.text.length <= 14 -> 23f
+                face.text.length <= (if (size == CardSize.Small) 9 else 14) -> 23f
                 else -> 18.5f
             }
             Words(face.text, style = Type.title.scaled(size, points).let { if (hasTitle) it.copy(fontWeight = FontWeight.Normal) else it }, color = if (hasTitle) palette.ink2 else palette.ink, lines = 4)
@@ -219,10 +221,19 @@ private fun ColumnScope.FaceWords(face: Face, size: CardSize, hasTitle: Boolean)
         is Face.Text -> Words(face.text, style = Type.body.scaled(size, 14.5f), color = if (hasTitle) palette.ink2 else palette.ink, lines = if (hasTitle) 4 else 6)
         is Face.Link -> {
             Kicker(iconOf(face.service), face.context ?: face.host, size)
-            Words(face.title, Modifier.padding(top = 2.dp), Type.head.scaled(size, 16.5f), lines = 3)
-            Row(Modifier.padding(top = 5.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-                face.badge?.let { Badge(it, palette.accentInk, style = small.copy(fontWeight = FontWeight.Medium)) }
-                if (face.context != null) Words(face.host, style = small, color = palette.ink3, lines = 1)
+            val badge = @Composable { face.badge?.let { Badge(it, palette.accentInk, style = small.copy(fontWeight = FontWeight.Medium)) } }
+            if (size == CardSize.Small) {
+                // There is only room for two lines.
+                Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    Words(face.title, Modifier.weight(1f, fill = false), Type.head.scaled(size, 16.5f), lines = if (face.badge == null) 2 else 1)
+                    badge()
+                }
+            } else {
+                Words(face.title, Modifier.padding(top = 2.dp), Type.head.scaled(size, 16.5f), lines = 3)
+                Row(Modifier.padding(top = 5.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+                    badge()
+                    if (face.context != null) Words(face.host, style = small, color = palette.ink3, lines = 1)
+                }
             }
         }
         is Face.Mail -> {

@@ -239,6 +239,9 @@ Cada comando mostra texto simples para você ou JSON para um script. `copyard he
 - **No telefone**, seus clipes são cartões, e um teclado os coloca em qualquer app. Salve de qualquer lugar com
   Compartilhar ou selecionando texto. O Android só mostra a área de transferência ao app em primeiro plano e ao teclado
   escolhido, então as outras cópias chegam quando você abre o Copyard ou o teclado dele.
+- **O teclado do telefone** também digita, com acentos, emojis e sugestões. Ele cola vários clipes um por um em um
+  formulário e, depois de um único clipe, o seu teclado de sempre volta. Há também um widget e um bloqueio com digital ou
+  rosto.
 - Senhas, chaves e arquivos copiados ficam onde estão. O que você exclui é excluído em todos.
 
 ## Privado desde o início

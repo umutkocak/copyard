@@ -57,6 +57,8 @@ import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Detail
 import io.github.umutkocak.copyard.core.Face
 import io.github.umutkocak.copyard.core.Overview
+import io.github.umutkocak.copyard.core.Parts
+import io.github.umutkocak.copyard.core.Stack
 import kotlinx.coroutines.launch
 
 /** One clip with all of its text. What is written here is saved when the sheet closes. */
@@ -67,6 +69,7 @@ fun DetailSheet(
     overview: Overview,
     onClose: () -> Unit,
     onCopy: (Clip, Boolean) -> Unit,
+    onCopyText: (String) -> Unit,
     onNewFolder: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -80,6 +83,8 @@ fun DetailSheet(
     var isShown by remember(id) { mutableStateOf(false) }
     var isLarge by remember { mutableStateOf(false) }
     var isFiling by remember { mutableStateOf(false) }
+    var parts by remember(id) { mutableStateOf(Parts()) }
+    var showsWays by remember { mutableStateOf(false) }
 
     suspend fun read(isFirst: Boolean) {
         val new = Clips.detail(id)
@@ -90,6 +95,7 @@ fun DetailSheet(
         // Whatever is being typed stays, even if another device changes the clip meanwhile.
         if (isFirst || title == detail?.clip?.title.orEmpty()) title = new.clip.title.orEmpty()
         if (isFirst || text == detail?.text) text = new.text
+        if (new.text != detail?.text) parts = Clips.parts(id)
         detail = new
     }
     LaunchedEffect(id) {
@@ -171,6 +177,9 @@ fun DetailSheet(
                     )
                 }
             }
+            if (parts.pieces.isNotEmpty()) {
+                PiecesRow(parts.pieces, Modifier.padding(top = 12.dp)) { onCopyText(it.text) }
+            }
             FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 val folder = overview.folder(clip.group)
                 Box {
@@ -193,6 +202,13 @@ fun DetailSheet(
                     }
                     Chip(stringResource(label), false, icon = icon) { open(context, uri) }
                 }
+                if (parts.ways.isNotEmpty()) Chip(stringResource(R.string.copy_as), false, icon = R.drawable.ic_sparkle) { showsWays = true }
+                parts.splits.firstOrNull()?.takeIf { it.parts.size > 1 }?.let { split ->
+                    Chip(nameOf(split), false, icon = R.drawable.ic_stack) {
+                        Stack.startWithParts(split.parts)
+                        onClose()
+                    }
+                }
             }
             Words(facts(shown, overview), Modifier.padding(top = 12.dp, start = 2.dp), Type.small, palette.ink3)
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(10.dp)) {
@@ -210,6 +226,12 @@ fun DetailSheet(
         }
     }
     if (isLarge) LargePicture(id) { isLarge = false }
+    if (showsWays) {
+        WaysSheet(id, parts, { showsWays = false }) { changed ->
+            showsWays = false
+            changed?.let(onCopyText)
+        }
+    }
 }
 
 /** The app, the device and the time, in one line. */

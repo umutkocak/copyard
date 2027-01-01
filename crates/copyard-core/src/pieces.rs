@@ -15,7 +15,8 @@ use crate::{Kind, classify::classify, mark, search::fold};
 use labels::Labels;
 
 /// What a piece is, in the order in which people look for them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum PieceKind {
     /// Something to type in once: to sign in, to confirm, for a discount.
     Code,

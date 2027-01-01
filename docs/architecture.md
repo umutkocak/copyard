@@ -141,6 +141,14 @@ through Share, from the menu of a selected text, from a tile in the quick settin
 of Copyard is the chosen one. The phone talks to the other devices while somebody looks at the clips, and for a moment
 after something was saved. Nothing runs in the background otherwise.
 
+The keyboard is in the folder `keyboard`. `Layouts.kt` says which keys there are and where, `Fingers.kt` turns touches
+into what they mean, and `Pad.kt` draws the keys. One place looks after all fingers, because whoever types fast has the
+next one down before the last one is up. Android gives a keyboard no say in who comes next, so Copyard remembers which
+one was chosen before it. It goes back there after a clip, unless somebody has typed with it, because then it is the
+keyboard of the user.
+
+The emojis are in `res/raw/emoji.txt`, which `tools/emoji/make.py` makes from the list of Unicode.
+
 ## Liquid Glass
 
 What is behind the panel comes from the system: the compositor of Windows and the views of macOS blur it. Since

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,62 +42,11 @@ import io.github.umutkocak.copyard.BuildConfig
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Choices
 import io.github.umutkocak.copyard.core.Clips
+import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** How far the user is with the keyboard of Copyard. */
-private enum class KeyboardState { Off, On, Chosen }
-
-private fun keyboardState(context: Context): KeyboardState {
-    val methods = context.getSystemService<InputMethodManager>()?.enabledInputMethodList.orEmpty()
-    val chosen = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD).orEmpty()
-    return when {
-        chosen.startsWith("${context.packageName}/") -> KeyboardState.Chosen
-        methods.any { it.packageName == context.packageName } -> KeyboardState.On
-        else -> KeyboardState.Off
-    }
-}
-
-@Composable
-fun KeyboardScreen(onBack: () -> Unit) {
-    val palette = LocalPalette.current
-    val context = LocalContext.current
-    var state by remember { mutableStateOf(keyboardState(context)) }
-    var trial by remember { mutableStateOf(TextFieldValue()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state = keyboardState(context) }
-    Screen(stringResource(R.string.keyboard), onBack) {
-        Words(stringResource(R.string.keyboard_text), Modifier.padding(horizontal = 6.dp), color = palette.ink2)
-        Sheet(note = stringResource(R.string.keyboard_note)) {
-            Line(
-                stringResource(R.string.keyboard_on),
-                help = stringResource(R.string.keyboard_on_help),
-                icon = if (state == KeyboardState.Off) R.drawable.ic_keyboard else R.drawable.ic_check,
-                tint = if (state == KeyboardState.Off) palette.accentInk else palette.good,
-                onClick = { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
-            ) { Symbol(R.drawable.ic_chevron_right, tint = palette.ink3) }
-            Line(
-                stringResource(R.string.keyboard_choose),
-                help = stringResource(R.string.keyboard_choose_help),
-                icon = if (state == KeyboardState.Chosen) R.drawable.ic_check else R.drawable.ic_globe,
-                tint = if (state == KeyboardState.Chosen) palette.good else palette.accentInk,
-                onClick = {
-                    context.getSystemService<InputMethodManager>()?.showInputMethodPicker()
-                },
-            ) { Symbol(R.drawable.ic_chevron_right, tint = palette.ink3) }
-        }
-        Sheet {
-            Line(stringResource(R.string.goes_back), help = stringResource(R.string.goes_back_help)) { Switch(Prefs.goesBack, Prefs::changeGoesBack) }
-        }
-        Sheet(stringResource(R.string.keyboard_try)) {
-            Field(trial, stringResource(R.string.keyboard_try_hint), Modifier.padding(12.dp), isLong = true) {
-                trial = it
-                state = keyboardState(context)
-            }
-        }
-    }
-}
 
 @Composable
 fun SettingsScreen(onDevices: () -> Unit, onKeyboard: () -> Unit, onLicenses: () -> Unit, onBack: () -> Unit) {
@@ -122,6 +72,13 @@ fun SettingsScreen(onDevices: () -> Unit, onKeyboard: () -> Unit, onLicenses: ()
             choices?.let { chosen ->
                 Line(stringResource(R.string.skip_secrets), help = stringResource(R.string.skip_secrets_help)) {
                     Switch(chosen.skipsSecrets, { on -> scope.launch { choices = Clips.choose { put("skip_secrets", on) } } })
+                }
+                val activity = LocalActivity.current
+                if (activity != null && (Prefs.hasLock || Lock.isPossible(activity))) {
+                    Line(stringResource(R.string.lock), help = stringResource(R.string.lock_help)) {
+                        // Whoever turns it on or off has to be the owner.
+                        Switch(Prefs.hasLock, { on -> Lock.ask(activity) { if (it) Lock.change(on) } })
+                    }
                 }
                 Line(stringResource(R.string.how_many))
                 Row(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), Arrangement.spacedBy(8.dp)) {

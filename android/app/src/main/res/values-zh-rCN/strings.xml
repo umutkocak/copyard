@@ -104,7 +104,45 @@
     <string name="keyboard_try">试一试</string>
     <string name="keyboard_try_hint">点按这里</string>
     <string name="goes_back">插入后返回我的键盘</string>
-    <string name="goes_back_help">关闭时，剪贴内容会保持打开</string>
+    <string name="goes_back_help">仅在只取一条剪贴内容时。用 Copyard 打字后，它会保留。</string>
+    <string name="stack">依次粘贴</string>
+    <string name="stack_help">%1$d / %2$d · 由 Copyard 键盘粘贴</string>
+    <string name="stack_stop">停止</string>
+    <string name="stack_next">粘贴</string>
+    <string name="stack_back">上一个</string>
+    <string name="stack_skip">跳过</string>
+    <string name="goes_on">转到下一个字段</string>
+    <string name="goes_on_help">在表单中依次粘贴时，每粘贴一项后</string>
+    <string name="copy_as">复制为…</string>
+    <string name="kind_texts">文本</string>
+    <string name="kind_links">链接</string>
+    <string name="kind_pictures">图片</string>
+    <string name="kind_colors">颜色</string>
+    <string name="paste_from">从 Copyard 粘贴</string>
+    <string name="pick_replace">在此插入剪贴内容</string>
+    <string name="pick_copy">点按即可复制</string>
+    <string name="widget_help">最近的剪贴内容，一点即用</string>
+    <string name="widget_empty">没有可显示的内容。启用锁定后，内容只在应用中显示。</string>
+    <string name="lock">锁定 Copyard</string>
+    <string name="lock_help">应用和键盘会要求指纹、面容或手机密码</string>
+    <string name="locked">剪贴内容已锁定</string>
+    <string name="unlock">解锁</string>
+    <string name="close">关闭</string>
+    <string name="emojis">表情符号</string>
+    <string name="speak">语音输入</string>
+    <string name="all_pasted">已全部粘贴</string>
+    <string name="pasting">粘贴</string>
+    <string name="typing">输入</string>
+    <string name="typing_note">长按字母可输入带重音的字母。在空格键上滑动可移动光标，从删除键向左滑动可删除整个单词。连按两次空格输入句号。</string>
+    <string name="layout">字母布局</string>
+    <string name="key_size">按键高度</string>
+    <string name="size_low">低</string>
+    <string name="size_normal">标准</string>
+    <string name="size_high">高</string>
+    <string name="digits">数字行</string>
+    <string name="offers_words">建议字词</string>
+    <string name="offers_words_help">使用本机的拼写检查，并查找开头相同的剪贴内容</string>
+    <string name="vibrates">按键时振动</string>
     <string name="save_selection">保存所选内容</string>
     <string name="other_keyboard">其他键盘</string>
     <string name="space">空格</string>
@@ -131,6 +169,18 @@
     <string name="source_code">源代码</string>
     <string name="licenses">许可证</string>
     <string name="about_text">Copyard %1$s。免费开源，无需账户，没有广告。</string>
+    <plurals name="stack_lines">
+        <item quantity="other">依次粘贴 %d 行</item>
+    </plurals>
+    <plurals name="stack_cells">
+        <item quantity="other">依次粘贴 %d 个单元格</item>
+    </plurals>
+    <plurals name="stack_values">
+        <item quantity="other">依次粘贴 %d 个值</item>
+    </plurals>
+    <plurals name="stack_parts">
+        <item quantity="other">依次粘贴 %d 个部分</item>
+    </plurals>
     <plurals name="deleted">
         <item quantity="other">已删除 %d 条</item>
     </plurals>

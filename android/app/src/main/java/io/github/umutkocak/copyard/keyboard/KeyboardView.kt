@@ -1,99 +1,108 @@
 package io.github.umutkocak.copyard.keyboard
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.umutkocak.copyard.R
+import io.github.umutkocak.copyard.core.Clip
 import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Found
+import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Overview
+import io.github.umutkocak.copyard.core.Parts
+import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Scope
+import io.github.umutkocak.copyard.core.Stack
+import io.github.umutkocak.copyard.core.labelOf
 import io.github.umutkocak.copyard.ui.CardSize
 import io.github.umutkocak.copyard.ui.Chip
 import io.github.umutkocak.copyard.ui.ClipCard
+import io.github.umutkocak.copyard.ui.FilledButton
 import io.github.umutkocak.copyard.ui.LocalPalette
+import io.github.umutkocak.copyard.ui.PiecesRow
 import io.github.umutkocak.copyard.ui.QuietButton
 import io.github.umutkocak.copyard.ui.Symbol
 import io.github.umutkocak.copyard.ui.Type
 import io.github.umutkocak.copyard.ui.Words
+import io.github.umutkocak.copyard.ui.collectAsStateNow
 import io.github.umutkocak.copyard.ui.iconOfTopic
-import kotlinx.coroutines.Job
+import io.github.umutkocak.copyard.ui.nameOf
+import io.github.umutkocak.copyard.ui.pressable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/** What the keys are for at the moment. */
-private enum class Mode { Clips, Search, Letters }
+/** What the keyboard shows. Everything has the same height, so that the app behind it stays where it is. */
+enum class Mode { Clips, Search, Letters, Emoji }
 
-private val KEY = 46.dp
-private val GAP = 6.dp
+internal val BAR = 48.dp
+
+/** One row of keys with the gap below it. */
+private fun rowHeight(size: Prefs.Size): Dp = when (size) {
+    Prefs.Size.Low -> 51.dp
+    Prefs.Size.Normal -> 57.dp
+    Prefs.Size.High -> 64.dp
+}
 
 @Composable
 fun KeyboardView(keyboard: ClipKeyboard) {
     val palette = LocalPalette.current
-    var mode by remember { mutableStateOf(Mode.Clips) }
     var words by remember { mutableStateOf("") }
     var scope by remember { mutableStateOf<Scope>(Scope.All) }
     var found by remember { mutableStateOf(Found()) }
     var overview by remember { mutableStateOf(Overview()) }
+    /** The clip that is held, with everything one can do with it. */
+    var one by remember { mutableStateOf<Clip?>(null) }
     val grid = rememberLazyGridState()
+    val stack by Stack.state.collectAsStateNow()
+    val locale = LocalConfiguration.current.locales[0]
+    val layout = Layout.of(Prefs.layout, locale)
+    val mode = keyboard.mode
 
     LaunchedEffect(keyboard.opened) {
-        mode = Mode.Clips
         words = ""
         scope = Scope.All
+        one = null
         grid.scrollToItem(0)
     }
     suspend fun read() {
@@ -109,72 +118,121 @@ fun KeyboardView(keyboard: ClipKeyboard) {
         }
     }
 
+    // A turned phone is low, and the field has to stay in sight.
+    val row = rowHeight(Prefs.keySize) * if (LocalConfiguration.current.screenHeightDp < 480) 0.76f else 1f
+    val keys = row * 4 + if (Prefs.hasDigits) row * 0.85f else 0.dp
+    val foot = @Composable {
+        Foot(keyboard, row, layout)
+    }
     Box(Modifier.background(palette.ground)) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 6.dp)) {
-            when (mode) {
-                Mode.Clips -> Chips(keyboard, overview, scope, { scope = it }) { mode = Mode.Search }
-                Mode.Search -> SearchLine(words, { words = "" }) {
-                    words = ""
-                    mode = Mode.Clips
+        val bars = with(LocalDensity.current) { keyboard.bars.let { PaddingValues(it.left.toDp(), 0.dp, it.right.toDp(), it.bottom.toDp()) } }
+        Column(Modifier.fillMaxWidth().padding(bars)) {
+            val inHand = stack
+            val clip = one
+            when {
+                mode == Mode.Emoji -> {
+                    EmojiPanel(BAR + keys - row) { keyboard.type(it) }
+                    foot()
                 }
-                Mode.Letters -> {}
-            }
-            if (mode == Mode.Letters) {
-                Recent(keyboard, found) { mode = Mode.Clips }
-            } else {
-                val isLow = mode == Mode.Search
-                if (found.clips.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().height(if (isLow) 92.dp else 196.dp), Alignment.Center) {
-                        Words(stringResource(if (words.isEmpty()) R.string.empty_here else R.string.nothing_found), color = palette.ink3)
+                mode == Mode.Search -> {
+                    SearchLine(words, { words = "" }) {
+                        words = ""
+                        keyboard.mode = Mode.Clips
                     }
-                } else {
-                    LazyHorizontalGrid(
-                        GridCells.Fixed(if (isLow) 1 else 2),
-                        Modifier.fillMaxWidth().height(if (isLow) 92.dp else 196.dp),
-                        grid,
-                        PaddingValues(horizontal = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(found.clips, { it.id }, contentType = { it.face::class }) { clip ->
-                            ClipCard(clip, overview.folder(clip.group), Modifier.width(154.dp).fillMaxHeight(), CardSize.Small) { keyboard.insert(clip, isDone = true) }
-                        }
-                    }
+                    Cards(found, overview, grid, CARD, 1, words.isNotEmpty(), { one = it }) { keyboard.insert(it, isDone = true) }
+                    val search = remember { SearchWriter({ words }) { words = it } }
+                    Letters(search, keyboard, row * 4, layout, isSearch = true)
                 }
-            }
-            when (mode) {
-                Mode.Clips -> BottomRow(keyboard, "abc") { mode = Mode.Letters }
-                Mode.Search -> Letters(keyboard, { words += it }, { words = words.dropLast(1) }, { mode = Mode.Clips }, isSearch = true)
-                Mode.Letters -> Letters(keyboard, keyboard::type, keyboard::erase, { mode = Mode.Clips }, isSearch = false)
+                mode == Mode.Letters -> {
+                    when {
+                        inHand != null && !Lock.isClosed -> StackBar(keyboard, inHand)
+                        else -> LettersBar(keyboard, found)
+                    }
+                    Letters(keyboard, keyboard, keys, layout, isSearch = false)
+                }
+                Lock.isClosed -> {
+                    Column(Modifier.fillMaxWidth().height(BAR + keys - row), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                        Symbol(R.drawable.ic_lock, tint = palette.accentInk, size = 28.dp)
+                        Words(stringResource(R.string.locked), style = Type.label)
+                        FilledButton(stringResource(R.string.unlock), onClick = keyboard::unlock)
+                    }
+                    foot()
+                }
+                clip != null -> {
+                    OneClip(keyboard, clip, keys - row) { one = null }
+                    foot()
+                }
+                else -> {
+                    if (inHand != null) StackBar(keyboard, inHand) else Chips(keyboard, overview, scope, words, { words = "" }) { scope = it }
+                    Cards(found, overview, grid, keys - row, 2, words.isNotEmpty(), { one = it }) { keyboard.insert(it, isDone = true) }
+                    foot()
+                }
             }
         }
-        AnimatedVisibility(keyboard.message != null, Modifier.align(Alignment.TopCenter).padding(top = 8.dp), fadeIn(), fadeOut()) {
-            var last by remember { mutableStateOf("") }
-            keyboard.message?.let { last = it }
-            Row(
-                Modifier.background(palette.accent, CircleShape).padding(horizontal = 16.dp, vertical = 9.dp),
-                Arrangement.spacedBy(8.dp),
-                Alignment.CenterVertically,
-            ) {
-                Symbol(R.drawable.ic_check, tint = Color.White, size = 17.dp)
-                Words(last, style = Type.label, color = Color.White, lines = 1)
-            }
+        Message(keyboard.message, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+private val CARD = 88.dp
+
+@Composable
+private fun Message(text: String?, modifier: Modifier) {
+    val palette = LocalPalette.current
+    AnimatedVisibility(text != null, modifier.padding(top = 6.dp), fadeIn(), fadeOut()) {
+        var last by remember { mutableStateOf("") }
+        text?.let { last = it }
+        Row(Modifier.background(palette.accent, CircleShape).padding(horizontal = 16.dp, vertical = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Symbol(R.drawable.ic_check, tint = Color.White, size = 17.dp)
+            Words(last, style = Type.label, color = Color.White, lines = 1)
         }
     }
 }
 
 @Composable
-private fun Chips(keyboard: ClipKeyboard, overview: Overview, scope: Scope, onPick: (Scope) -> Unit, onSearch: () -> Unit) {
+private fun Cards(
+    found: Found,
+    overview: Overview,
+    grid: androidx.compose.foundation.lazy.grid.LazyGridState,
+    height: Dp,
+    lines: Int,
+    isSearch: Boolean,
+    onHold: (Clip) -> Unit,
+    onPick: (Clip) -> Unit,
+) {
     val palette = LocalPalette.current
-    Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (found.clips.isEmpty()) {
+        Box(Modifier.fillMaxWidth().height(height), Alignment.Center) {
+            Words(stringResource(if (isSearch) R.string.nothing_found else R.string.empty_here), color = palette.ink3)
+        }
+        return
+    }
+    LazyHorizontalGrid(
+        GridCells.Fixed(lines),
+        Modifier.fillMaxWidth().height(height),
+        grid,
+        PaddingValues(start = 10.dp, end = 10.dp, top = 3.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(found.clips, { it.id }, contentType = { it.face::class }) { clip ->
+            ClipCard(clip, overview.folder(clip.group), Modifier.width(154.dp).fillMaxHeight(), CardSize.Small, onLongClick = { onHold(clip) }) { onPick(clip) }
+        }
+    }
+}
+
+@Composable
+private fun Chips(keyboard: ClipKeyboard, overview: Overview, scope: Scope, words: String, onClear: () -> Unit, onPick: (Scope) -> Unit) {
+    val palette = LocalPalette.current
+    Row(Modifier.fillMaxWidth().height(BAR), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
             Modifier.weight(1f),
+            stateAtStart(keyboard.hasSelection, words.isBlank()),
             contentPadding = PaddingValues(start = 10.dp, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            if (keyboard.hasSelection) {
-                item("selection") { Chip(stringResource(R.string.save_selection), true, icon = R.drawable.ic_add, height = 34.dp, onClick = keyboard::saveSelection) }
-            }
+            if (keyboard.hasSelection) item("selection") { SelectionChip(keyboard) }
+            // What was searched for stays, until one taps it away.
+            if (words.isNotBlank()) item("words") { Chip(words, true, icon = R.drawable.ic_dismiss, height = 34.dp, onClick = onClear) }
             item("all") { Chip(stringResource(R.string.all), scope == Scope.All, icon = R.drawable.ic_clipboard, height = 34.dp) { onPick(Scope.All) } }
             if (overview.pinned > 0) {
                 item("pinned") { Chip(stringResource(R.string.pinned), scope == Scope.Pinned, icon = R.drawable.ic_pin, color = palette.pin, height = 34.dp) { onPick(Scope.Pinned) } }
@@ -188,9 +246,21 @@ private fun Chips(keyboard: ClipKeyboard, overview: Overview, scope: Scope, onPi
                 Chip(topic.name, scope == Scope.About(topic.id), icon = iconOfTopic(topic.id), height = 34.dp) { onPick(Scope.About(topic.id)) }
             }
         }
-        QuietButton(R.drawable.ic_search, stringResource(R.string.search), tint = palette.ink, onClick = onSearch)
+        QuietButton(R.drawable.ic_search, stringResource(R.string.search), tint = palette.ink) { keyboard.mode = Mode.Search }
     }
 }
+
+/** A row keeps what it shows when something new comes in front of it. Here the new one is what matters. */
+@Composable
+private fun stateAtStart(vararg news: Any): LazyListState {
+    val state = rememberLazyListState()
+    LaunchedEffect(*news) { state.scrollToItem(0) }
+    return state
+}
+
+@Composable
+private fun SelectionChip(keyboard: ClipKeyboard) =
+    Chip(stringResource(R.string.save_selection), true, icon = R.drawable.ic_add, height = 34.dp, onClick = keyboard::saveSelection)
 
 @Composable
 private fun SearchLine(words: String, onClear: () -> Unit, onClose: () -> Unit) {
@@ -209,155 +279,172 @@ private fun SearchLine(words: String, onClear: () -> Unit, onClose: () -> Unit) 
     }
 }
 
-/** While one types, the last clips stay one tap away. */
+/**
+ * Over the letters: words that fit what is being typed, or else the last clips, which so stay one tap away.
+ */
 @Composable
-private fun Recent(keyboard: ClipKeyboard, found: Found, onClips: () -> Unit) {
+private fun LettersBar(keyboard: ClipKeyboard, found: Found) {
     val palette = LocalPalette.current
-    Row(Modifier.fillMaxWidth().height(50.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_clipboard, stringResource(R.string.clips), tint = palette.accentInk, onClick = onClips)
-        LazyRow(contentPadding = PaddingValues(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            val short = found.clips.filter { !it.isSecret && labelOf(it) != null }.take(8)
-            items(short.size, { short[it].id }) { at -> Chip(labelOf(short[at]).orEmpty(), false, height = 34.dp) { keyboard.insert(short[at], isDone = false) } }
+    Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        QuietButton(R.drawable.ic_clipboard, stringResource(R.string.clips), tint = palette.accentInk) { keyboard.mode = Mode.Clips }
+        val hints = keyboard.hints
+        if (hints.words.isNotEmpty() || hints.clip != null) {
+            hints.clip?.let { clip ->
+                Chip(labelOf(clip), false, Modifier.weight(1.4f, fill = false), icon = R.drawable.ic_clipboard, color = palette.accentInk, height = 34.dp) { keyboard.complete(clip) }
+            }
+            hints.words.take(if (hints.clip == null) 3 else 2).forEach { word -> Hint(word) { keyboard.complete(word) } }
+        } else {
+            LazyRow(Modifier.weight(1f), stateAtStart(keyboard.hasSelection, found), contentPadding = PaddingValues(end = 6.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (keyboard.hasSelection) item("selection") { SelectionChip(keyboard) }
+                val last = if (Lock.isClosed || keyboard.field == Field.Secret) emptyList() else found.clips.filter { !it.isSecret && labelOf(it).isNotEmpty() }.take(8)
+                items(last.size, { last[it].id }) { at -> Chip(labelOf(last[at]).take(22), false, height = 34.dp) { keyboard.insert(last[at], isDone = false) } }
+            }
+            if (keyboard.hasVoice) QuietButton(R.drawable.ic_mic, stringResource(R.string.speak), area = 40.dp, onClick = keyboard::speak)
+            QuietButton(R.drawable.ic_globe, stringResource(R.string.other_keyboard), area = 40.dp, onClick = keyboard::leave)
         }
     }
 }
 
-private fun labelOf(clip: io.github.umutkocak.copyard.core.Clip): String? {
-    val face = clip.face
-    val text = clip.title ?: when (face) {
-        is io.github.umutkocak.copyard.core.Face.Short -> face.text
-        is io.github.umutkocak.copyard.core.Face.Text -> face.text
-        is io.github.umutkocak.copyard.core.Face.Link -> face.title
-        is io.github.umutkocak.copyard.core.Face.Mail -> "${face.name}@${face.host}"
-        is io.github.umutkocak.copyard.core.Face.Phone -> face.number
-        is io.github.umutkocak.copyard.core.Face.Color -> face.value
-        else -> null
+@Composable
+private fun RowScope.Hint(word: String, onPick: () -> Unit) {
+    val palette = LocalPalette.current
+    Box(Modifier.weight(1f).height(38.dp).padding(horizontal = 3.dp).pressable(onClick = onPick).background(palette.field, CircleShape).padding(horizontal = 10.dp), Alignment.Center) {
+        Words(word, style = Type.label, lines = 1)
     }
-    return text?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim()?.take(22)
 }
 
+/** Several clips, or the parts of one, that go into the fields one after the other. */
 @Composable
-private fun BottomRow(keyboard: ClipKeyboard, label: String, onLabel: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 10.dp), Arrangement.spacedBy(GAP)) {
-        Key(label, 1.25f, isQuiet = true, onPress = onLabel)
-        IconKey(R.drawable.ic_globe, stringResource(R.string.other_keyboard), 1f, onPress = keyboard::leave)
-        Key(stringResource(R.string.space), 4f, isLabel = true) { keyboard.type(" ") }
-        IconKey(R.drawable.ic_backspace, stringResource(R.string.erase), 1.25f, repeats = true, onPress = keyboard::erase)
-        IconKey(keyboard.enterIcon, stringResource(R.string.enter), 1.4f, isMain = true, onPress = keyboard::enter)
+private fun StackBar(keyboard: ClipKeyboard, stack: Stack.State) {
+    val palette = LocalPalette.current
+    Row(Modifier.fillMaxWidth().height(BAR).background(palette.accent).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        QuietButton(R.drawable.ic_dismiss, stringResource(R.string.stack_stop), tint = Color.White, size = 18.dp, area = 40.dp, onClick = Stack::stop)
+        Column(Modifier.weight(1f).padding(end = 6.dp)) {
+            Words(stack.current?.label.orEmpty().ifEmpty { stringResource(R.string.picture) }, style = Type.label, color = Color.White, lines = 1)
+            Words("${stack.at + 1} / ${stack.entries.size}", style = Type.small, color = Color.White.copy(alpha = 0.85f), lines = 1)
+        }
+        if (stack.at > 0) QuietButton(R.drawable.ic_chevron_left, stringResource(R.string.stack_back), tint = Color.White, area = 38.dp, onClick = Stack::back)
+        QuietButton(R.drawable.ic_chevron_right, stringResource(R.string.stack_skip), tint = Color.White, area = 38.dp, onClick = Stack::next)
+        Row(
+            Modifier.padding(start = 4.dp).height(36.dp).pressable(onClick = keyboard::pasteNext).background(Color.White, CircleShape).padding(horizontal = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { Words(stringResource(R.string.stack_next), style = Type.label, color = Color(0xFF2B5FD4), lines = 1) }
     }
 }
+
+/** What one can do with a clip besides putting it in as it is. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OneClip(keyboard: ClipKeyboard, clip: Clip, height: Dp, onClose: () -> Unit) {
+    val palette = LocalPalette.current
+    val parts by produceState(Parts(), clip.id) { value = Clips.parts(clip.id) }
+    Row(Modifier.fillMaxWidth().height(BAR).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        QuietButton(R.drawable.ic_arrow_left, stringResource(R.string.back), onClick = onClose)
+        Words(labelOf(clip).ifEmpty { stringResource(R.string.picture) }, Modifier.weight(1f), Type.label, lines = 1)
+    }
+    Column(Modifier.fillMaxWidth().height(height).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
+        if (parts.pieces.isNotEmpty()) PiecesRow(parts.pieces) { keyboard.insert(it.text, clip.id) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(stringResource(R.string.stack_next), true, icon = R.drawable.ic_paste, height = 36.dp) { keyboard.insert(clip, isDone = true) }
+            Chip(stringResource(if (clip.isPinned) R.string.unpin else R.string.pin), false, icon = R.drawable.ic_pin, color = palette.pin, height = 36.dp) {
+                Clips.scope.launch { Clips.pin(listOf(clip.id), !clip.isPinned) }
+                onClose()
+            }
+            parts.splits.filter { split -> split.parts.count(String::isNotBlank) > 1 }.forEach { split ->
+                Chip(nameOf(split), false, icon = R.drawable.ic_stack, height = 36.dp) {
+                    Stack.startWithParts(split.parts)
+                    onClose()
+                }
+            }
+            parts.ways.forEach { way -> Chip(way.name, false, height = 36.dp) { keyboard.insert(clip, way) } }
+        }
+    }
+}
+
+/** The space bar, the delete key and the way to the letters, under everything that has no letters. */
+@Composable
+private fun Foot(keyboard: ClipKeyboard, height: Dp, layout: Layout) {
+    val caps = remember { Caps() }
+    Pad(remember { footPad() }, height, keyboard, caps, layout.locale, stringResource(R.string.space), keyboard.enterIcon, Modifier.padding(horizontal = 2.dp)) { act, isHeld ->
+        when (act) {
+            Act.Letters -> keyboard.mode = Mode.Letters
+            Act.Globe -> keyboard.leave()
+            Act.Enter -> keyboard.enter()
+            Act.Space -> if (isHeld) keyboard.chooseKeyboard()
+            else -> {}
+        }
+    }
+}
+
+private enum class Page { Letters, Signs, MoreSigns }
 
 /** Letters, numbers and signs. They go into the field of the app, or into the search. */
 @Composable
-private fun Letters(keyboard: ClipKeyboard, onType: (String) -> Unit, onErase: () -> Unit, onDone: () -> Unit, isSearch: Boolean) {
-    val locale = LocalConfiguration.current.locales[0]
-    var hasNumbers by remember { mutableStateOf(false) }
-    // `null` follows the sentence, until the user decides something else for the next letter.
-    var shift by remember { mutableStateOf<Boolean?>(null) }
-    val isLarge = shift ?: (!isSearch && keyboard.beginsSentence)
-    val rows = if (hasNumbers) numbers else letters(locale)
-    val widest = rows.maxOf { it.length }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = if (isSearch) 8.dp else 0.dp), Arrangement.spacedBy(8.dp)) {
-        rows.forEachIndexed { at, row ->
-            val isLast = at == rows.lastIndex
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = if (isLast) 0.dp else ((widest - row.length) * 9).dp),
-                Arrangement.spacedBy(5.dp),
-            ) {
-                if (isLast && !hasNumbers) {
-                    IconKey(if (isLarge) R.drawable.ic_shift_on else R.drawable.ic_shift, stringResource(R.string.shift), 1.4f) { shift = !isLarge }
-                }
-                row.forEach { letter ->
-                    val text = if (isLarge && !hasNumbers) letter.toString().uppercase(locale) else letter.toString()
-                    Key(text, 1f) {
-                        onType(text)
-                        shift = null
-                    }
-                }
-                if (isLast) IconKey(R.drawable.ic_backspace, stringResource(R.string.erase), 1.4f, repeats = true, onPress = onErase)
+private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: Layout, isSearch: Boolean) {
+    val field = if (isSearch) Field.Text else keyboard.field
+    val isNumber = field == Field.Number || field == Field.Phone
+    var page by remember(keyboard.opened, field) { mutableStateOf(Page.Letters) }
+    val caps = remember(keyboard.opened, field) { Caps() }
+    // After a sign and a space one goes on with letters.
+    val typist = remember(writer) {
+        object : Writer by writer {
+            private var hasSign = false
+
+            override fun type(text: String) {
+                writer.type(text)
+                hasSign = page != Page.Letters
+                if (text == "'") page = Page.Letters
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), Arrangement.spacedBy(GAP)) {
-            Key(if (hasNumbers) "abc" else "123", 1.5f, isQuiet = true) { hasNumbers = !hasNumbers }
-            if (!isSearch) IconKey(R.drawable.ic_globe, stringResource(R.string.other_keyboard), 1f, onPress = keyboard::leave)
-            if (!isSearch) Key(",", 1f) { onType(",") }
-            Key(stringResource(R.string.space), 4f, isLabel = true) { onType(" ") }
-            if (!isSearch) Key(".", 1f) { onType(".") }
-            if (isSearch) {
-                IconKey(R.drawable.ic_check, stringResource(R.string.done), 1.6f, isMain = true, onPress = onDone)
-            } else {
-                IconKey(keyboard.enterIcon, stringResource(R.string.enter), 1.6f, isMain = true, onPress = keyboard::enter)
+
+            override fun space() {
+                writer.space()
+                if (hasSign) page = Page.Letters
+                hasSign = false
             }
         }
     }
-}
-
-@Composable
-private fun RowScope.Key(text: String, weight: Float, isQuiet: Boolean = false, isLabel: Boolean = false, onPress: () -> Unit) {
-    val palette = LocalPalette.current
-    Cap(weight, text, if (isQuiet) Cap.Quiet else Cap.Letter, false, onPress) {
-        val size = if (isLabel || isQuiet) 14.sp else 21.sp
-        Words(text, style = Type.body.copy(fontSize = size, fontWeight = if (isQuiet) FontWeight.Medium else FontWeight.Normal), color = if (isLabel) palette.ink2 else palette.ink, lines = 1)
+    val rows = remember(layout, page, field, isSearch, Prefs.hasDigits) {
+        when {
+            isNumber && page == Page.Letters -> numberPad(field)
+            page == Page.Signs -> signPad(layout.language, field, isSearch)
+            page == Page.MoreSigns -> moreSignPad(layout.language, field, isSearch)
+            else -> letterPad(layout, field, Prefs.hasDigits && !isSearch, isSearch)
+        }
+    }
+    Pad(
+        rows,
+        height,
+        typist,
+        caps,
+        layout.locale,
+        if (isNumber) "␣" else layout.title,
+        if (isSearch) R.drawable.ic_check else keyboard.enterIcon,
+        Modifier.padding(horizontal = 2.dp),
+        hasPreview = field != Field.Secret,
+    ) { act, isHeld ->
+        when (act) {
+            Act.Signs -> page = Page.Signs
+            Act.MoreSigns -> page = Page.MoreSigns
+            Act.Letters -> page = Page.Letters
+            Act.Emoji -> keyboard.mode = Mode.Emoji
+            Act.Enter -> if (isSearch) keyboard.mode = Mode.Clips else keyboard.enter()
+            Act.Space -> if (isHeld) keyboard.chooseKeyboard()
+            else -> {}
+        }
     }
 }
 
-@Composable
-private fun RowScope.IconKey(@DrawableRes icon: Int, label: String, weight: Float, isMain: Boolean = false, repeats: Boolean = false, onPress: () -> Unit) {
-    val palette = LocalPalette.current
-    Cap(weight, label, if (isMain) Cap.Main else Cap.Quiet, repeats, onPress) {
-        Symbol(icon, tint = if (isMain) Color.White else palette.ink, size = 21.dp)
-    }
-}
+/** The search has no field of its own, so there is no cursor to move. */
+private class SearchWriter(private val words: () -> String, private val onChange: (String) -> Unit) : Writer {
+    override val beginsSentence get() = false
 
-private enum class Cap { Letter, Quiet, Main }
+    override fun type(text: String) = onChange(words() + text)
 
-/** A key acts when the finger comes down, because that is when it is felt. */
-@Composable
-private fun RowScope.Cap(weight: Float, label: String, look: Cap, repeats: Boolean, onPress: () -> Unit, content: @Composable () -> Unit) {
-    val palette = LocalPalette.current
-    val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    val press by rememberUpdatedState(onPress)
-    var isDown by remember { mutableStateOf(false) }
-    val ground = when (look) {
-        Cap.Letter -> if (palette.isDark) Color(0xFF343A45) else Color.White
-        Cap.Quiet -> if (palette.isDark) Color(0xFF262B34) else Color(0xFFD8DFEC)
-        Cap.Main -> palette.accent
-    }
-    val shade = if (palette.isDark) Color.Black.copy(alpha = 0.4f) else Color(0xFF8C97AC).copy(alpha = 0.55f)
-    Box(
-        Modifier
-            .weight(weight)
-            .height(KEY)
-            .semantics {
-                role = Role.Button
-                contentDescription = label
-                onClick {
-                    press()
-                    true
-                }
-            }
-            .pointerInput(repeats) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    isDown = true
-                    haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
-                    press()
-                    val again: Job? = if (!repeats) null else scope.launch {
-                        delay(380)
-                        while (true) {
-                            press()
-                            delay(45)
-                        }
-                    }
-                    waitForUpOrCancellation()
-                    again?.cancel()
-                    isDown = false
-                }
-            }
-            .drawBehind { drawRoundRect(shade, Offset(0f, 1.dp.toPx()), size, CornerRadius(9.dp.toPx())) }
-            .background(ground, RoundedCornerShape(9.dp))
-            .background(if (isDown) palette.ink.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(9.dp)),
-        Alignment.Center,
-    ) { content() }
+    override fun space() = type(" ")
+
+    override fun erase() = onChange(words().dropLast(1))
+
+    override fun around(): Around? = null
+
+    override fun stand(from: Int, to: Int) = Unit
 }

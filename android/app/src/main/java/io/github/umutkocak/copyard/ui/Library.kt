@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -76,9 +77,11 @@ import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Face
 import io.github.umutkocak.copyard.core.Folder
 import io.github.umutkocak.copyard.core.Found
+import io.github.umutkocak.copyard.core.Kinds
 import io.github.umutkocak.copyard.core.Overview
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Scope
+import io.github.umutkocak.copyard.core.Stack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -93,15 +96,18 @@ class LibraryState {
     var found by mutableStateOf<Found?>(null)
     var overview by mutableStateOf(Overview())
     var limit by mutableStateOf(PART)
+    /** In the order in which they were chosen. */
     var chosen by mutableStateOf(emptySet<Long>())
+    var kind by mutableStateOf<Kinds?>(null)
     var open by mutableStateOf<Long?>(null)
+    var isSearching by mutableStateOf(false)
     val messages = SnackbarHostState()
 
     suspend fun read() {
         overview = Clips.overview()
         val folder = (scope as? Scope.InFolder)?.id
         if (folder != null && overview.folder(folder) == null) scope = Scope.All
-        found = Clips.find(words, scope, limit)
+        found = Clips.find(words, scope, limit, kind?.number)
     }
 
     fun show(new: Scope) {
@@ -120,7 +126,7 @@ fun Library(state: LibraryState, onDevices: () -> Unit, onSettings: () -> Unit, 
     var newFolder by remember { mutableStateOf<Set<Long>?>(null) }
     var adding by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.words, state.scope, state.limit) {
+    LaunchedEffect(state.words, state.scope, state.limit, state.kind) {
         // Whoever types fast is not asked after every letter.
         if (state.words.isNotEmpty()) delay(70)
         state.read()
@@ -130,8 +136,13 @@ fun Library(state: LibraryState, onDevices: () -> Unit, onSettings: () -> Unit, 
     LaunchedEffect(isNearEnd) { if (isNearEnd && (state.found?.total ?: 0) > state.limit) state.limit += PART }
     LaunchedEffect(state.scope, state.words.isEmpty()) { grid.scrollToItem(0) }
     BackHandler(state.chosen.isNotEmpty()) { state.chosen = emptySet() }
-    BackHandler(state.chosen.isEmpty() && (state.words.isNotEmpty() || state.scope != Scope.All)) {
-        if (state.words.isNotEmpty()) state.words = "" else state.show(Scope.All)
+    BackHandler(state.chosen.isEmpty() && (state.words.isNotEmpty() || state.kind != null || state.scope != Scope.All)) {
+        if (state.words.isNotEmpty() || state.kind != null) {
+            state.words = ""
+            state.kind = null
+        } else {
+            state.show(Scope.All)
+        }
     }
 
     val copied = stringResource(R.string.copied)
@@ -174,6 +185,11 @@ fun Library(state: LibraryState, onDevices: () -> Unit, onSettings: () -> Unit, 
                             state.chosen = emptySet()
                         }
                     },
+                    onStack = {
+                        val clips = state.found?.clips.orEmpty().associateBy { it.id }
+                        Stack.startWithClips(state.chosen.mapNotNull(clips::get))
+                        state.chosen = emptySet()
+                    },
                     onNewFolder = { newFolder = state.chosen },
                     onDelete = { delete(state.chosen) },
                 )
@@ -203,7 +219,7 @@ fun Library(state: LibraryState, onDevices: () -> Unit, onSettings: () -> Unit, 
                                 clip,
                                 state.overview.folder(clip.group),
                                 Modifier.fillMaxWidth().height(158.dp),
-                                isChosen = clip.id in state.chosen,
+                                place = (state.chosen.indexOf(clip.id) + 1).takeIf { it > 0 },
                                 copyLabel = stringResource(R.string.copy),
                                 onCopy = if (state.chosen.isEmpty() && !Prefs.tapCopies) ({ copy(clip) }) else null,
                                 onLongClick = {
@@ -243,12 +259,17 @@ fun Library(state: LibraryState, onDevices: () -> Unit, onSettings: () -> Unit, 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Messages(state.messages)
+            StackPill()
             SearchField(state)
         }
     }
 
     state.open?.let { id ->
-        DetailSheet(id, state.overview, onClose = { state.open = null }, onCopy = { clip, isPlain -> copy(clip, isPlain) }, onNewFolder = { newFolder = setOf(id) }, onDelete = {
+        DetailSheet(id, state.overview, onClose = { state.open = null }, onCopy = { clip, isPlain -> copy(clip, isPlain) }, onCopyText = { text ->
+            Board.putText(context, text)
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            say(copied)
+        }, onNewFolder = { newFolder = setOf(id) }, onDelete = {
             state.open = null
             delete(setOf(id))
         })
@@ -324,7 +345,7 @@ private fun TopBar(onDevices: () -> Unit, onSettings: () -> Unit, onAdd: () -> U
 }
 
 @Composable
-private fun ChoiceBar(state: LibraryState, onCopy: () -> Unit, onNewFolder: () -> Unit, onDelete: () -> Unit) {
+private fun ChoiceBar(state: LibraryState, onCopy: () -> Unit, onStack: () -> Unit, onNewFolder: () -> Unit, onDelete: () -> Unit) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     var isFiling by remember { mutableStateOf(false) }
@@ -334,6 +355,7 @@ private fun ChoiceBar(state: LibraryState, onCopy: () -> Unit, onNewFolder: () -
         RoundButton(R.drawable.ic_dismiss, stringResource(R.string.cancel)) { state.chosen = emptySet() }
         Words(pluralStringResource(R.plurals.chosen, chosen.size, chosen.size), Modifier.weight(1f).padding(start = 10.dp), Type.head, lines = 1)
         QuietButton(R.drawable.ic_copy, stringResource(R.string.copy), onClick = onCopy)
+        QuietButton(R.drawable.ic_stack, stringResource(R.string.stack), onClick = onStack)
         QuietButton(if (arePinned) R.drawable.ic_pin_filled else R.drawable.ic_pin, stringResource(if (arePinned) R.string.unpin else R.string.pin)) {
             scope.launch { Clips.pin(chosen, !arePinned) }
             state.chosen = emptySet()
@@ -364,6 +386,13 @@ private fun Chips(state: LibraryState) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // Whoever searches may know what it was. Otherwise these would only be in the way.
+        if (state.isSearching || state.words.isNotEmpty() || state.kind != null) {
+            items(Kinds.entries.size, { "k$it" }) { at ->
+                val kind = Kinds.entries[at]
+                Chip(stringResource(kind.label), state.kind == kind, icon = kind.icon) { state.kind = kind.takeIf { it != state.kind } }
+            }
+        }
         item("all") { Chip(stringResource(R.string.all), state.scope == Scope.All, icon = R.drawable.ic_clipboard) { state.show(Scope.All) } }
         if (overview.pinned > 0 || state.scope == Scope.Pinned) {
             item("pinned") { Chip(stringResource(R.string.pinned), state.scope == Scope.Pinned, icon = R.drawable.ic_pin, color = palette.pin) { state.show(Scope.Pinned) } }
@@ -423,7 +452,7 @@ fun SearchField(state: LibraryState) {
         BasicTextField(
             state.words,
             { state.words = it },
-            Modifier.weight(1f).semantics { contentDescription = label },
+            Modifier.weight(1f).onFocusChanged { state.isSearching = it.isFocused }.semantics { contentDescription = label },
             textStyle = Type.body.copy(color = palette.ink, fontSize = 16.sp),
             singleLine = true,
             cursorBrush = SolidColor(palette.accentInk),
@@ -461,6 +490,31 @@ private fun Messages(messages: SnackbarHostState) {
                 }
             }
         }
+    }
+}
+
+/** What comes next from the stack. The keyboard pastes it. */
+@Composable
+private fun StackPill() {
+    val palette = LocalPalette.current
+    val stack by Stack.state.collectAsStateNow()
+    val now = stack ?: return
+    Row(
+        Modifier
+            .padding(bottom = 10.dp)
+            .widthIn(max = 560.dp)
+            .fillMaxWidth()
+            .background(palette.accent, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        Symbol(R.drawable.ic_stack, tint = Color.White)
+        Column(Modifier.weight(1f)) {
+            Words(now.current?.label.orEmpty().ifEmpty { stringResource(R.string.picture) }, style = Type.label, color = Color.White, lines = 1)
+            Words(stringResource(R.string.stack_help, now.at + 1, now.entries.size), style = Type.small, color = Color.White.copy(alpha = 0.85f), lines = 2)
+        }
+        QuietButton(R.drawable.ic_dismiss, stringResource(R.string.stack_stop), tint = Color.White, onClick = Stack::stop)
     }
 }
 

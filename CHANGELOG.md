@@ -14,6 +14,12 @@ This file lists the changes that people who use Copyard will notice. The format 
   where they are.
 - Copyard for Android. Your clips as cards that show at a glance what they are, a keyboard that puts them into any
   app, and “Save to Copyard” in the menu of every selected text and in every share sheet.
+  - Paste several clips one after the other, or the lines of one, for example into a form.
+  - Copy only the code, the address or the phone number out of a text, or the whole of it in another form.
+  - The keyboard types as well: accents and numbers on a held letter, emojis, words and clips that fit, a swipe over
+    the space bar for the cursor. Whoever only came for a clip gets the usual keyboard back.
+  - “Paste from Copyard” in the menu of a selected text, a tile that opens the clips over any app, and a widget.
+  - A lock that asks for your finger, your face or the code of the phone.
 - Clips from another device say so, on the card and in the details.
 
 ### Changed

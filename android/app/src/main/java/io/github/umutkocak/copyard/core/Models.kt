@@ -51,6 +51,21 @@ data class Clip(
 @Immutable
 data class Detail(val clip: Clip, val text: String, val isWhole: Boolean, val hasHtml: Boolean, val note: String?, val url: String?)
 
+/** A part of a text that is useful on its own. `kind` is the one in `pieces.rs`. */
+@Immutable
+data class Piece(val kind: String, val name: String, val text: String)
+
+/** One way to take a text apart: `cell`, `value`, `line` or `part`. */
+@Immutable
+data class Split(val part: String, val parts: List<String>)
+
+/** One way to change a text, such as to capital letters. */
+@Immutable
+data class Way(val way: Int, val name: String, val section: String)
+
+@Immutable
+data class Parts(val pieces: List<Piece> = emptyList(), val splits: List<Split> = emptyList(), val ways: List<Way> = emptyList())
+
 @Immutable
 data class Folder(val id: Long, val name: String, val color: Int, val count: Int, val depth: Int)
 
@@ -190,6 +205,15 @@ private fun readFace(json: JSONObject): Face = when (json.getString("face")) {
     "image" -> Face.Image
     "files" -> Face.Files(json.getJSONArray("names").strings(), json.getInt("more"))
     else -> Face.Text(json.optString("text"))
+}
+
+internal fun readParts(json: JSONObject): Parts {
+    val (pieces, splits, ways) = listOf("pieces", "splits", "ways").map(json::optJSONArray)
+    return Parts(
+        pieces.map { at -> pieces!!.getJSONObject(at).let { Piece(it.getString("kind"), it.getString("name"), it.getString("text")) } },
+        splits.map { at -> splits!!.getJSONObject(at).let { Split(it.getString("part"), it.getJSONArray("parts").strings()) } },
+        ways.map { at -> ways!!.getJSONObject(at).let { Way(it.getInt("way"), it.getString("name"), it.getString("section")) } },
+    )
 }
 
 internal fun readFound(json: JSONObject): Found {
