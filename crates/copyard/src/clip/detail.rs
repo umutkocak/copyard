@@ -751,6 +751,9 @@ impl Detail {
                 ..Fact::new(t!("From", in "a label, before a site"), site.to_owned())
             });
         }
+        if let Some(device) = &clip.row.device {
+            facts.push(Fact::new(t!("Device"), device.to_string()));
+        }
         if let Some(dimensions) = dimensions(&clip.row) {
             facts.push(Fact::new(t!("Dimensions"), dimensions));
         }

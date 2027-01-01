@@ -4,7 +4,12 @@
 //! Both are done in order, away from the interface thread, so a slow disk or a large
 //! image never makes the panel stutter.
 
-use std::{path::PathBuf, sync::mpsc, thread, time::Duration};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex, Weak, mpsc},
+    thread,
+    time::Duration,
+};
 
 use copyard_core::{
     Capture, ClipId, ClipRow, Format, Millis, Store, StoreError,
@@ -52,6 +57,8 @@ enum Message {
     /// Clips are dragged out, and a program may ask for them as files.
     Dragged,
     Job(Job),
+    /// The same for another device. Nobody has to tell that one what it changed.
+    JobOfDevice(Job),
     /// The app ends and waits for the answer.
     End(mpsc::Sender<()>),
 }
@@ -61,7 +68,11 @@ enum Message {
 pub struct Worker {
     messages: mpsc::Sender<Message>,
     lent: Lent,
+    devices: Listener,
 }
+
+/// Who tells the other devices that something changed, while there are any.
+type Listener = Arc<Mutex<Weak<copyard_sync::Devices>>>;
 
 impl Worker {
     pub fn start(
@@ -72,9 +83,11 @@ impl Worker {
     ) -> std::io::Result<(Worker, events::UnboundedReceiver<Event>)> {
         let (messages, inbox) = mpsc::channel();
         let (events, receiver) = events::unbounded();
+        let devices = Listener::default();
         let mut state = State {
             store,
             settings,
+            devices: devices.clone(),
             lent: lent.clone(),
             lent_until: None,
             events,
@@ -85,7 +98,7 @@ impl Worker {
         // Nobody may see it any more if the last run ended without this, for example in a crash.
         state.clear_history();
         thread::Builder::new().name("clips".into()).spawn(move || state.run(inbox))?;
-        Ok((Worker { messages, lent }, receiver))
+        Ok((Worker { messages, lent, devices }, receiver))
     }
 
     /// Without its thread, as if that were busy all the time. Tests of the interface have to go
@@ -96,7 +109,7 @@ impl Worker {
         let (events, receiver) = events::unbounded();
         // The other ends stay open.
         std::mem::forget((inbox, events));
-        (Worker { messages, lent: Lent::new("nowhere".into()) }, receiver)
+        (Worker { messages, lent: Lent::new("nowhere".into()), devices: Listener::default() }, receiver)
     }
 
     /// Stores what is on the clipboard now.
@@ -159,6 +172,16 @@ impl Worker {
         result
     }
 
+    /// Runs what another device wants to read or change.
+    pub fn run_for_device(&self, job: Job) {
+        self.send(Message::JobOfDevice(job));
+    }
+
+    /// Tells `devices` about changes from now on, until it is gone.
+    pub fn tell_devices(&self, devices: &Arc<copyard_sync::Devices>) {
+        *self.devices.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Arc::downgrade(devices);
+    }
+
     /// Does what is left to do before the process ends. The system does not wait for long when
     /// it shuts down, so this does not either.
     pub fn end(&self) {
@@ -179,6 +202,7 @@ impl Worker {
 struct State {
     store: Store,
     settings: Settings,
+    devices: Listener,
     lent: Lent,
     /// When files have to go that were dragged out.
     lent_until: Option<Millis>,
@@ -270,12 +294,22 @@ impl State {
                 self.lent_until.get_or_insert(time::now() + LENT_TIME);
             }
             Message::Job(job) => job(&mut self.store),
+            Message::JobOfDevice(job) => {
+                job(&mut self.store);
+                // It may have brought a clip.
+                self.since_prune += 1;
+                return self.tidy_sometimes();
+            }
             Message::End(done) => {
                 self.clear_history();
                 self.erase_cleared();
                 self.clear_lent();
                 let _ = done.send(());
             }
+        }
+        let devices = self.devices.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).upgrade();
+        if let Some(devices) = devices {
+            devices.changed();
         }
     }
 
@@ -403,6 +437,9 @@ impl State {
         let now = time::now();
         self.tidied = now;
         self.purge(now - UNDO_TIME);
+        if let Err(error) = self.store.forget_deleted(now) {
+            log::warn!("old deletions were not forgotten: {error}");
+        }
         let pruned = self.store.prune(&self.settings.history, now);
         self.tell_erased(pruned.map(|pruned| pruned.clips));
         self.lent.retain_pictures(|clip| !self.store.is_erased(clip).unwrap_or(false));

@@ -229,6 +229,18 @@ yapabildiğini gösterir.
 - **Liquid Glass.** macOS 26 ve sonrasında sistemin kendi camıdır. Windows'ta ise ayarlardan açtığınızda panelin
   kenarlarında ışığı Copyard kendisi büker.
 
+## Tüm cihazlarınızda aynı klipler
+
+- **Birinde kopyalayın, diğerinde yapıştırın.** Bilgisayarlarınızı ve Android telefonunuzu bir kez bağlayın: kodu tarayın
+  ya da iki ekrandaki sayıyı karşılaştırın. Birinde kopyaladığınız, klasörü, sabitlemesi ve adıyla az sonra diğerlerindedir.
+- **Doğrudan ve şifreli.** Cihazlar hesap olmadan birbirleriyle konuşur, aradaki hiç kimse klipleri okuyamaz. Birbirlerini
+  ağınızda bulurlar. “Her yerde”yi açarsanız, dışarıdayken [iroh](https://www.iroh.computer) projesinin sunucuları
+  buluşmalarına yardım eder; onlar da klipleri görmez.
+- **Telefonda** klipleriniz kart olarak durur, klavyesi de onları her uygulamaya koyar. Paylaş ile ya da yazı seçerek her
+  yerden kaydedin. Android panoyu yalnızca öndeki uygulamaya ve seçili klavyeye gösterir; diğer kopyalar Copyard'ı ya da
+  klavyesini açtığınızda gelir.
+- Şifreler, anahtarlar ve kopyalanan dosyalar oldukları yerde kalır. Sildikleriniz her yerden silinir.
+
 ## Gizlilik en baştan düşünüldü
 
 <p align="center">
@@ -319,7 +331,7 @@ farkları [bu tablo](../../docs/architecture.md#what-differs-between-systems) g�
 | Yapay zekâ asistanları için MCP sunucusu | **Evet** | Hayır | Hayır | Hayır | Hayır | Hayır |
 | Terminalde klip arama ve ekleme | **Evet** | Yalnızca bir klip yapıştırma | **Evet** | Hayır | Hayır | Hayır |
 | Kendi betikleriniz ya da eklentileriniz | Hayır | **Evet** | **Evet** | Apple Kestirmeler | Hayır | Hayır |
-| Bilgisayarlar arasında eşitleme | Hayır | Yerel ağ | Paylaşılan klasör | Hayır | Hayır | **Evet** |
+| Bilgisayarlar arasında eşitleme | **Evet**, doğrudan | Yerel ağ | Paylaşılan klasör | Hayır | Hayır | **Evet** |
 | Uygulamanın dil sayısı | 7 | 29 | 35 | 33 | 2 | 2 |
 | Sistem için imzalanmış kurulum dosyaları | Hayır | **Evet** | Hayır | **Evet** | Hayır | Hayır |
 
@@ -327,7 +339,7 @@ farkları [bu tablo](../../docs/architecture.md#what-differs-between-systems) g�
 sunmadığı anlamına gelir. Yanlış ya da eskimiş bir şey görürseniz lütfen
 [bir issue açın](https://github.com/umutkocak/copyard/issues/new/choose).
 
-Copyard yeni; Ditto, CopyQ ve Maccy'ye ise insanlar yıllardır güveniyor. Eşitlemeye ya da kendi betiklerinize
+Copyard yeni; Ditto, CopyQ ve Maccy'ye ise insanlar yıllardır güveniyor. Kendi betiklerinize
 ihtiyacınız varsa bugün için diğerlerinden biri daha iyi bir seçim.
 
 ## Başka bir uygulamadan geçiş
@@ -391,8 +403,8 @@ bağladığınız bir asistan çıkarır.
 tanır ve grupları oluşturur. İkincisi, spam filtresinin e-postalarınızdan öğrenmesi gibi, klasörlere koyduğunuz kliplerden
 öğrenir. Üçüncüsü de Türkçede ve İngilizcede hangi sözcüklerin birbirine yakın olduğunu bilen bir listedir.
 
-**Kliplerimi bilgisayarlar arasında eşitleyebilir mi?** Hayır. Tüm klipleri bir ZIP dosyasına aktarıp başka bir
-bilgisayarda içe aktarabilirsiniz.
+**Kliplerimi bilgisayarlar arasında eşitleyebilir mi?** Evet, Android telefonla da. Ayarlarda “Cihazlar” bölümünden
+bağlayın. Bunu yapmazsanız hiçbir şey hiçbir yere gönderilmez.
 
 **Wayland ile çalışır mı?** Büyük ölçüde. Copyard orada da geçmişini gösterir, ama Wayland uygulamaların sizin yerinize
 tuşlara basmasına izin vermez. Bu yüzden seçtiğiniz klibi <kbd>Ctrl</kbd>+<kbd>V</kbd> ile kendiniz yapıştırırsınız.

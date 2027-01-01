@@ -9,6 +9,7 @@ pub mod autostart;
 pub mod clipboard;
 pub mod clock;
 pub mod console;
+pub mod device;
 pub mod dirs;
 pub mod download;
 pub mod drag;

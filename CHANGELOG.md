@@ -6,6 +6,20 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+### Added
+
+- The same clips on all your devices. Connect computers and phones in the settings under “Devices”, by scanning a code
+  or comparing a number. What you copy on one is on the others a moment later, with its folder, pin, title and note.
+  The devices talk to each other directly and encrypted, without an account. Passwords, keys and copied files stay
+  where they are.
+- Copyard for Android. Your clips as cards that show at a glance what they are, a keyboard that puts them into any
+  app, and “Save to Copyard” in the menu of every selected text and in every share sheet.
+- Clips from another device say so, on the card and in the details.
+
+### Changed
+
+- On Windows and Linux, Copyard is set in Inter, so that it looks the same on all your devices.
+
 ## [0.2.1] - 2026-12-29
 
 ### Changed

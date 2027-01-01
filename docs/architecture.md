@@ -1,13 +1,15 @@
 # How Copyard works inside
 
-Copyard is one program. Its code is split into three crates, so that most of it can be tested
-without a window and without a real clipboard.
+Copyard is a program for computers and an app for Android. The code is split into five crates, so that most of it can
+be tested without a window and without a real clipboard.
 
 | Crate | What it does | What it must not do |
 | --- | --- | --- |
 | `copyard-core` | Knows what a clip is. Stores, searches, recognizes and changes clips, and suggests folders for them. | Draw anything or call the operating system. |
 | `copyard-platform` | Talks to the operating system: clipboard, shortcuts, pasting, tray, text recognition, starting at login. | Decide what happens with a clip. |
-| `copyard` | The app: windows, and the code that connects the other two. | Contain code for one system that belongs in `copyard-platform`. |
+| `copyard-sync` | Finds the other devices of the user, connects them, and carries what they tell each other. | Decide which change wins. The core does that. |
+| `copyard` | The app for computers: windows, and the code that connects the others. | Contain code for one system that belongs in `copyard-platform`. |
+| `copyard-mobile` | The core and the connection behind a few functions, for the Android app in `android`. | Draw anything. |
 
 `copyard-platform` has the same functions on every system. The modules in `src/` say what can be
 done, and `windows/`, `macos/` and `linux/` do it.
@@ -103,6 +105,42 @@ less far.
 Searching takes one or two milliseconds and happens on a background task. What it finds is a guess, so
 the panel shows it under a heading that says so, and only when no clip has the words themselves.
 
+## The same clips on several devices
+
+Every device has all clips, and no device is the main one. `store/sync.rs` in the core decides what that means, and
+knows nothing about networks:
+
+- A clip is known by the hash of its content. What was copied on two devices is one clip.
+- Triggers in the database note every change, whatever part of the app made it. Each change gets the next number of
+  this device. Another device asks for everything after the last number it knows.
+- Life, pin, words and folder of a clip each have the time of their last change, and the later change wins. The time
+  is never earlier than any time the device has heard of, so a wrong clock does no lasting harm. That is why all
+  devices end up with the same, in whatever order they hear of things and whoever told them.
+- What the user deletes is deleted everywhere. What the limits of the history erase is only gone on that device.
+- Folders with the same name at the same place are the same folder when devices meet for the first time.
+
+While no device is connected, the triggers do nothing and the tables are empty.
+
+`copyard-sync` carries the messages. It uses [iroh](https://www.iroh.computer), which connects devices by their
+public keys over QUIC. One thread does everything, and it exists only while there is another device or one is being
+added. The devices tell each other the number of their last change; whoever is behind asks for the changes, and then for
+the contents it does not have, the newest first. Nothing is asked for twice.
+
+A new device gets in with a ticket, which has the key, the addresses and a secret that is good once. Or both show a
+number: it is made from both keys and a random part of each side, and the side that asks is bound to its part before it
+sees the other one, so nobody in between can try until the numbers match.
+
+## The Android app
+
+`android` has the app in Kotlin with Jetpack Compose. It asks `copyard-mobile` for everything in JSON, through one
+function, so a new request needs no new function on both sides. What a card shows is decided by `face.rs` in the
+core.
+
+Android shows the clipboard only to the app in front and to the chosen keyboard. So clips come in when Copyard opens,
+through Share, from the menu of a selected text, from a tile in the quick settings, and all the time while the keyboard
+of Copyard is the chosen one. The phone talks to the other devices while somebody looks at the clips, and for a moment
+after something was saved. Nothing runs in the background otherwise.
+
 ## Liquid Glass
 
 What is behind the panel comes from the system: the compositor of Windows and the views of macOS blur it. Since
@@ -148,7 +186,7 @@ Every text of the interface is written in English in the code, inside of `t!`. F
 with the code. The terminal, the MCP server, the log and exported files stay English, because programs read them.
 
 All downloads go through the `curl` of the system. It brings the certificates and the proxy settings of
-the computer with it, and Copyard needs no network code of its own.
+the computer with it. Only `copyard-sync` has network code of its own.
 
 ## The terminal and assistants
 

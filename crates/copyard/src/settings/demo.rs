@@ -8,6 +8,7 @@ use gpui::{App, Context, Entity, KeyUpEvent, Keystroke, PlatformInput, Task, Win
 use super::{
     Content, SettingsWindow,
     assistants::Assistants,
+    devices::DevicesPage,
     exchange::ExchangePage,
     folders::Folders,
     general::General,
@@ -149,6 +150,33 @@ impl SettingsWindow {
             let folders = folders.map(|group| group.id).collect();
             model.update_settings(|settings| settings.assistants.folders = Some(folders), cx);
         });
+    }
+
+    /// Two devices, one of them away. With `adding`, a third one is being added.
+    pub fn demo_devices(&self, adding: Option<copyard_sync::Adding>, cx: &mut Context<Self>) {
+        let device = |name: &str, system: &str, is_connected, ago| copyard_sync::DeviceStatus {
+            key: name.to_owned(),
+            name: name.to_owned(),
+            system: system.to_owned(),
+            is_connected,
+            seen_at: Some(copyard_core::time::now() - ago),
+            coming: 0,
+        };
+        let is_adding = adding.is_some();
+        self.model.update(cx, |model, cx| {
+            model.devices_mut().status = copyard_sync::Status {
+                devices: vec![
+                    device("Pixel", "android", true, 0),
+                    device("MacBook", "macos", false, 7_200_000),
+                ],
+                adding,
+                problem: None,
+            };
+            cx.notify();
+        });
+        if is_adding {
+            self.demo_content(|page: &mut DevicesPage, cx| page.demo_add(cx), cx);
+        }
     }
 
     pub fn demo_updates(&self, change: impl FnOnce(&mut Updates), cx: &mut Context<Self>) {

@@ -232,6 +232,19 @@ Jeder Befehl gibt einfachen Text für dich aus oder JSON für ein Skript. `copya
 - **Liquid Glass.** Ab macOS 26 ist es das Glas des Systems. Unter Windows bricht Copyard das Licht an den Rändern des
   Fensters selbst, sobald du das in den Einstellungen einschaltest.
 
+## Dieselben Clips auf allen Geräten
+
+- **Auf einem kopieren, auf dem anderen einfügen.** Verbinde deine Computer und dein Android-Telefon einmal, mit einem
+  Code zum Scannen oder einer Zahl zum Vergleichen. Was du auf einem kopierst, ist gleich darauf auf den anderen, mit
+  Ordner, Pin und Name.
+- **Direkt und verschlüsselt.** Die Geräte sprechen ohne Konto miteinander, und niemand dazwischen kann einen Clip
+  lesen. Sie finden sich in deinem Netz. Mit „Überall“ helfen Server des Projekts [iroh](https://www.iroh.computer),
+  wenn du unterwegs bist; auch sie sehen keine Clips.
+- **Auf dem Telefon** sind deine Clips Karten, und eine Tastatur setzt sie in jede App ein. Sichere von überall mit
+  Teilen oder indem du Text markierst. Android zeigt die Zwischenablage nur der App im Vordergrund und der gewählten
+  Tastatur, daher kommen andere Kopien an, wenn du Copyard oder seine Tastatur öffnest.
+- Passwörter, Schlüssel und kopierte Dateien bleiben, wo sie sind. Was du löschst, wird überall gelöscht.
+
 ## Von Anfang an privat
 
 <p align="center">
@@ -322,7 +335,7 @@ System: [Diese Tabelle](../../docs/architecture.md#what-differs-between-systems)
 | MCP-Server für KI-Assistenten | **Ja** | Nein | Nein | Nein | Nein | Nein |
 | Clips im Terminal suchen und hinzufügen | **Ja** | Nur einen einfügen | **Ja** | Nein | Nein | Nein |
 | Eigene Skripte oder Plug-ins | Nein | **Ja** | **Ja** | Apple Kurzbefehle | Nein | Nein |
-| Abgleich zwischen Computern | Nein | Lokales Netzwerk | Geteilter Ordner | Nein | Nein | **Ja** |
+| Abgleich zwischen Computern | **Ja**, direkt | Lokales Netzwerk | Geteilter Ordner | Nein | Nein | **Ja** |
 | Sprachen der App | 7 | 29 | 35 | 33 | 2 | 2 |
 | Installationsprogramme für das System signiert | Nein | **Ja** | Nein | **Ja** | Nein | Nein |
 
@@ -330,8 +343,7 @@ Geprüft am 26. Dezember 2026 im Quellcode und in den Dokumenten dieser Versione
 nicht mitbringt. Wenn etwas falsch oder veraltet ist,
 [eröffne bitte ein Issue](https://github.com/umutkocak/copyard/issues/new/choose).
 
-Copyard ist neu, während sich viele seit Jahren auf Ditto, CopyQ und Maccy verlassen. Wenn du Abgleich oder eigene
-Skripte brauchst, ist eine der anderen Apps heute die bessere Wahl.
+Copyard ist neu, während sich viele seit Jahren auf Ditto, CopyQ und Maccy verlassen. Wenn du eigene Skripte brauchst, ist eine der anderen Apps heute die bessere Wahl.
 
 ## Umstieg von einer anderen App
 
@@ -395,8 +407,8 @@ verbindest, holt Clips aus Copyard heraus.
 Sprachen, und bildet die Gruppen. Eines lernt aus den Clips, die du einsortierst, so wie ein Spamfilter aus deiner Mail
 lernt. Das dritte ist eine Liste, die weiß, welche Wörter einander nahe sind, auf Englisch und Türkisch.
 
-**Kann es meine Clips zwischen Computern abgleichen?** Nein. Du kannst alle Clips in eine ZIP-Datei exportieren und auf
-einem anderen Computer importieren.
+**Kann es meine Clips zwischen Computern abgleichen?** Ja, auch mit einem Android-Telefon. Verbinde sie in den
+Einstellungen unter „Geräte“. Ohne das wird nichts irgendwohin gesendet.
 
 **Funktioniert es mit Wayland?** Größtenteils. Copyard zeigt dort seinen Verlauf, aber Wayland lässt Apps keine Tasten für
 dich drücken, deshalb fügst du einen gewählten Clip mit <kbd>Strg</kbd>+<kbd>V</kbd> ein.

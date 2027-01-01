@@ -1,7 +1,7 @@
 //! Finds the devices and keeps them connected.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, hash_map::Entry},
     net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
@@ -211,10 +211,8 @@ impl Engine {
 
     async fn obey(self: Arc<Self>, command: Command) -> bool {
         match command {
-            Command::Poke => {
-                self.has_news();
-                self.look_again.notify_waiters();
-            }
+            Command::Changed => self.has_news(),
+            Command::Look => self.look_again.notify_waiters(),
             Command::Add(is_adding) => self.add(is_adding),
             Command::UseTicket(text) => {
                 tokio::spawn(async move {
@@ -311,10 +309,9 @@ impl Engine {
             });
             state.wanted.retain(|id, _| others.contains(id));
             for id in others {
-                if !state.wanted.contains_key(&id) {
-                    let found = Arc::new(Notify::new());
-                    state.wanted.insert(id, found.clone());
-                    looking.push((id, found));
+                if let Entry::Vacant(place) = state.wanted.entry(id) {
+                    let found = place.insert(Arc::new(Notify::new()));
+                    looking.push((id, found.clone()));
                 }
             }
         }
@@ -621,7 +618,8 @@ impl Engine {
                     }
                 }
                 DiscoveryEvent::Expired { endpoint_id } => {
-                    if self.state().nearby.remove(&endpoint_id).is_some() {
+                    let was_shown = self.state().nearby.remove(&endpoint_id).is_some();
+                    if was_shown {
                         self.publish();
                     }
                 }

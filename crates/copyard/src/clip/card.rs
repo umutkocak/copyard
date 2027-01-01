@@ -226,6 +226,10 @@ impl Card {
             let name = div().min_w_0().truncate().child(name);
             row().min_w_0().gap(px(4.)).child(Icon::Globe.size(px(12.5))).child(name)
         });
+        let device = self.item.row.device.as_ref().map(|device| {
+            let name = div().min_w_0().truncate().child(SharedString::from(device.clone()));
+            row().min_w_0().gap(px(4.)).child(Icon::Devices.size(px(12.5))).child(name)
+        });
         row()
             .mt(px(2.))
             .h(px(18.))
@@ -235,6 +239,7 @@ impl Card {
             .text_color(tones.meta)
             .child(div().flex_none().child(self.item.facts.clone()))
             .children(site)
+            .children(device)
             .children(folder)
             .children(suggestion)
             .when(pinned || has_note, |meta| {

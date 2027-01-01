@@ -85,7 +85,7 @@ impl Device {
             store.ingest(&capture, &settings::Capture::default()).unwrap();
             store.page(&Query::default(), 0, 1).unwrap().rows[0].id
         };
-        self.devices().poke();
+        self.devices().changed();
         id
     }
 
@@ -158,7 +158,7 @@ fn what_is_copied_on_one_device_is_on_the_other() {
     assert!(phone.heard(&Event::Changed));
 
     desk.app.store().delete(&[clip], copyard_core::time::now()).unwrap();
-    desk.devices().poke();
+    desk.devices().changed();
     until("the deletion", || !phone.texts().contains(&"after".into()));
 
     let big = vec![b'x'; 3 << 20];

@@ -4,6 +4,7 @@
 //! change it emits a [`Change`], and views load what they show again.
 
 pub mod damaged;
+pub mod devices;
 pub mod exchange;
 pub mod job;
 pub mod lent;
@@ -43,6 +44,7 @@ use futures::{
 use gpui::{AppContext, AsyncApp, Context, EventEmitter, RenderImage, Subscription, Task, WeakEntity};
 
 use crate::clip::{fate, when, words::capitalized};
+use devices::Devices;
 use pictures::{Picture, Pictures};
 use saving::Saving;
 use stack::{Entry, Stack, Then};
@@ -116,6 +118,7 @@ pub struct Model {
     lessons: u32,
     words: Words,
     updates: Updates,
+    devices: Devices,
     suggestions: HashMap<ClipId, Suggestion>,
     exchange: exchange::Exchange,
     /// Where a damaged history is that the user does not know of.
@@ -183,7 +186,8 @@ impl Model {
             learner: Learner::new(),
             lessons: 0,
             words: Words::new(folder.as_ref().map(|folder| folder.join("words.bin"))),
-            updates: Updates::new(folder.map(|folder| folder.join("updates"))),
+            updates: Updates::new(folder.as_ref().map(|folder| folder.join("updates"))),
+            devices: Devices::new(folder),
             suggestions: HashMap::new(),
             exchange: exchange::Exchange::default(),
             damaged: None,
@@ -193,6 +197,7 @@ impl Model {
         model.reload_overview(cx);
         model.open_words(cx);
         model.open_updates(cx);
+        model.open_devices(cx);
         model
     }
 
@@ -206,6 +211,7 @@ impl Model {
 
     pub fn note_opening(&mut self, took: Duration, cx: &mut Context<Self>) {
         self.openings.add(took);
+        self.devices.look();
         cx.emit(Change::Opened);
     }
 
@@ -368,6 +374,7 @@ impl Model {
     fn use_settings(&mut self, settings: Settings, cx: &mut Context<Self>) {
         self.settings = settings;
         self.worker.set_settings(self.settings.clone());
+        self.devices.set_limits(&self.settings.history);
         cx.emit(Change::Settings);
         cx.notify();
         if self.settings.capture.paused {

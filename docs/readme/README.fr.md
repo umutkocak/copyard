@@ -54,6 +54,19 @@ venez. Le panneau est là environ 12 millisecondes après le raccourci, même av
 ([comment cela a été mesuré](#speed)). Copyard est écrit en Rust et dessine ses fenêtres sur la carte graphique,
 sans vue web.
 
+## Les mêmes clips sur tous vos appareils
+
+- **Copiez sur l’un, collez sur l’autre.** Connectez une fois vos ordinateurs et votre téléphone Android, avec un code à
+  scanner ou un nombre à comparer. Ce que vous copiez sur l’un est sur les autres un instant plus tard, avec son dossier,
+  son épingle et son nom.
+- **Directement et chiffré.** Les appareils se parlent sans compte, et personne entre eux ne peut lire un clip. Ils se
+  trouvent sur votre réseau. Avec « Partout », des serveurs du projet [iroh](https://www.iroh.computer) les aident quand
+  vous êtes ailleurs ; eux non plus ne voient pas les clips.
+- **Sur le téléphone**, vos clips sont des cartes, et un clavier les insère dans n’importe quelle app. Enregistrez de
+  partout avec Partager ou en sélectionnant du texte. Android ne montre le presse-papiers qu’à l’app au premier plan et
+  au clavier choisi ; les autres copies arrivent donc quand vous ouvrez Copyard ou son clavier.
+- Les mots de passe, les clés et les fichiers copiés restent où ils sont. Ce que vous supprimez l’est partout.
+
 ## Retrouver un clip en le décrivant
 
 <p align="center">
@@ -322,7 +335,7 @@ systèmes : [ce tableau](../../docs/architecture.md#what-differs-between-system
 | Serveur MCP pour les assistants IA | **Oui** | Non | Non | Non | Non | Non |
 | Rechercher et ajouter des clips dans un terminal | **Oui** | Seulement en coller un | **Oui** | Non | Non | Non |
 | Vos propres scripts ou extensions | Non | **Oui** | **Oui** | Raccourcis d’Apple | Non | Non |
-| Synchronisation entre ordinateurs | Non | Réseau local | Dossier partagé | Non | Non | **Oui** |
+| Synchronisation entre ordinateurs | **Oui**, directe | Réseau local | Dossier partagé | Non | Non | **Oui** |
 | Langues de l’app | 7 | 29 | 35 | 33 | 2 | 2 |
 | Programmes d’installation signés pour le système | Non | **Oui** | Non | **Oui** | Non | Non |
 
@@ -330,8 +343,8 @@ Vérifié le 26 décembre 2026 dans le code source et la documentation de ces ve
 ne le propose pas. Si quelque chose est faux ou dépassé,
 [ouvrez un ticket](https://github.com/umutkocak/copyard/issues/new/choose), s’il vous plaît.
 
-Copyard est nouveau, alors que beaucoup de gens comptent sur Ditto, CopyQ et Maccy depuis des années. Si vous avez besoin
-de synchronisation ou de vos propres scripts, l’un des autres est le meilleur choix aujourd’hui.
+Copyard est nouveau, alors que beaucoup de gens comptent sur Ditto, CopyQ et Maccy depuis des années. Si vous avez besoin de
+vos propres scripts, l’un des autres est le meilleur choix aujourd’hui.
 
 ## Venir d’une autre app
 
@@ -395,8 +408,8 @@ connectez vous-même sort des clips de Copyard.
 en sept langues, et forme les groupes. Une autre apprend des clips que vous rangez, comme un filtre antispam apprend de
 vos e-mails. La troisième est une liste qui sait quels mots sont proches les uns des autres, en anglais et en turc.
 
-**Peut-il synchroniser mes clips entre plusieurs ordinateurs ?** Non. Vous pouvez exporter tous les clips dans un fichier
-ZIP et les importer sur un autre ordinateur.
+**Peut-il synchroniser mes clips entre plusieurs ordinateurs ?** Oui, et avec un téléphone Android. Connectez-les dans les
+réglages, sous « Appareils ». Sans cela, rien n’est envoyé nulle part.
 
 **Fonctionne-t-il avec Wayland ?** En grande partie. Copyard y montre son historique, mais Wayland ne permet pas aux apps
 d’appuyer sur des touches à votre place : vous collez donc le clip choisi avec <kbd>Ctrl</kbd>+<kbd>V</kbd>.

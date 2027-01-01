@@ -143,7 +143,8 @@ pub enum AddError {
 }
 
 enum Command {
-    Poke,
+    Changed,
+    Look,
     Add(bool),
     UseTicket(String),
     Pick(String),
@@ -171,10 +172,14 @@ impl Devices {
         Ok(Devices { commands })
     }
 
-    /// Something changed in the store, or the user is looking: the others hear of it, and those
-    /// that are away are looked for again.
-    pub fn poke(&self) {
-        self.send(Command::Poke);
+    /// Something may have changed in the store. The others hear of it.
+    pub fn changed(&self) {
+        self.send(Command::Changed);
+    }
+
+    /// The user is there. Devices that are away are looked for again at once.
+    pub fn look(&self) {
+        self.send(Command::Look);
     }
 
     /// Lets a new device connect, or stops that.

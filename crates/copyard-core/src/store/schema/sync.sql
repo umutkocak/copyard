@@ -44,6 +44,7 @@ CREATE TABLE sync_clips (
     is_deleted INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX sync_clips_by_seq ON sync_clips (seq);
+CREATE INDEX sync_clips_deleted ON sync_clips (life) WHERE is_deleted = 1;
 
 -- The same for groups. `uid` is the same on every device. It comes from the names of the
 -- folders around it, so that “Work” on one device and “Work” on another are one folder. Without a

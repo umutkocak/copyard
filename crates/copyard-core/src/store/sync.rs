@@ -11,7 +11,7 @@
 //! Passwords, keys and lists of files are never told. What the limits of the history erase on
 //! one device stays on the others, and what the user deletes goes everywhere.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -592,22 +592,6 @@ impl Store {
         Ok(())
     }
 
-    /// The names of the other devices clips were copied on.
-    pub fn copied_elsewhere(&self, clips: &[ClipId]) -> Result<HashMap<ClipId, String>> {
-        let mut statement = self.conn.prepare_cached(
-            "SELECT sync_devices.name FROM clips JOIN sync_clips USING (hash)
-                 JOIN sync_devices ON sync_devices.id = sync_clips.device
-             WHERE clips.id = ?",
-        )?;
-        let mut names = HashMap::new();
-        for clip in clips {
-            if let Some(name) = statement.query_row([clip.0], |row| row.get(0)).optional()? {
-                names.insert(*clip, name);
-            }
-        }
-        Ok(names)
-    }
-
     /// Forgets clips that were deleted long ago.
     pub fn forget_deleted(&mut self, now: Millis) -> Result<()> {
         self.conn
@@ -857,7 +841,7 @@ fn apply_clip(
         let knows_all = clocks.life == clip.life
             && (clocks.pin, clocks.words, clocks.folder) == (clip.pin, clip.words, clip.folder)
             && used_at(conn, id)? == theirs.used_at;
-        clocks.write(conn, &clip.hash, Some(from).filter(|_| knows_all), device)?;
+        clocks.write(conn, &clip.hash, knows_all.then_some(from), device)?;
     }
     applied.note(changed);
     Ok(())
@@ -1028,7 +1012,7 @@ fn apply_group(conn: &Connection, from: i64, group: &GroupChange, applied: &mut 
     }
 
     let newer = (life.max(group.life), words.max(group.words), place.max(group.place));
-    let from = Some(from).filter(|_| newer == (group.life, group.words, group.place));
+    let from = (newer == (group.life, group.words, group.place)).then_some(from);
     if known.is_none() || newer != (life, words, place) {
         conn.prepare_cached(
             "INSERT INTO sync_groups (uid, group_id, seq, via, life, words, place, is_deleted)

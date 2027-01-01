@@ -53,6 +53,9 @@ If the variable `COPYARD_DATA_DIR` is set, Copyard uses that folder instead. The
 for Windows does this when you start it with `copyard-portable.cmd`: everything then stays in the
 folder `data` next to it.
 
+If you connect other devices, `device.key` is there as well. Whoever has this file can pass for this computer, so do not
+give it away.
+
 The files are not encrypted. Every program that runs under your account can read them, and a backup
 of the folder contains your clips.
 
@@ -76,7 +79,8 @@ the temporary folder, too.
 
 ## What goes over the network
 
-Never your clips. Copyard goes online for two things only, and only after you asked for them:
+Your clips only go to devices that you connected yourself, see [below](#your-other-devices). Apart from that, Copyard
+goes online for two things only, and only after you asked for them:
 
 - **New versions.** “Check for updates” in the settings asks GitHub for the list of versions. Copyard
   asks once a day if you turn that on. The installer for Windows has a box for it, “Install new versions
@@ -91,6 +95,34 @@ tells it nothing about you or your clips.
 
 When you open a link or the page of a clip, your browser does that, and the site sees it as it sees
 every visit.
+
+## Your other devices
+
+Nothing of this happens until you connect a device in the settings. Then your clips are the same on both, and on every
+other device you connect.
+
+- **What is sent.** Texts, images and links with their formatting, the name and the icon of the app they came from, the
+  page, your titles, notes, pins and folders, and what you delete. The names of your devices, too.
+- **What is never sent.** Text that Copyard recognizes as a password, a key or a card number, lists of copied files,
+  your settings and your rules. Copyard recognizes common forms only, so do not rely on it for every secret.
+- **Who can read it.** Only your devices. Each one has a key of its own, in the file `device.key`, and knows the keys of
+  the others. What they say to each other is encrypted from one end to the other, in a way that is also meant to hold
+  against future quantum computers.
+- **How a device gets in.** It has to read the code that is on your screen, which is good for one device and only while
+  the page is open, or you compare a number on both screens. Nobody can join otherwise.
+- **How they find each other.** In your network, each device tells the others its key and its address (mDNS). While you
+  add a device, also its name. With “Everywhere” off, nothing leaves your network.
+- **With “Everywhere” on,** servers of the [iroh](https://www.iroh.computer) project help when your devices are not in
+  the same network. A device tells them its key and where it can be reached. If two devices cannot reach each other
+  directly, these servers pass on what they say. They cannot read it, but they see the internet addresses, and when and
+  how much is sent. You can name a server of your own in `settings.json`, as `relay` under `devices`.
+
+A device that you remove gets nothing new, but it keeps what it has. If you lose one, remove it, and change the
+passwords that were in clips Copyard did not recognize.
+
+On the phone, the clips are in the private folder of the app, which other apps cannot open. They are left out of
+the backup of Android. The keyboard of Copyard stores nothing you type and sends it nowhere. While it is the chosen
+keyboard, it keeps every copy, except what its app marks as private.
 
 ## AI assistants
 

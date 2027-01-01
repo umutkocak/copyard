@@ -317,8 +317,8 @@ fn images_formats_and_apps_come_along() {
     devices.0[0].set_image_text(picture, "a sign").unwrap();
     devices.sync();
     assert_eq!(search(&devices.0[1], "sign"), [rows[1].id]);
-    let names = devices.0[1].copied_elsewhere(&[rows[0].id, rows[1].id]).unwrap();
-    assert_eq!(names.values().collect::<Vec<_>>(), ["Desk", "Desk"]);
+    assert!(rows.iter().all(|row| row.device.as_deref() == Some("Desk")));
+    assert_eq!(devices.0[0].row(picture).unwrap().device, None);
 }
 
 #[test]
@@ -365,7 +365,7 @@ fn a_third_device_hears_it_from_the_second() {
     devices.pull(1, 2);
     assert_eq!(texts_of(&devices.0[2]), ["a"]);
     let id = search(&devices.0[2], "a")[0];
-    assert_eq!(devices.0[2].copied_elsewhere(&[id]).unwrap()[&id], "Desk");
+    assert_eq!(devices.0[2].row(id).unwrap().device.as_deref(), Some("Desk"));
 
     devices.0[0].delete(&[clip], 9).unwrap();
     devices.pull(0, 1);

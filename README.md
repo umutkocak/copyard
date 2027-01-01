@@ -227,6 +227,18 @@ Every command prints plain text for you or JSON for a script. `copyard help` exp
 - **Liquid Glass.** On macOS 26 and later it is the glass of the system. On Windows, Copyard bends the light at the edges
   of its panel itself, once you turn that on in the settings.
 
+## The same clips on all your devices
+
+- **Copy on one, paste on the other.** Connect your computers and your Android phone once, with a code to scan or a
+  number to compare. What you copy on one is on the others a moment later, with its folder, pin and name.
+- **Directly and encrypted.** The devices talk to each other without an account, and nobody in between can read a
+  clip. They find each other in your network. If you turn on “Everywhere”, servers of the
+  [iroh](https://www.iroh.computer) project help them to meet when you are away; they see no clips either.
+- **On the phone** your clips are cards, and a keyboard puts them into any app. Save from everywhere with Share, or by
+  selecting text. Android shows the clipboard only to the app in front and to the chosen keyboard, so other copies
+  arrive when you open Copyard or its keyboard.
+- Passwords, keys and copied files stay where they are. What you delete is deleted everywhere.
+
 ## Private from the start
 
 <p align="center">
@@ -314,7 +326,7 @@ shortcut, Copyard says so and takes a similar one until it is free. Not everythi
 | MCP server for AI assistants | **Yes** | No | No | No | No | No |
 | Search and add clips in a terminal | **Yes** | Only paste one | **Yes** | No | No | No |
 | Scripts or plug-ins of your own | No | **Yes** | **Yes** | Apple Shortcuts | No | No |
-| Sync between computers | No | Local network | Shared folder | No | No | **Yes** |
+| Sync between computers | **Yes**, direct | Local network | Shared folder | No | No | **Yes** |
 | Languages of the app | 7 | 29 | 35 | 33 | 2 | 2 |
 | Installers signed for the system | No | **Yes** | No | **Yes** | No | No |
 
@@ -322,8 +334,8 @@ Checked on 26 December 2026 in the source code and the documents of these versio
 itself does not bring it. If something is wrong or out of date, please
 [open an issue](https://github.com/umutkocak/copyard/issues/new/choose).
 
-Copyard is new, while people have relied on Ditto, CopyQ and Maccy for years. If you need sync or scripts of your
-own, one of the others is the better choice today.
+Copyard is new, while people have relied on Ditto, CopyQ and Maccy for years. If you need scripts of your own, one of
+the others is the better choice today.
 
 ## Coming from another app
 
@@ -385,8 +397,8 @@ yourself takes clips out of Copyard.
 and makes the groups. One learns from the clips you file, as a spam filter learns from your mail. The third is a
 list that knows which words are close to each other, in English and Turkish.
 
-**Can it sync my clips between computers?** No. You can export all clips into a ZIP file and import them on
-another computer.
+**Can it sync my clips between computers?** Yes, and with an Android phone. Connect them in the settings under
+“Devices”. Without that, nothing is sent anywhere.
 
 **Does it work with Wayland?** Mostly. Copyard shows its history there, but Wayland does not let apps press keys for
 you, so you paste a chosen clip with <kbd>Ctrl</kbd>+<kbd>V</kbd>.

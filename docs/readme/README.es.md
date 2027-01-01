@@ -229,6 +229,18 @@ muestra lo que puede hacer la app.
 - **Liquid Glass.** En macOS 26 y posteriores es el cristal del sistema. En Windows, Copyard curva la luz en los bordes
   del panel por su cuenta, si lo activas en la configuración.
 
+## Los mismos clips en todos tus dispositivos
+
+- **Copia en uno, pega en el otro.** Conecta tus ordenadores y tu teléfono Android una vez, con un código que escanear o
+  un número que comparar. Lo que copias en uno está en los demás un momento después, con su carpeta, su fijado y su nombre.
+- **Directo y cifrado.** Los dispositivos hablan entre sí sin cuenta, y nadie por el camino puede leer un clip. Se
+  encuentran en tu red. Con «En todas partes», servidores del proyecto [iroh](https://www.iroh.computer) les ayudan
+  cuando estás fuera; tampoco ven los clips.
+- **En el teléfono**, tus clips son tarjetas y un teclado los pone en cualquier app. Guarda desde cualquier sitio con
+  Compartir o seleccionando texto. Android solo muestra el portapapeles a la app en primer plano y al teclado elegido,
+  así que las demás copias llegan al abrir Copyard o su teclado.
+- Las contraseñas, las claves y los archivos copiados se quedan donde están. Lo que eliminas se elimina en todas partes.
+
 ## Privado desde el principio
 
 <p align="center">
@@ -317,7 +329,7 @@ usa el atajo, Copyard te lo dice y toma uno parecido hasta que quede libre. No t
 | Servidor MCP para asistentes de IA | **Sí** | No | No | No | No | No |
 | Buscar y agregar clips en una terminal | **Sí** | Solo pegar uno | **Sí** | No | No | No |
 | Scripts o plugins propios | No | **Sí** | **Sí** | Atajos de Apple | No | No |
-| Sincronización entre equipos | No | Red local | Carpeta compartida | No | No | **Sí** |
+| Sincronización entre equipos | **Sí**, directa | Red local | Carpeta compartida | No | No | **Sí** |
 | Idiomas de la app | 7 | 29 | 35 | 33 | 2 | 2 |
 | Instaladores firmados para el sistema | No | **Sí** | No | **Sí** | No | No |
 
@@ -325,8 +337,7 @@ Comprobado el 26 de diciembre de 2026 en el código fuente y los documentos de e
 propia app no lo incluye. Si algo es incorrecto o está desactualizado,
 [abre un issue](https://github.com/umutkocak/copyard/issues/new/choose), por favor.
 
-Copyard es nuevo, mientras que mucha gente confía en Ditto, CopyQ y Maccy desde hace años. Si necesitas sincronización o
-scripts propios, hoy una de las otras es la mejor opción.
+Copyard es nuevo, mientras que mucha gente confía en Ditto, CopyQ y Maccy desde hace años. Si necesitas scripts propios, hoy una de las otras es la mejor opción.
 
 ## Si vienes de otra app
 
@@ -388,8 +399,8 @@ Copyard.
 los grupos. Otra aprende de los clips que pones en carpetas, como un filtro de spam aprende de tu correo. La tercera es una
 lista que sabe qué palabras están cerca unas de otras, en inglés y turco.
 
-**¿Puede sincronizar mis clips entre equipos?** No. Puedes exportar todos los clips a un archivo ZIP e importarlos en otro
-equipo.
+**¿Puede sincronizar mis clips entre ordenadores?** Sí, también con un teléfono Android. Conéctalos en los ajustes, en
+«Dispositivos». Sin eso, no se envía nada a ninguna parte.
 
 **¿Funciona con Wayland?** En gran parte. Copyard muestra ahí su historial, pero Wayland no deja que las apps presionen
 teclas por ti, así que pegas el clip elegido con <kbd>Ctrl</kbd>+<kbd>V</kbd>.
