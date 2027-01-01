@@ -76,7 +76,7 @@ impl Lexicon {
         Some(Lexicon { data, plain, entries, common })
     }
 
-    fn word(&self, at: u32) -> &str {
+    pub fn word(&self, at: u32) -> &str {
         let entry = &self.entries[at as usize];
         std::str::from_utf8(&self.data[entry.text as usize..][..entry.len as usize]).unwrap_or_default()
     }
@@ -86,7 +86,7 @@ impl Lexicon {
     }
 
     /// The words that begin with these letters.
-    fn range(&self, start: &[u8]) -> std::ops::Range<usize> {
+    pub fn range(&self, start: &[u8]) -> std::ops::Range<usize> {
         let from = self.entries.partition_point(|entry| self.plain(entry) < start);
         let to = from + self.entries[from..].partition_point(|entry| self.plain(entry).starts_with(start));
         from..to
@@ -247,8 +247,61 @@ fn place(text: &str) -> Place<'_> {
     Place { typed, before }
 }
 
-pub fn guess(lexicon: &Lexicon, learned: &Learned, text: &str, language: &str) -> Guess {
+/// One language somebody types in.
+pub struct Tongue<'a> {
+    pub language: &'a str,
+    pub lexicon: &'a Lexicon,
+    pub learned: &'a Learned,
+}
+
+/// A second language has to be clearly better to come first, unless the word before was one of its own.
+const FOREIGN: f32 = 1.4;
+
+/// What may be meant in any of these languages. The first one is the main one.
+pub fn guess(tongues: &[Tongue], text: &str) -> Guess {
     let Place { typed, before } = place(text);
+    let Some(main) = tongues.first() else { return Guess::default() };
+    let mut all: Vec<(f32, String)> = Vec::new();
+    let mut fix: Option<(f32, String)> = None;
+    let mut is_known = false;
+    for (at, tongue) in tongues.iter().enumerate() {
+        let knows = |tongue: &Tongue, word: &str| {
+            tongue.lexicon.find(&lower(word, tongue.language), tongue.language).is_some()
+        };
+        let is_at_home =
+            before.is_some_and(|word| !word.is_empty() && knows(tongue, word) && !knows(main, word));
+        let less = if at == 0 || is_at_home { 0.0 } else { FOREIGN };
+        let (words, own_fix) = guess_in(tongue, typed, before);
+        is_known |= !typed.is_empty() && knows(tongue, typed);
+        for (score, word) in words {
+            match all.iter_mut().find(|(_, other)| lower(other, main.language) == lower(&word, main.language))
+            {
+                Some(other) => other.0 = other.0.max(score - less),
+                None => all.push((score - less, word)),
+            }
+        }
+        if let Some((score, word)) = own_fix {
+            if fix.as_ref().is_none_or(|best| score - less > best.0) {
+                fix = Some((score - less, word));
+            }
+        }
+    }
+    all.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    Guess {
+        typed: typed.to_owned(),
+        words: all.into_iter().map(|(_, word)| word).take(3).collect(),
+        // What is a word in one of them is no slip in another.
+        fix: fix.filter(|_| !is_known).map(|(_, word)| word),
+    }
+}
+
+/// The likeliest words of one language with their scores, and what `typed` should surely be.
+fn guess_in(
+    tongue: &Tongue,
+    typed: &str,
+    before: Option<&str>,
+) -> (Vec<(f32, String)>, Option<(f32, String)>) {
+    let &Tongue { language, lexicon, learned } = tongue;
     let small = lower(typed, language);
     let before = before.map(|word| lower(word, language));
     let scorer = Scorer::new(lexicon, learned, before.as_deref(), language);
@@ -329,11 +382,37 @@ pub fn guess(lexicon: &Lexicon, learned: &Learned, text: &str, language: &str) -
         found.into_iter().map(|(word, (score, form))| (score, written(word, form))).collect();
     words.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
     let shape = |word: &str| shaped(word, typed, before.as_deref(), language);
-    Guess {
-        typed: typed.to_owned(),
-        words: words.iter().take(3).map(|(_, word)| shape(word)).collect(),
-        fix: fix.map(|(_, word)| shape(&word)),
+    let words = words.iter().take(6).map(|(score, word)| (*score, shape(word))).collect();
+    (words, fix.map(|(score, word)| (score, shape(&word))))
+}
+
+/// The words a finger may have gone through without being lifted, the likeliest first.
+pub fn glide(
+    tongues: &[Tongue],
+    text: &str,
+    keys: &crate::glide::Keys,
+    path: &[f32],
+    width: f32,
+    is_large: bool,
+) -> Vec<String> {
+    let Place { before, .. } = place(text);
+    let mut all: Vec<(f32, String)> = Vec::new();
+    for (at, &Tongue { language, lexicon, learned }) in tongues.iter().enumerate() {
+        let before = before.map(|word| lower(word, language));
+        let scorer = Scorer::new(lexicon, learned, before.as_deref(), language);
+        for (score, word) in crate::glide::read(lexicon, &scorer, keys, path, width, language) {
+            let word = match learned.words.get(&lower(&word, language)) {
+                Some((own, times)) if *times > 1 => own.clone(),
+                _ => word,
+            };
+            let word = if is_large { shaped(&word, "A", None, language) } else { word };
+            if !all.iter().any(|(_, other)| *other == word) {
+                all.push((if at == 0 { score } else { score - 0.5 * FOREIGN }, word));
+            }
+        }
     }
+    all.sort_by(|a, b| b.0.total_cmp(&a.0));
+    all.into_iter().map(|(_, word)| word).take(4).collect()
 }
 
 /// The word before the cursor is finished. `text` ends with it.
@@ -354,8 +433,14 @@ pub fn learn(learned: &mut Learned, text: &str, language: &str) {
     learned.add(before.as_deref(), &small, &form);
 }
 
+/// Whether the last word of the text is one of this language.
+pub fn knows_last(lexicon: &Lexicon, text: &str, language: &str) -> bool {
+    let Place { typed, .. } = place(text.trim_end());
+    !typed.is_empty() && lexicon.find(&lower(typed, language), language).is_some()
+}
+
 /// How likely a word is at this place.
-struct Scorer<'a> {
+pub struct Scorer<'a> {
     lexicon: &'a Lexicon,
     learned: &'a Learned,
     language: &'a str,
@@ -366,7 +451,7 @@ struct Scorer<'a> {
 }
 
 impl<'a> Scorer<'a> {
-    fn new(lexicon: &'a Lexicon, learned: &'a Learned, before: Option<&str>, language: &'a str) -> Self {
+    pub fn new(lexicon: &'a Lexicon, learned: &'a Learned, before: Option<&str>, language: &'a str) -> Self {
         let at = before.and_then(|word| if word.is_empty() { Some(0) } else { lexicon.find(word, language) });
         let own_pairs = before.and_then(|word| learned.pairs.get(word));
         Scorer {
@@ -388,7 +473,7 @@ impl<'a> Scorer<'a> {
             .filter_map(move |(word, _)| Some((word.as_str(), learned.words.get(word)?.0.as_str())))
     }
 
-    fn of(&self, at: u32) -> f32 {
+    pub fn of(&self, at: u32) -> f32 {
         let likely = |rare: u8| (-f32::from(rare) / SCALE).exp();
         let alone = likely(self.lexicon.entries[at as usize].rare);
         let after = self.pairs.get(&at).map_or(0.0, |rare| likely(*rare));
@@ -400,7 +485,16 @@ impl<'a> Scorer<'a> {
         (0.3 * alone + 0.7 * after + own).ln()
     }
 
-    fn of_learned(&self, word: &str) -> f32 {
+    /// What the user has typed more than once, with how it is written.
+    pub fn own_words(&self) -> impl Iterator<Item = (&'a str, &'a str)> + use<'a> {
+        self.learned
+            .words
+            .iter()
+            .filter(|(_, entry)| entry.1 > 1)
+            .map(|(word, entry)| (word.as_str(), entry.0.as_str()))
+    }
+
+    pub fn of_learned(&self, word: &str) -> f32 {
         match self.lexicon.find(word, self.language) {
             Some(at) => self.of(at),
             None => self.own(word).ln(),
@@ -416,7 +510,7 @@ impl<'a> Scorer<'a> {
 }
 
 /// Small letters in the way of a language: in Turkish, an I has no dot.
-fn lower(text: &str, language: &str) -> String {
+pub fn lower(text: &str, language: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for letter in text.chars() {
         match letter {
@@ -438,7 +532,7 @@ fn upper(letter: char, language: &str) -> String {
 }
 
 /// A letter without its marks, as `plain` in `make.py` has it.
-fn push_plain(out: &mut Vec<u8>, letter: char) {
+pub fn push_plain(out: &mut Vec<u8>, letter: char) {
     match letter {
         'a'..='z' => out.push(letter as u8),
         'A'..='Z' => out.push(letter.to_ascii_lowercase() as u8),
@@ -567,7 +661,7 @@ fn shaped(word: &str, typed: &str, before: Option<&str>, language: &str) -> Stri
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
     /// A word, how rare it is, and the words after it with how rare they are there.
@@ -592,7 +686,7 @@ mod tests {
         Lexicon::read(data).unwrap()
     }
 
-    fn turkish() -> Lexicon {
+    pub fn turkish() -> Lexicon {
         lexicon(&[
             ("", 0, &[("bu", 30), ("umarım", 50)]),
             ("bu", 50, &[("akşam", 30), ("iş", 40)]),
@@ -610,8 +704,12 @@ mod tests {
         ])
     }
 
+    fn guess_tr(lexicon: &Lexicon, learned: &Learned, text: &str) -> Guess {
+        guess(&[Tongue { language: "tr", lexicon, learned }], text)
+    }
+
     fn guesses(text: &str) -> Vec<String> {
-        guess(&turkish(), &Learned::default(), text, "tr").words
+        guess_tr(&turkish(), &Learned::default(), text).words
     }
 
     #[test]
@@ -634,7 +732,7 @@ mod tests {
     fn marks_can_be_left_out() {
         assert_eq!(guesses("aks")[0], "akşam");
         assert_eq!(guesses("cok"), ["çok"]);
-        assert_eq!(guess(&turkish(), &Learned::default(), "degil", "tr").fix.as_deref(), Some("değil"));
+        assert_eq!(guess_tr(&turkish(), &Learned::default(), "degil").fix.as_deref(), Some("değil"));
     }
 
     #[test]
@@ -642,9 +740,9 @@ mod tests {
         assert_eq!(guesses("merhsba")[0], "merhaba");
         assert_eq!(guesses("mehraba")[0], "merhaba");
         assert_eq!(guesses("merhab")[0], "merhaba");
-        assert_eq!(guess(&turkish(), &Learned::default(), "merhsba", "tr").fix.as_deref(), Some("merhaba"));
+        assert_eq!(guess_tr(&turkish(), &Learned::default(), "merhsba").fix.as_deref(), Some("merhaba"));
         // What is a word stays one.
-        assert_eq!(guess(&turkish(), &Learned::default(), "aksam", "tr").fix, None);
+        assert_eq!(guess_tr(&turkish(), &Learned::default(), "aksam").fix, None);
     }
 
     #[test]
@@ -655,21 +753,21 @@ mod tests {
             learn(&mut learned, "selam Umut ", "tr");
             learn(&mut learned, "bu Kadıköy", "tr");
         }
-        assert_eq!(guess(&lexicon, &learned, "selam ", "tr").words[0], "Umut");
-        assert_eq!(guess(&lexicon, &learned, "selam um", "tr").words[0], "Umut");
-        assert_eq!(guess(&lexicon, &learned, "bu ", "tr").words[0], "Kadıköy");
-        assert_eq!(guess(&lexicon, &learned, "kadi", "tr").words[0], "Kadıköy");
+        assert_eq!(guess_tr(&lexicon, &learned, "selam ").words[0], "Umut");
+        assert_eq!(guess_tr(&lexicon, &learned, "selam um").words[0], "Umut");
+        assert_eq!(guess_tr(&lexicon, &learned, "bu ").words[0], "Kadıköy");
+        assert_eq!(guess_tr(&lexicon, &learned, "kadi").words[0], "Kadıköy");
         assert_eq!(learned.own_words(&lexicon, "tr"), ["Kadıköy"]);
         learned.forget("Kadıköy", "tr");
         assert!(learned.own_words(&lexicon, "tr").is_empty());
-        assert_ne!(guess(&lexicon, &learned, "bu ", "tr").words[0], "Kadıköy");
+        assert_ne!(guess_tr(&lexicon, &learned, "bu ").words[0], "Kadıköy");
     }
 
     #[test]
     fn one_slip_is_not_a_habit() {
         let mut learned = Learned::default();
         learn(&mut learned, "Yapmaso", "tr");
-        assert!(guess(&turkish(), &learned, "yapm", "tr").words.is_empty());
+        assert!(guess_tr(&turkish(), &learned, "yapm").words.is_empty());
     }
 
     #[test]
@@ -681,8 +779,27 @@ mod tests {
         learn(&mut learned, "selam Umut", "tr");
         learn(&mut learned, "selam Umut", "tr");
         learned.save().unwrap();
-        assert_eq!(guess(&turkish(), &Learned::load(&file), "selam ", "tr").words[0], "Umut");
+        assert_eq!(guess_tr(&turkish(), &Learned::load(&file), "selam ").words[0], "Umut");
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn two_languages_go_together() {
+        let english = lexicon(&[
+            ("", 0, &[]),
+            ("meeting", 90, &[("tomorrow", 40)]),
+            ("tomorrow", 80, &[]),
+            ("the", 40, &[("meeting", 60)]),
+        ]);
+        let (turkish, learned) = (turkish(), Learned::default());
+        let both = [
+            Tongue { language: "tr", lexicon: &turkish, learned: &learned },
+            Tongue { language: "en", lexicon: &english, learned: &learned },
+        ];
+        assert_eq!(guess(&both, "bu meet").words[0], "meeting");
+        assert_eq!(guess(&both, "meeting ").words[0], "tomorrow");
+        assert_eq!(guess(&both, "bu ").words[0], "akşam");
+        assert_eq!(guess(&both, "the").fix, None);
     }
 
     #[test]

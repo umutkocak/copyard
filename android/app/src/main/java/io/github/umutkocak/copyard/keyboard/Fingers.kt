@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -80,7 +81,7 @@ internal data class Popup(val spot: Spot, val options: List<String>, val chosen:
 }
 
 /** Lengths in pixels of this screen. */
-internal class Lengths(val cell: Float, val slip: Float, val swipe: Float, val step: Float, val word: Float)
+internal class Lengths(val cell: Float, val slip: Float, val swipe: Float, val step: Float, val word: Float, val glide: Float)
 
 /**
  * Turns fingers into what they mean: a tap, a hold for the accents, a swipe over the space bar for the cursor,
@@ -89,6 +90,7 @@ internal class Lengths(val cell: Float, val slip: Float, val swipe: Float, val s
 @Stable
 internal class Fingers(private val scope: CoroutineScope, private val lengths: Lengths) {
     private class Finger(var spot: Spot, val x: Float, val y: Float) {
+        val first = spot
         var wait: Job? = null
 
         /** It has done what it came for. What it does until it is lifted means nothing. */
@@ -103,6 +105,10 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
     lateinit var caps: Caps
     lateinit var onAct: (Act, Boolean) -> Unit
     var onTap: (Boolean) -> Unit = {}
+
+    /** Takes the way of a finger that went over the letters without being lifted. `null` when nobody reads it. */
+    var onGlide: ((way: List<Float>, isOver: Boolean) -> Unit)? = null
+    var holdAfter = 330L
     var locale: Locale = Locale.ROOT
     var spots: List<Spot> = emptyList()
     var width = 0f
@@ -117,6 +123,14 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
         private set
     private var held: Finger? = null
 
+    /** The finger that glides, and its way so far, as x and y in turns. */
+    private var glider: Finger? = null
+    private var path = ArrayList<Float>()
+    private var askedAt = 0L
+
+    /** What of the way is still to be seen. */
+    val trail = mutableStateListOf<Offset>()
+
     fun shown(text: String): String = if (caps.isLarge(writer)) large(text, locale) else text
 
     private fun after(millis: Long, what: () -> Unit) = scope.launch {
@@ -125,6 +139,7 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
     }
 
     fun press(id: Long, x: Float, y: Float, now: Long) {
+        if (glider != null) return
         // Whoever is fast has the next finger down before the last one is up.
         fingers.values.filter { it.spot.key.act == Act.Type && !it.isSpent && it !== held }.forEach(::write)
         val spot = spots.nearest(x, y) ?: return
@@ -163,7 +178,7 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
         preview = finger.spot
         finger.wait?.cancel()
         val key = finger.spot.key
-        finger.wait = if (key.more.isEmpty()) null else after(330) { open(finger) }
+        finger.wait = if (key.more.isEmpty()) null else after(holdAfter) { open(finger) }
     }
 
     private fun open(finger: Finger) {
@@ -186,11 +201,21 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
             if (abs(x - finger.x) > lengths.slip) popup = popup?.at(x)
             return
         }
+        if (finger === glider) {
+            follow(x, y)
+            return
+        }
         if (finger.isSpent) return
         val dx = x - finger.x
         when (finger.spot.key.act) {
             // A finger that slides to the next key means that one, but not for a hair's breadth.
             Act.Type -> {
+                val isLetter = finger.spot.key.text.singleOrNull()?.isLetter() == true
+                if (onGlide != null && isLetter && fingers.size == 1 && finger.first.distance(x, y) > lengths.glide * lengths.glide) {
+                    begin(finger)
+                    follow(x, y)
+                    return
+                }
                 val other = spots.nearest(x, y) ?: return
                 if (other.index != finger.spot.index && other.key.act == Act.Type && finger.spot.distance(x, y) > lengths.slip * lengths.slip) {
                     down -= finger.spot.index
@@ -206,6 +231,29 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
                 writer.stand(around.back(words), around.step(0))
             }
             else -> {}
+        }
+    }
+
+    private fun begin(finger: Finger) {
+        finger.wait?.cancel()
+        glider = finger
+        preview = null
+        down.clear()
+        path = arrayListOf(finger.x, finger.y)
+        trail.clear()
+        trail += Offset(finger.x, finger.y)
+    }
+
+    private fun follow(x: Float, y: Float) {
+        path += x
+        path += y
+        trail += Offset(x, y)
+        if (trail.size > 26) trail.removeAt(0)
+        // One sees what the word becomes while the finger is still on its way.
+        val now = System.nanoTime() / 1_000_000
+        if (now - askedAt > 180 && path.size > 12) {
+            askedAt = now
+            onGlide?.invoke(path.toList(), false)
         }
     }
 
@@ -229,7 +277,13 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
         finger.wait?.cancel()
         down -= finger.spot.index
         val act = finger.spot.key.act
-        if (finger === held) {
+        if (finger === glider) {
+            glider = null
+            trail.clear()
+            down.clear()
+            if (!isLost) onGlide?.invoke(path, true)
+            caps.typed(isHeld = false)
+        } else if (finger === held) {
             val choice = popup
             held = null
             popup = null

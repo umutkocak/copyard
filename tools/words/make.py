@@ -111,6 +111,14 @@ def count(folder: pathlib.Path, language: str):
     return words, pairs, forms
 
 
+def shorter(word: str) -> set[str]:
+    """What a word is without the letters somebody drew out, as in `sooo` and `güzeel`."""
+    once = re.sub(r"(.)\1+", r"\1", word)
+    twice = re.sub(r"(.)\1{2,}", r"\1\1", word)
+    singles = {word[:at] + word[at + 1 :] for at in range(1, len(word)) if word[at] == word[at - 1]}
+    return ({once, twice} | singles) - {word}
+
+
 def rare(share: float) -> int:
     return min(255, max(0, round(-12 * math.log(share))))
 
@@ -123,7 +131,10 @@ def make(folder: pathlib.Path, language: str) -> str:
     most = [
         (word, times)
         for word, times in words.most_common()
-        if times >= 4 and word not in bad and good.fullmatch(word) and len(word) <= 24 and (len(word) > 1 or word in single) and plain(word)
+        if times >= 4
+        and not re.search(r"(.)\1\1", word)
+        and all(words[other] < 60 * times for other in shorter(word))
+        and word not in bad and good.fullmatch(word) and len(word) <= 24 and (len(word) > 1 or word in single) and plain(word)
     ][: WORDS.get(language, OTHER_WORDS)]
     total = sum(times for _, times in most)
 

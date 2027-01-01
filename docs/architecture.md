@@ -152,6 +152,9 @@ how likely they are, and which words often follow. `tools/words/make.py` counts 
 the sentences of Tatoeba. What the user types is counted on top of that. A list is a few megabytes, and it leaves the
 memory when the keyboard closes.
 
+`glide.rs` reads a word out of the way of a finger over the letters. It compares that way with the ideal one of every word
+that begins and ends near the same keys, and asks `words.rs` how likely the word is at this place.
+
 `translation.rs` runs the models of Firefox with [fxtranslate](https://crates.io/crates/fxtranslate).
 `tools/translation/make.py` writes the list of the models, with their size and their hash.
 
@@ -161,7 +164,10 @@ only the panel takes touches.
 Screenshots come in through `Shots.kt`. Android starts a job when there is a new picture, even while Copyard is closed, so
 nothing has to run or wait for it.
 
-The emojis are in `res/raw/emoji.txt`, which `tools/emoji/make.py` makes from the list of Unicode.
+`Themes.kt` has the looks of the keyboard. A color theme is made from one hue, for the light and the dark look.
+
+The emojis are in `res/raw/emoji.txt`, and their names in `emoji_<language>.txt`. `tools/emoji/make.py` makes both from
+the lists of Unicode.
 
 ## Liquid Glass
 

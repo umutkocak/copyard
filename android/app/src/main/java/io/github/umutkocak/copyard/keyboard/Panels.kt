@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Gifs
 import io.github.umutkocak.copyard.core.Prefs
@@ -59,11 +60,11 @@ import kotlinx.coroutines.launch
 internal fun MenuPanel(keyboard: ClipKeyboard, height: Dp) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_dismiss, stringResource(R.string.close), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, area = 38.dp) { keyboard.mode = Mode.Letters }
-        QuietButton(R.drawable.ic_clipboard, stringResource(R.string.clips), tint = palette.accentInk) { keyboard.mode = Mode.Clips }
-        if (Gifs.isPossible) QuietButton(R.drawable.ic_gif, "GIF", tint = palette.ink, size = 24.dp) { keyboard.mode = Mode.Gifs }
-        QuietButton(R.drawable.ic_translate, stringResource(R.string.translate), tint = palette.ink, onClick = keyboard::beginTranslation)
-        QuietButton(R.drawable.ic_settings, stringResource(R.string.settings), tint = palette.ink, onClick = keyboard::openSettings)
+        QuietButton(R.drawable.kb_close, stringResource(R.string.close), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, size = 24.dp, area = 38.dp) { keyboard.mode = Mode.Letters }
+        QuietButton(R.drawable.kb_clipboard, stringResource(R.string.clips), tint = palette.ink, size = 25.dp) { keyboard.mode = Mode.Clips }
+        if (Gifs.isPossible) QuietButton(R.drawable.kb_gif, "GIF", tint = palette.ink, size = 42.dp) { keyboard.mode = Mode.Gifs }
+        QuietButton(R.drawable.kb_translate, stringResource(R.string.translate), tint = palette.ink, size = 25.dp, onClick = keyboard::beginTranslation)
+        QuietButton(R.drawable.kb_settings, stringResource(R.string.settings), tint = palette.ink, size = 25.dp, onClick = keyboard::openSettings)
         VoiceButton(keyboard)
     }
     LazyVerticalGrid(
@@ -73,29 +74,26 @@ internal fun MenuPanel(keyboard: ClipKeyboard, height: Dp) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { Tile(R.drawable.ic_resize, stringResource(R.string.resize)) { keyboard.mode = Mode.Resize } }
-        item { Tile(R.drawable.ic_text_cursor, stringResource(R.string.edit_text)) { keyboard.mode = Mode.Edit } }
+        item { Tile(R.drawable.kb_resize, stringResource(R.string.resize)) { keyboard.mode = Mode.Resize } }
+        item { Tile(R.drawable.kb_edit, stringResource(R.string.edit_text)) { keyboard.mode = Mode.Edit } }
         item {
             val isOn = Prefs.stand == Stand.Left || Prefs.stand == Stand.Right
-            Tile(R.drawable.ic_one_hand, stringResource(R.string.one_hand), isOn) {
+            Tile(R.drawable.kb_one_hand, stringResource(R.string.one_hand), isOn) {
                 Prefs.changeStand(if (isOn) Stand.Full else Stand.Right)
                 keyboard.mode = Mode.Letters
             }
         }
         item {
             val isOn = Prefs.stand == Stand.Floating
-            Tile(R.drawable.ic_float, stringResource(R.string.floating), isOn) {
+            Tile(R.drawable.kb_float, stringResource(R.string.floating), isOn) {
                 Prefs.changeStand(if (isOn) Stand.Full else Stand.Floating)
                 keyboard.mode = Mode.Letters
             }
         }
-        item { Tile(R.drawable.ic_globe, stringResource(R.string.other_keyboard), onClick = keyboard::leave) }
-        item { Tile(R.drawable.ic_digits, stringResource(R.string.digits), Prefs.hasDigits) { Prefs.changeDigits(!Prefs.hasDigits) } }
-        item {
-            val names = listOf(R.string.look_system, R.string.look_light, R.string.look_dark)
-            Tile(R.drawable.ic_look, stringResource(names[Prefs.look.ordinal])) { Prefs.changeLook(Prefs.Look.entries[(Prefs.look.ordinal + 1) % names.size]) }
-        }
-        item { Tile(R.drawable.ic_undo, stringResource(R.string.undo)) { keyboard.press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON) } }
+        item { Tile(R.drawable.kb_globe, stringResource(R.string.other_keyboard), onClick = keyboard::leave) }
+        item { Tile(R.drawable.kb_digits, stringResource(R.string.digits), Prefs.hasDigits) { Prefs.changeDigits(!Prefs.hasDigits) } }
+        item { Tile(R.drawable.kb_theme, stringResource(R.string.theme)) { keyboard.mode = Mode.Theme } }
+        item { Tile(R.drawable.kb_undo, stringResource(R.string.undo)) { keyboard.press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON) } }
     }
 }
 
@@ -109,8 +107,8 @@ private fun Tile(@DrawableRes icon: Int, text: String, isOn: Boolean = false, on
         Arrangement.spacedBy(13.dp),
         Alignment.CenterVertically,
     ) {
-        Symbol(icon, tint = if (isOn) palette.accentInk else palette.ink, size = 22.dp)
-        Words(text, style = Type.label, lines = 1)
+        Symbol(icon, tint = if (isOn) palette.accentInk else palette.ink, size = 25.dp)
+        Words(text, style = Type.body.copy(fontSize = 16.sp), lines = 1)
     }
 }
 
@@ -120,7 +118,7 @@ internal fun EditPanel(keyboard: ClipKeyboard, height: Dp) {
     val palette = LocalPalette.current
     var selects by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_arrow_left, stringResource(R.string.back), tint = palette.ink) { keyboard.mode = Mode.Letters }
+        QuietButton(R.drawable.kb_back, stringResource(R.string.back), tint = palette.ink, size = 23.dp) { keyboard.mode = Mode.Letters }
         Words(stringResource(R.string.edit_text), Modifier.padding(start = 4.dp).weight(1f), Type.label, lines = 1)
         QuietButton(R.drawable.ic_undo, stringResource(R.string.undo), tint = palette.ink) { keyboard.press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON) }
         QuietButton(R.drawable.ic_redo, stringResource(R.string.redo), tint = palette.ink) { keyboard.press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON) }
@@ -208,7 +206,7 @@ private fun RowScope.EditKey(
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         Alignment.CenterVertically,
     ) {
-        val ink = if (isOn) Color.White else if (isEnabled) palette.ink else palette.ink3.copy(alpha = 0.4f)
+        val ink = if (isOn) palette.onAccent else if (isEnabled) palette.ink else palette.ink3.copy(alpha = 0.4f)
         if (icon != null) Symbol(icon, tint = ink, size = 21.dp)
         if (hasText) Words(label, style = Type.label, color = ink, lines = 1)
     }

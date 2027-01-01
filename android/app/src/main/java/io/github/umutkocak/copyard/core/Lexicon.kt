@@ -5,11 +5,15 @@ import io.github.umutkocak.copyard.BuildConfig
 import io.github.umutkocak.copyard.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /** What may be meant. `words` has the likeliest first, and `fix` is there when `typed` is surely a slip. */
 data class Guess(val typed: String = "", val words: List<String> = emptyList(), val fix: String? = null)
+
+/** The way of a finger over the letters, all in pixels. */
+class Glide(val letters: String, val places: List<Float>, val path: List<Float>, val width: Float, val isLarge: Boolean)
 
 /**
  * Finishes words and guesses the next ones. It knows a language from a list that is in the app, and the user
@@ -21,26 +25,33 @@ object Lexicon {
         "es" to R.raw.words_es, "fr" to R.raw.words_fr, "pt" to R.raw.words_pt,
     )
 
-    suspend fun guess(context: Context, language: String, text: String): Guess {
-        val answer = ask(context, "guess", language) { put("text", text) } ?: return Guess()
-        val words = answer.optJSONArray("words") ?: return Guess()
-        return Guess(answer.optString("typed"), (0 until words.length()).map(words::getString), if (answer.isNull("fix")) null else answer.getString("fix"))
+    /** Whether there is a list for a language. */
+    fun knows(language: String) = language in lists
+
+    /** The first of the `languages` is the main one. */
+    suspend fun guess(context: Context, languages: List<String>, text: String): Guess {
+        val answer = ask(context, "guess", languages) { put("text", text) } ?: return Guess()
+        if (!answer.has("words")) return Guess()
+        return Guess(answer.optString("typed"), answer.words(), if (answer.isNull("fix")) null else answer.getString("fix"))
     }
 
+    /** What a finger has written in one go. `places` and `path` have x and y of each letter and of the finger. */
+    suspend fun glide(context: Context, languages: List<String>, text: String, glide: Glide): List<String> = ask(context, "glide", languages) {
+        put("text", text).put("letters", glide.letters).put("width", glide.width.toDouble()).put("large", glide.isLarge)
+        put("places", JSONArray(glide.places.map(Float::toDouble))).put("path", JSONArray(glide.path.map(Float::toDouble)))
+    }?.words().orEmpty()
+
     /** `text` ends with a word that is finished. */
-    suspend fun learn(context: Context, language: String, text: String) {
-        ask(context, "learn", language) { put("text", text) }
+    suspend fun learn(context: Context, languages: List<String>, text: String) {
+        ask(context, "learn", languages) { put("text", text) }
     }
 
     /** The words only this user has, the most used first. */
-    suspend fun own(context: Context, language: String): List<String> {
-        val words = ask(context, "own_words", language)?.optJSONArray("words") ?: return emptyList()
-        return (0 until words.length()).map(words::getString)
-    }
+    suspend fun own(context: Context, languages: List<String>): List<String> = ask(context, "own_words", languages)?.words().orEmpty()
 
     /** Without a word, all of them in every language. */
-    suspend fun forget(context: Context, language: String, word: String? = null) {
-        ask(context, "unlearn", language) { if (word != null) put("word", word) }
+    suspend fun forget(context: Context, languages: List<String>, word: String? = null) {
+        ask(context, "unlearn", languages) { if (word != null) put("word", word) }
     }
 
     /** Nobody types any more. What was learned goes to the disk, and the lists leave the memory. */
@@ -48,16 +59,21 @@ object Lexicon {
         Clips.ask("rest")
     }
 
-    private suspend fun ask(context: Context, what: String, language: String, fill: JSONObject.() -> Unit = {}): JSONObject? {
-        val list = lists[language] ?: return null
-        val file = context.noBackupFilesDir.resolve("words/$language-${BuildConfig.VERSION_CODE}-${BuildConfig.BUILT}")
+    private fun JSONObject.words(): List<String> = optJSONArray("words")?.let { words -> (0 until words.length()).map(words::getString) }.orEmpty()
+
+    private fun fileOf(context: Context, language: String) =
+        context.noBackupFilesDir.resolve("words/$language-${BuildConfig.VERSION_CODE}-${BuildConfig.BUILT}")
+
+    private suspend fun ask(context: Context, what: String, languages: List<String>, fill: JSONObject.() -> Unit = {}): JSONObject? {
+        val known = languages.filter(::knows)
+        if (known.isEmpty()) return null
         val request: JSONObject.() -> Unit = {
-            put("language", language).put("file", file.path)
+            put("languages", JSONArray(known)).put("files", JSONArray(known.map { fileOf(context, it).path }))
             fill()
         }
         val answer = Clips.ask(what, request)
         if (!answer.optBoolean("missing")) return answer
-        unpack(context, list, file, language)
+        known.forEach { language -> if (!fileOf(context, language).exists()) unpack(context, lists.getValue(language), fileOf(context, language), language) }
         return Clips.ask(what, request)
     }
 

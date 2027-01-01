@@ -1,7 +1,9 @@
 package io.github.umutkocak.copyard.keyboard
 
+import android.media.AudioManager
 import android.os.SystemClock
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,6 +27,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
@@ -32,6 +36,7 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -46,9 +51,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.getSystemService
 import io.github.umutkocak.copyard.R
+import io.github.umutkocak.copyard.core.Glide
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.ui.LocalPalette
+import io.github.umutkocak.copyard.ui.Palette
 import io.github.umutkocak.copyard.ui.Symbol
 import io.github.umutkocak.copyard.ui.Type
 import io.github.umutkocak.copyard.ui.Words
@@ -74,20 +82,32 @@ internal fun Pad(
     @DrawableRes enterIcon: Int,
     modifier: Modifier = Modifier,
     hasPreview: Boolean = true,
+    onGlide: ((Glide, Boolean) -> Unit)? = null,
     onAct: (Act, Boolean) -> Unit,
 ) {
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
+    val audio = LocalContext.current.getSystemService<AudioManager>()
     val scope = rememberCoroutineScope()
     val fingers = remember(density) {
-        Fingers(scope, with(density) { Lengths(cell = 42.dp.toPx(), slip = 9.dp.toPx(), swipe = 18.dp.toPx(), step = 9.dp.toPx(), word = 24.dp.toPx()) })
+        Fingers(scope, with(density) { Lengths(cell = 42.dp.toPx(), slip = 9.dp.toPx(), swipe = 18.dp.toPx(), step = 9.dp.toPx(), word = 24.dp.toPx(), glide = 15.dp.toPx()) })
     }
     fingers.writer = writer
     fingers.caps = caps
     fingers.locale = locale
     SideEffect {
         fingers.onAct = onAct
-        fingers.onTap = { isLong -> if (Prefs.vibrates) haptics.performHapticFeedback(if (isLong) HapticFeedbackType.LongPress else HapticFeedbackType.KeyboardTap) }
+        fingers.onTap = { isLong ->
+            if (Prefs.vibrates) haptics.performHapticFeedback(if (isLong) HapticFeedbackType.LongPress else HapticFeedbackType.KeyboardTap)
+            if (Prefs.sounds && !isLong) audio?.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, 0.35f)
+        }
+        fingers.holdAfter = Prefs.holdAfter.toLong()
+        fingers.onGlide = if (onGlide == null) null else ({ path, isOver ->
+            val letters = fingers.spots.filter { it.key.act == Act.Type && it.key.text.singleOrNull()?.isLetter() == true }
+            val places = letters.flatMap { listOf(it.middle, (it.top + it.bottom) / 2) }
+            val width = letters.minOfOrNull { it.right - it.left } ?: 1f
+            onGlide(Glide(letters.joinToString("") { it.key.text }, places, path, width, caps.isLarge(writer)), isOver)
+        })
     }
     Box(modifier.fillMaxWidth().height(height)) {
         Layout(
@@ -130,8 +150,22 @@ internal fun Pad(
                 placed.forEachIndexed { at, cap -> cap.place((spots[at].left + gaps.first / 2).roundToInt(), (spots[at].top + gaps.second / 2).roundToInt()) }
             }
         }
-        if (hasPreview) Preview(fingers)
+        Trail(fingers)
+        if (hasPreview && Prefs.hasBubble) Preview(fingers)
         Options(fingers)
+    }
+}
+
+/** The way of a finger that writes without being lifted. It is thinner where the finger was first. */
+@Composable
+private fun Trail(fingers: Fingers) {
+    val color = LocalPalette.current.accentInk
+    Canvas(Modifier.fillMaxSize()) {
+        val trail = fingers.trail
+        for (at in 1 until trail.size) {
+            val share = at / trail.size.toFloat()
+            drawLine(color.copy(alpha = 0.15f + 0.6f * share), trail[at - 1], trail[at], (2 + 7 * share).dp.toPx(), StrokeCap.Round)
+        }
     }
 }
 
@@ -151,7 +185,7 @@ private fun Preview(fingers: Fingers) {
             .width(width)
             .height(BUBBLE)
             .shadow(5.dp, CircleShape)
-            .background(if (palette.isDark) Color(0xFF3A404D) else Color.White, CircleShape)
+            .background(palette.bubble, CircleShape)
             .clearAndSetSemantics {},
         Alignment.Center,
     ) {
@@ -171,14 +205,14 @@ private fun Options(fingers: Fingers) {
             .offset { IntOffset(popup.left.roundToInt(), (popup.spot.top + GAP_Y.toPx() / 2 - BUBBLE.toPx()).roundToInt()) }
             .height(BUBBLE)
             .shadow(8.dp, RoundedCornerShape(14.dp))
-            .background(if (palette.isDark) Color(0xFF3A404D) else Color.White, RoundedCornerShape(14.dp))
+            .background(palette.bubble, RoundedCornerShape(14.dp))
             .padding(vertical = 3.dp)
             .clearAndSetSemantics {},
     ) {
         popup.options.forEachIndexed { at, option ->
             val isChosen = at == popup.chosen
             Box(Modifier.width(cell).height(BUBBLE - 6.dp).padding(horizontal = 2.dp).background(if (isChosen) palette.accent else Color.Transparent, RoundedCornerShape(11.dp)), Alignment.Center) {
-                Words(option, style = Type.body.copy(fontSize = if (option.length > 2) 13.sp else 21.sp), color = if (isChosen) Color.White else palette.ink, lines = 1)
+                Words(option, style = Type.body.copy(fontSize = if (option.length > 2) 13.sp else 21.sp), color = if (isChosen) palette.onAccent else palette.ink, lines = 1)
             }
         }
     }
@@ -189,6 +223,8 @@ private fun Cap(key: Key, caps: Caps, writer: Writer, fingers: Fingers, spaceLab
     val palette = LocalPalette.current
     val ground = when {
         key.act == Act.Enter -> palette.accent
+        // Without borders, only the space bar can still be seen.
+        !Prefs.hasBorders && key.act != Act.Space -> Color.Transparent
         key.isQuiet -> palette.quietKey
         else -> palette.key
     }
@@ -226,18 +262,21 @@ private fun Cap(key: Key, caps: Caps, writer: Writer, fingers: Fingers, spaceLab
     ) {
         when (key.act) {
             Act.Type -> {
-                Words(label, style = Type.body.copy(fontSize = 22.sp, lineHeight = 27.sp), lines = 1)
+                Words(label, style = Type.body.copy(fontSize = 24.sp, lineHeight = 29.sp), lines = 1)
                 if (key.hint.isNotEmpty()) {
                     Words(key.hint, Modifier.align(Alignment.TopEnd).padding(end = 3.dp), Type.small.copy(fontSize = 9.5.sp, lineHeight = 13.sp), palette.ink3, 1)
                 }
             }
             Act.Space -> Words(spaceLabel, style = Type.small.copy(fontSize = 13.sp), color = palette.ink2, lines = 1)
-            Act.Signs, Act.MoreSigns, Act.Letters -> Words(label, style = Type.label.copy(fontWeight = FontWeight.Medium), lines = 1)
-            Act.Shift -> Symbol(if (caps.isLocked) R.drawable.ic_shift_lock else if (isLarge) R.drawable.ic_shift_on else R.drawable.ic_shift, tint = palette.ink, size = 21.dp)
-            Act.Erase -> Symbol(R.drawable.ic_backspace, tint = palette.ink, size = 21.dp)
-            Act.Enter -> Symbol(enterIcon, tint = Color.White, size = 21.dp)
-            Act.Emoji -> Symbol(R.drawable.ic_emoji, tint = palette.ink, size = 21.dp)
-            Act.Globe -> Symbol(R.drawable.ic_globe, tint = palette.ink, size = 21.dp)
+            Act.Signs, Act.MoreSigns, Act.Letters -> Words(label, style = Type.label.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), lines = 1)
+            Act.Shift -> Symbol(if (caps.isLocked) R.drawable.kb_shift_lock else if (isLarge) R.drawable.kb_shift_on else R.drawable.kb_shift, tint = palette.ink, size = 28.dp)
+            Act.Erase -> Symbol(R.drawable.kb_backspace, tint = palette.ink, size = 27.dp)
+            Act.Enter -> Symbol(enterIcon, tint = palette.onAccent, size = 26.dp)
+            Act.Emoji -> Symbol(R.drawable.kb_emoji, tint = palette.ink, size = 26.dp)
+            Act.Globe -> Symbol(R.drawable.kb_globe, tint = palette.ink, size = 25.dp)
         }
     }
 }
+
+/** What lies over the keys has to cover them, even where the keys let something through. */
+private val Palette.bubble get() = quietKey.compositeOver(ground)

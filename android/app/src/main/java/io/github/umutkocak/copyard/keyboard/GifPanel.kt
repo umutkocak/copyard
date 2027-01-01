@@ -192,7 +192,7 @@ private fun SearchLine(keyboard: ClipKeyboard, isTyping: Boolean) {
     val palette = LocalPalette.current
     val gifs = keyboard.gifs
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_arrow_left, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, area = 38.dp) {
+        QuietButton(R.drawable.kb_back, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, size = 23.dp, area = 38.dp) {
             keyboard.mode = if (isTyping) Mode.Gifs else Mode.Letters
         }
         Row(

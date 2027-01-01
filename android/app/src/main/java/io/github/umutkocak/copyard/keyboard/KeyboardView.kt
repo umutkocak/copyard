@@ -4,9 +4,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +57,7 @@ import io.github.umutkocak.copyard.core.Clip
 import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Face
 import io.github.umutkocak.copyard.core.Found
+import io.github.umutkocak.copyard.core.Lexicon
 import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Overview
 import io.github.umutkocak.copyard.core.Parts
@@ -81,9 +85,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** What the keyboard shows. Everything has the same height, so that the app behind it stays where it is. */
-enum class Mode { Clips, Search, Letters, Emoji, Menu, Edit, Resize, Translate, Gifs, GifSearch }
+enum class Mode { Clips, Search, Letters, Emoji, Menu, Edit, Resize, Translate, Gifs, GifSearch, Theme, EmojiSearch }
 
-internal val BAR = 48.dp
+internal val BAR = 50.dp
 
 /** The row of numbers is a little lower than the letters. */
 internal const val DIGITS_ROW = 0.92f
@@ -138,11 +142,19 @@ private fun Panel(keyboard: ClipKeyboard, row: Dp, keys: Dp) {
             val clip = one
             when {
                 mode == Mode.Emoji -> {
-                    EmojiPanel(BAR + keys - row) { keyboard.type(it) }
+                    EmojiPanel(BAR + keys - row, locale.language, { keyboard.mode = Mode.EmojiSearch }) { keyboard.type(it) }
                     foot()
+                }
+                mode == Mode.EmojiSearch -> {
+                    var wanted by remember { mutableStateOf("") }
+                    val search = remember { SearchWriter({ wanted }) { wanted = it } }
+                    SearchLine(wanted, R.string.emoji_search, { wanted = "" }) { keyboard.mode = Mode.Emoji }
+                    EmojiRow(wanted, layout.language) { keyboard.type(it) }
+                    Letters(search, keyboard, row * 4, layout, isSearch = true, onEnter = { keyboard.mode = Mode.Letters })
                 }
                 mode == Mode.Menu -> MenuPanel(keyboard, keys)
                 mode == Mode.Edit -> EditPanel(keyboard, keys)
+                mode == Mode.Theme -> ThemePanel(keyboard, keys)
                 mode == Mode.Translate -> TranslatePanel(keyboard, keys) { Letters(keyboard.interpreter, keyboard, keys, layout, isSearch = false, onEnter = keyboard::enterTranslation) }
                 mode == Mode.Gifs -> {
                     GifPanel(keyboard, BAR + keys - row)
@@ -153,7 +165,7 @@ private fun Panel(keyboard: ClipKeyboard, row: Dp, keys: Dp) {
                     Letters(keyboard.gifs, keyboard, row * 4, layout, isSearch = true, onEnter = { keyboard.mode = Mode.Gifs })
                 }
                 mode == Mode.Search -> {
-                    SearchLine(words, { words = "" }) {
+                    SearchLine(words, R.string.search_hint, { words = "" }) {
                         words = ""
                         keyboard.mode = Mode.Clips
                     }
@@ -203,8 +215,8 @@ private fun Message(text: String?, modifier: Modifier) {
         var last by remember { mutableStateOf("") }
         text?.let { last = it }
         Row(Modifier.background(palette.accent, CircleShape).padding(horizontal = 16.dp, vertical = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Symbol(R.drawable.ic_check, tint = Color.White, size = 17.dp)
-            Words(last, style = Type.label, color = Color.White, lines = 1)
+            Symbol(R.drawable.ic_check, tint = palette.onAccent, size = 17.dp)
+            Words(last, style = Type.label, color = palette.onAccent, lines = 1)
         }
     }
 }
@@ -284,7 +296,7 @@ private fun SelectionChip(keyboard: ClipKeyboard) =
     Chip(stringResource(R.string.save_selection), true, icon = R.drawable.ic_add, height = 34.dp, onClick = keyboard::saveSelection)
 
 @Composable
-private fun SearchLine(words: String, onClear: () -> Unit, onClose: () -> Unit) {
+private fun SearchLine(words: String, hint: Int, onClear: () -> Unit, onClose: () -> Unit) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -293,7 +305,7 @@ private fun SearchLine(words: String, onClear: () -> Unit, onClose: () -> Unit) 
             Alignment.CenterVertically,
         ) {
             Symbol(R.drawable.ic_search, size = 17.dp)
-            Words(words.ifEmpty { stringResource(R.string.search_hint) }, Modifier.weight(1f), color = if (words.isEmpty()) palette.ink3 else palette.ink, lines = 1)
+            Words(words.ifEmpty { stringResource(hint) }, Modifier.weight(1f), color = if (words.isEmpty()) palette.ink3 else palette.ink, lines = 1)
             if (words.isNotEmpty()) QuietButton(R.drawable.ic_dismiss, stringResource(R.string.clear), size = 16.dp, area = 34.dp, onClick = onClear)
         }
         QuietButton(R.drawable.ic_chevron_down, stringResource(R.string.done), onClick = onClose)
@@ -307,17 +319,22 @@ private fun SearchLine(words: String, onClear: () -> Unit, onClose: () -> Unit) 
 private fun LettersBar(keyboard: ClipKeyboard, found: Found) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_menu, stringResource(R.string.more), tint = palette.ink, area = 42.dp) { keyboard.mode = Mode.Menu }
-        QuietButton(R.drawable.ic_clipboard, stringResource(R.string.clips), tint = palette.accentInk, area = 42.dp) { keyboard.mode = Mode.Clips }
+        QuietButton(R.drawable.kb_menu, stringResource(R.string.more), tint = palette.ink, size = 25.dp, area = 44.dp) { keyboard.mode = Mode.Menu }
+        QuietButton(R.drawable.kb_clipboard, stringResource(R.string.clips), tint = palette.ink, size = 25.dp, area = 44.dp) { keyboard.mode = Mode.Clips }
         val hints = keyboard.hints
         val guess = hints.guess
         // What is typed stands on the left, as it is, so that one can insist on it.
         val words = if (guess.typed.isEmpty()) guess.words else listOf(guess.typed) + guess.words
         if (words.isNotEmpty() || hints.clip != null) {
-            val shown = words.take(if (hints.clip == null) 3 else 2)
+            val emoji = hints.emoji
+            val shown = words.take(if (hints.clip == null && emoji == null) 3 else 2)
             shown.forEachIndexed { at, word ->
                 if (at > 0) Box(Modifier.width(1.dp).height(22.dp).background(palette.line))
-                Hint(word, isSure = Prefs.corrects && word == guess.fix) { keyboard.complete(word) }
+                Hint(word, isSure = Prefs.corrects && word == guess.fix, onHold = { keyboard.forget(word) }) { keyboard.complete(word) }
+            }
+            if (emoji != null && hints.clip == null) {
+                Box(Modifier.width(1.dp).height(22.dp).background(palette.line))
+                Box(Modifier.weight(0.7f).height(44.dp).pressable { keyboard.add(emoji) }, Alignment.Center) { Text(emoji, fontSize = 23.sp) }
             }
             hints.clip?.let { clip ->
                 Chip(labelOf(clip), false, Modifier.padding(horizontal = 4.dp).weight(1.2f, fill = false), icon = R.drawable.ic_clipboard, color = palette.accentInk, height = 34.dp) { keyboard.complete(clip) }
@@ -361,16 +378,16 @@ private fun HearingBar(keyboard: ClipKeyboard, hearing: Hearing) {
     val palette = LocalPalette.current
     val level by animateFloatAsState(hearing.level, label = "level")
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_arrow_left, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, area = 38.dp, onClick = keyboard::hush)
+        QuietButton(R.drawable.kb_back, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, size = 23.dp, area = 38.dp, onClick = keyboard::hush)
         Box(Modifier.weight(1f), Alignment.Center) {
             Words(stringResource(if (hearing.hasWords) R.string.listening else R.string.speak_now), style = Type.body, lines = 1)
         }
         val halo = palette.accentInk.copy(alpha = 0.28f)
         QuietButton(
-            R.drawable.ic_mic,
+            R.drawable.kb_mic,
             stringResource(R.string.done),
             Modifier.padding(3.dp).drawBehind { drawCircle(halo, size.minDimension / 2 * (1f + 0.32f * level)) }.background(palette.accent, CircleShape),
-            Color.White,
+            palette.onAccent,
             area = 38.dp,
             onClick = keyboard::hush,
         )
@@ -382,16 +399,19 @@ private fun HearingBar(keyboard: ClipKeyboard, hearing: Hearing) {
 internal fun VoiceButton(keyboard: ClipKeyboard) {
     val palette = LocalPalette.current
     if (keyboard.hasVoice) {
-        QuietButton(R.drawable.ic_mic, stringResource(R.string.speak), Modifier.padding(3.dp).background(palette.key, CircleShape), palette.ink, area = 38.dp, onClick = keyboard::speak)
+        QuietButton(R.drawable.kb_mic, stringResource(R.string.speak), Modifier.padding(3.dp).background(palette.key, CircleShape), palette.ink, size = 24.dp, area = 38.dp, onClick = keyboard::speak)
     } else {
-        QuietButton(R.drawable.ic_globe, stringResource(R.string.other_keyboard), Modifier.padding(3.dp).background(palette.key, CircleShape), palette.ink, area = 38.dp, onClick = keyboard::leave)
+        QuietButton(R.drawable.kb_globe, stringResource(R.string.other_keyboard), Modifier.padding(3.dp).background(palette.key, CircleShape), palette.ink, size = 24.dp, area = 38.dp, onClick = keyboard::leave)
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RowScope.Hint(word: String, isSure: Boolean, onPick: () -> Unit) {
-    val style = Type.body.copy(fontSize = 16.sp, fontWeight = if (isSure) FontWeight.SemiBold else FontWeight.Normal)
-    Box(Modifier.weight(1f).height(44.dp).pressable(onClick = onPick).padding(horizontal = 4.dp), Alignment.Center) { Words(word, style = style, lines = 1) }
+private fun RowScope.Hint(word: String, isSure: Boolean, onHold: () -> Unit, onPick: () -> Unit) {
+    // A long word becomes smaller before it is cut.
+    val size = if (word.length < 9) 18.sp else if (word.length < 11) 15.5.sp else if (word.length < 14) 13.sp else 11.5.sp
+    val style = Type.body.copy(fontSize = size, lineHeight = 23.sp, letterSpacing = (-0.2).sp, fontWeight = if (isSure) FontWeight.SemiBold else FontWeight.Normal)
+    Box(Modifier.weight(1f).height(44.dp).clip(CircleShape).combinedClickable(onLongClick = onHold, onClick = onPick).padding(horizontal = 4.dp), Alignment.Center) { Words(word, style = style, lines = 1) }
 }
 
 /** Several clips, or the parts of one, that go into the fields one after the other. */
@@ -399,17 +419,17 @@ private fun RowScope.Hint(word: String, isSure: Boolean, onPick: () -> Unit) {
 private fun StackBar(keyboard: ClipKeyboard, stack: Stack.State) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().height(BAR).background(palette.accent).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_dismiss, stringResource(R.string.stack_stop), tint = Color.White, size = 18.dp, area = 40.dp, onClick = Stack::stop)
+        QuietButton(R.drawable.ic_dismiss, stringResource(R.string.stack_stop), tint = palette.onAccent, size = 18.dp, area = 40.dp, onClick = Stack::stop)
         Column(Modifier.weight(1f).padding(end = 6.dp)) {
-            Words(stack.current?.label.orEmpty().ifEmpty { stringResource(R.string.picture) }, style = Type.label, color = Color.White, lines = 1)
-            Words("${stack.at + 1} / ${stack.entries.size}", style = Type.small, color = Color.White.copy(alpha = 0.85f), lines = 1)
+            Words(stack.current?.label.orEmpty().ifEmpty { stringResource(R.string.picture) }, style = Type.label, color = palette.onAccent, lines = 1)
+            Words("${stack.at + 1} / ${stack.entries.size}", style = Type.small, color = palette.onAccent.copy(alpha = 0.85f), lines = 1)
         }
-        if (stack.at > 0) QuietButton(R.drawable.ic_chevron_left, stringResource(R.string.stack_back), tint = Color.White, area = 38.dp, onClick = Stack::back)
-        QuietButton(R.drawable.ic_chevron_right, stringResource(R.string.stack_skip), tint = Color.White, area = 38.dp, onClick = Stack::next)
+        if (stack.at > 0) QuietButton(R.drawable.ic_chevron_left, stringResource(R.string.stack_back), tint = palette.onAccent, area = 38.dp, onClick = Stack::back)
+        QuietButton(R.drawable.ic_chevron_right, stringResource(R.string.stack_skip), tint = palette.onAccent, area = 38.dp, onClick = Stack::next)
         Row(
-            Modifier.padding(start = 4.dp).height(36.dp).pressable(onClick = keyboard::pasteNext).background(Color.White, CircleShape).padding(horizontal = 15.dp),
+            Modifier.padding(start = 4.dp).height(36.dp).pressable(onClick = keyboard::pasteNext).background(palette.onAccent, CircleShape).padding(horizontal = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) { Words(stringResource(R.string.stack_next), style = Type.label, color = Color(0xFF2B5FD4), lines = 1) }
+        ) { Words(stringResource(R.string.stack_next), style = Type.label, color = palette.accent.copy(alpha = 1f), lines = 1) }
     }
 }
 
@@ -503,9 +523,10 @@ private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: 
         layout.locale,
         // Who has chosen another one than that of the phone wants to know which it is.
         if (isNumber) "␣" else if (Prefs.layout != null) layout.title else "",
-        if (isSearch) R.drawable.ic_check else keyboard.enterIcon,
+        if (isSearch || onEnter != null) R.drawable.kb_done else keyboard.enterIcon,
         Modifier.padding(horizontal = 2.dp),
         hasPreview = field != Field.Secret,
+        onGlide = if (Prefs.glides && onEnter == null && !isSearch && page == Page.Letters && field == Field.Text && Lexicon.knows(layout.language)) keyboard::glide else null,
     ) { act, isHeld ->
         when (act) {
             Act.Signs -> page = Page.Signs

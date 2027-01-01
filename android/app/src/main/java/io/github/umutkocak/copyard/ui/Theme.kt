@@ -41,6 +41,7 @@ data class Palette(
     val good: Color,
     val key: Color,
     val quietKey: Color,
+    val onAccent: Color = Color.White,
 ) {
     /** The colors a folder can have, by their number in the core. */
     fun folder(color: Int): Color {
@@ -60,7 +61,7 @@ data class Palette(
     }
 }
 
-private val Light = Palette(
+internal val Light = Palette(
     isDark = false,
     ground = Color(0xFFF1F4FA),
     sheet = Color(0xFFFFFFFF),
@@ -79,7 +80,7 @@ private val Light = Palette(
     quietKey = Color(0xFFD5DDEF),
 )
 
-private val Dark = Palette(
+internal val Dark = Palette(
     isDark = true,
     ground = Color(0xFF14171D),
     sheet = Color(0xFF1F232B),
@@ -128,13 +129,16 @@ object Type {
 }
 
 @Composable
-fun CopyardTheme(content: @Composable () -> Unit) {
-    val isDark = when (Prefs.look) {
-        Prefs.Look.System -> isSystemInDarkTheme()
-        Prefs.Look.Light -> false
-        Prefs.Look.Dark -> true
-    }
-    val palette = if (isDark) Dark else Light
+fun isDarkNow(): Boolean = when (Prefs.look) {
+    Prefs.Look.System -> isSystemInDarkTheme()
+    Prefs.Look.Light -> false
+    Prefs.Look.Dark -> true
+}
+
+/** The keyboard can have a `palette` of its own. */
+@Composable
+fun CopyardTheme(palette: Palette = if (isDarkNow()) Dark else Light, content: @Composable () -> Unit) {
+    val isDark = palette.isDark
     // What Material draws by itself, such as switches, menus and sheets, gets the same colors.
     val scheme = (if (isDark) darkColorScheme() else lightColorScheme()).copy(
         primary = palette.accentInk,

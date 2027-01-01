@@ -16,8 +16,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
-import android.view.textclassifier.TextClassificationManager
-import android.view.textclassifier.TextLanguage
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +49,7 @@ import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Face
 import io.github.umutkocak.copyard.core.Gif
 import io.github.umutkocak.copyard.core.Gifs
+import io.github.umutkocak.copyard.core.Glide
 import io.github.umutkocak.copyard.core.Guess
 import io.github.umutkocak.copyard.core.Lexicon
 import io.github.umutkocak.copyard.core.Lock
@@ -63,18 +62,15 @@ import io.github.umutkocak.copyard.core.Stack
 import io.github.umutkocak.copyard.core.Translation
 import io.github.umutkocak.copyard.core.Way
 import io.github.umutkocak.copyard.core.labelOf
-import io.github.umutkocak.copyard.ui.CopyardTheme
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * What fits the text before the cursor. `token` is all of it since the last space, `guess` is about the word in
  * it, and `clip` begins like it.
  */
-data class Hints(val token: String = "", val guess: Guess = Guess(), val clip: Clip? = null)
+data class Hints(val token: String = "", val guess: Guess = Guess(), val clip: Clip? = null, val emoji: String? = null)
 
 /** Somebody speaks. `level` is how loud, and `hasWords` says that something was understood. */
 data class Hearing(val level: Float = 0f, val hasWords: Boolean = false)
@@ -154,10 +150,14 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     /** What was typed and what was made of it, until the next key. */
     private var lastFix: Pair<String, String>? = null
 
+    /** The word that was written in one go, until something else happens. It is erased as a whole. */
+    private var glided: String? = null
+    private var gliding: Job? = null
+
     /** The word the user wanted to keep as it is. */
     private var refused: String? = null
 
-    var enterIcon by mutableIntStateOf(R.drawable.ic_enter)
+    var enterIcon by mutableIntStateOf(R.drawable.kb_enter)
         private set
 
     /** A short answer to what was just done, such as “Copied, now paste it”. */
@@ -188,7 +188,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         }
         return ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(this@ClipKeyboard))
-            setContent { CopyardTheme { KeyboardView(this@ClipKeyboard) } }
+            setContent { KeyboardTheme { KeyboardView(this@ClipKeyboard) } }
         }
     }
 
@@ -236,10 +236,11 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         hints = Hints()
         hasOwnSpace = false
         enterIcon = when (info.imeOptions and (EditorInfo.IME_MASK_ACTION or EditorInfo.IME_FLAG_NO_ENTER_ACTION)) {
-            EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_search
-            EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT, EditorInfo.IME_ACTION_SEND -> R.drawable.ic_arrow_right
-            EditorInfo.IME_ACTION_DONE -> R.drawable.ic_check
-            else -> R.drawable.ic_enter
+            EditorInfo.IME_ACTION_SEARCH -> R.drawable.kb_search
+            EditorInfo.IME_ACTION_SEND -> R.drawable.kb_send
+            EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT -> R.drawable.kb_next
+            EditorInfo.IME_ACTION_DONE -> R.drawable.kb_done
+            else -> R.drawable.kb_enter
         }
         lookAtSentence()
     }
@@ -270,6 +271,8 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         if (mode == Mode.Translate) interpreter.finish()
         hush()
         gifs.forget()
+        KeyboardPicture.forget()
+        EmojiBook.forget()
         Clips.scope.launch { Lexicon.rest() }
         Lock.leave()
         Presence.end()
@@ -285,10 +288,13 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     private fun lookAtSentence() {
         val type = currentInputEditorInfo?.inputType ?: 0
-        beginsSentence = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT && (currentInputConnection?.getCursorCapsMode(type) ?: 0) != 0
+        beginsSentence = Prefs.raisesLetters && type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT && (currentInputConnection?.getCursorCapsMode(type) ?: 0) != 0
     }
 
     private val language get() = Layout.of(Prefs.layout, resources.configuration.locales[0]).language
+
+    /** What one types in, the language of the letters first. */
+    private val languages get() = listOfNotNull(language, Prefs.secondLanguage?.takeIf { it != language })
 
     /** In some fields words make no sense, or are nobody's business. */
     private val isForWords get() = field == Field.Text && (currentInputEditorInfo?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0
@@ -296,6 +302,9 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     /** Looks for what could be meant by the text before the cursor. */
     private fun lookForHints() {
         looking?.cancel()
+        // The other words for the same way of the finger stay on offer.
+        if (glided != null && currentInputConnection?.getTextBeforeCursor(glided!!.length, 0)?.toString() == glided) return
+        glided = null
         if (!Prefs.offersWords || hearing != null || mode != Mode.Letters || field == Field.Secret || field == Field.Number || field == Field.Phone) {
             hints = Hints()
             return
@@ -311,8 +320,9 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
                 return@launch
             }
             val token = lastToken(before)
-            val guess = if (isForWords) Lexicon.guess(this@ClipKeyboard, language, before) else Guess()
-            hints = Hints(token, guess, hints.clip.takeIf { token.isNotEmpty() && token == hints.token })
+            val guess = if (isForWords) Lexicon.guess(this@ClipKeyboard, languages, before) else Guess()
+            val emoji = if (Prefs.offersEmojis && isForWords) EmojiBook.suggest(this@ClipKeyboard, language, guess.typed) else null
+            hints = Hints(token, guess, hints.clip.takeIf { token.isNotEmpty() && token == hints.token }, emoji)
             if (token.length < 3 || Lock.isClosed) return@launch
             delay(150)
             val clip = Clips.find(token, Scope.All, 12).clips.firstOrNull {
@@ -345,7 +355,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     private fun learn(text: String) {
         val isPrivate = (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
         if (!Prefs.learns || isPrivate || !isForWords) return
-        Clips.scope.launch { Lexicon.learn(this@ClipKeyboard, language, text) }
+        Clips.scope.launch { Lexicon.learn(this@ClipKeyboard, languages, text) }
     }
 
     private fun source() = Source.of(this, currentInputEditorInfo?.packageName)
@@ -480,6 +490,10 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         hush()
         val connection = currentInputConnection ?: return
         if (text.length == 1 && !text[0].isLetterOrDigit() && text != "'") finishWord(connection) else lastFix = null
+        // After a word in one go, the next one begins by itself.
+        val afterGlide = glided != null && text.length == 1 && text[0].isLetter()
+        glided = null
+        if (afterGlide) connection.commitText(" ", 1)
         if (hasOwnSpace && text.length == 1 && text in ".,!?;:)…") {
             connection.beginBatchEdit()
             connection.deleteSurroundingText(1, 0)
@@ -500,8 +514,9 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         hush()
         val connection = currentInputConnection ?: return
         finishWord(connection)
+        glided = null
         val now = SystemClock.uptimeMillis()
-        val isSecond = now - spaceAt < 600 && field == Field.Text
+        val isSecond = Prefs.makesStops && now - spaceAt < 600 && field == Field.Text
         val before = if (isSecond) connection.getTextBeforeCursor(2, 0) else null
         if (before?.length == 2 && before[1] == ' ' && (before[0].isLetterOrDigit() || before[0] in ")\"”'’%")) {
             connection.beginBatchEdit()
@@ -520,6 +535,12 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         hush()
         hasOwnSpace = false
         spaceAt = 0
+        val whole = glided
+        glided = null
+        if (whole != null && !hasSelection && currentInputConnection?.getTextBeforeCursor(whole.length, 0)?.toString() == whole) {
+            currentInputConnection?.deleteSurroundingText(whole.length, 0)
+            return
+        }
         val (typed, fix) = lastFix ?: (null to null)
         lastFix = null
         if (typed != null && fix != null && currentInputConnection?.getTextBeforeCursor(fix.length + 1, 0)?.toString() == "$fix ") {
@@ -557,18 +578,11 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
             val text = Clips.detail(clip.id)?.text?.take(MOST_TO_TRANSLATE) ?: return@launch
             interpreter.begin(language, "")
             val own = resources.configuration.locales[0].language
-            val from = languageOf(text) ?: interpreter.from
+            val from = Translation.languageOf(this@ClipKeyboard, text) ?: interpreter.from
             interpreter.change(from, if (from != own) own else if (interpreter.to != own) interpreter.to else "en")
             interpreter.change(text)
             mode = Mode.Translate
         }
-    }
-
-    private suspend fun languageOf(text: String): String? = withContext(Dispatchers.Default) {
-        val found = runCatching {
-            getSystemService<TextClassificationManager>()?.textClassifier?.detectLanguage(TextLanguage.Request.Builder(text.take(600)).build())
-        }.getOrNull()
-        if (found != null && found.localeHypothesisCount > 0) found.getLocale(0).language.takeIf { it in Translation.languages(this@ClipKeyboard) } else null
     }
 
     fun endTranslation() {
@@ -616,6 +630,34 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     fun openSettings() =
         startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.OPEN_KEYBOARD).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
+    /**
+     * A finger goes over the letters in one go. In the end the likeliest word is written, and the others are on
+     * offer. Before that, they only show what it would be.
+     */
+    fun glide(glide: Glide, isOver: Boolean) {
+        hush()
+        if (!isOver && gliding?.isActive == true) return
+        gliding?.cancel()
+        gliding = Clips.scope.launch {
+            val connection = currentInputConnection ?: return@launch
+            val before = connection.getTextBeforeCursor(90, 0)?.toString().orEmpty()
+            // A word that is written like this stands alone.
+            val needsSpace = before.isNotEmpty() && !before.last().isWhitespace() && before.last() !in "([{\"'“‘/-"
+            val words = Lexicon.glide(this@ClipKeyboard, languages, if (needsSpace) "$before " else before, glide)
+            val word = words.firstOrNull() ?: return@launch
+            looking?.cancel()
+            if (!isOver) {
+                hints = Hints(guess = Guess(words = words))
+                return@launch
+            }
+            if (glided != null) learn(before)
+            connection.commitText((if (needsSpace) " " else "") + word, 1)
+            glided = word
+            hasOwnSpace = false
+            hints = Hints(word, Guess(word, words.drop(1)))
+        }
+    }
+
     /** Takes a word in place of the one that was begun, or puts it in as the next one. */
     fun complete(word: String) {
         val guess = hints.guess
@@ -626,6 +668,25 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         }
         replace(guess.typed, word, hasSpace = true)
         currentInputConnection?.getTextBeforeCursor(90, 0)?.let { learn(it.toString()) }
+    }
+
+    /** A word nobody wants to see again. If it is one of the language, it only loses what was learned about it. */
+    fun forget(word: String) {
+        Clips.scope.launch {
+            Lexicon.forget(this@ClipKeyboard, languages, word)
+            hints = hints.copy(guess = hints.guess.copy(words = hints.guess.words - word))
+            message = getString(R.string.forgotten)
+        }
+    }
+
+    /** An emoji goes with the word it was offered for. */
+    fun add(emoji: String) {
+        val connection = currentInputConnection ?: return
+        finishWord(connection)
+        val needsSpace = connection.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWhitespace() == false
+        connection.commitText((if (needsSpace) " " else "") + emoji + " ", 1)
+        hasOwnSpace = true
+        Prefs.useEmoji(emoji)
     }
 
     fun complete(clip: Clip) {

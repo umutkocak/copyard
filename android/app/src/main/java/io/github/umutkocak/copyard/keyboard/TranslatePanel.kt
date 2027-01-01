@@ -50,7 +50,7 @@ internal fun TranslatePanel(keyboard: ClipKeyboard, keys: Dp, letters: @Composab
     /** Which side gets another language: `true` is the one that is written. */
     var picks by remember { mutableStateOf<Boolean?>(null) }
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.ic_arrow_left, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, area = 38.dp) {
+        QuietButton(R.drawable.kb_back, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, size = 23.dp, area = 38.dp) {
             if (picks != null) picks = null else keyboard.endTranslation()
         }
         Side(interpreter.from, picks == true, Modifier.weight(1f)) { picks = if (picks == true) null else true }
@@ -127,8 +127,8 @@ internal fun GetLanguages(languages: List<String>) {
                 Arrangement.spacedBy(6.dp),
                 Alignment.CenterVertically,
             ) {
-                Symbol(R.drawable.ic_download, tint = androidx.compose.ui.graphics.Color.White, size = 17.dp)
-                Words(stringResource(R.string.load), style = Type.label, color = androidx.compose.ui.graphics.Color.White, lines = 1)
+                Symbol(R.drawable.ic_download, tint = palette.onAccent, size = 17.dp)
+                Words(stringResource(R.string.load), style = Type.label, color = palette.onAccent, lines = 1)
             }
         }
     }

@@ -85,6 +85,7 @@ fun DetailSheet(
     var isFiling by remember { mutableStateOf(false) }
     var parts by remember(id) { mutableStateOf(Parts()) }
     var showsWays by remember { mutableStateOf(false) }
+    var translates by remember { mutableStateOf(false) }
 
     suspend fun read(isFirst: Boolean) {
         val new = Clips.detail(id)
@@ -202,6 +203,7 @@ fun DetailSheet(
                     }
                     Chip(stringResource(label), false, icon = icon) { open(context, uri) }
                 }
+                if (text.any(Char::isLetter) && detail?.clip?.isSecret == false) Chip(stringResource(R.string.translate), false, icon = R.drawable.ic_translate) { translates = true }
                 if (parts.ways.isNotEmpty()) Chip(stringResource(R.string.copy_as), false, icon = R.drawable.ic_sparkle) { showsWays = true }
                 parts.splits.firstOrNull()?.takeIf { it.parts.size > 1 }?.let { split ->
                     Chip(nameOf(split), false, icon = R.drawable.ic_stack) {
@@ -226,6 +228,12 @@ fun DetailSheet(
         }
     }
     if (isLarge) LargePicture(id) { isLarge = false }
+    if (translates) {
+        TranslationSheet(text, { translates = false }) { translated ->
+            translates = false
+            onCopyText(translated)
+        }
+    }
     if (showsWays) {
         WaysSheet(id, parts, { showsWays = false }) { changed ->
             showsWays = false

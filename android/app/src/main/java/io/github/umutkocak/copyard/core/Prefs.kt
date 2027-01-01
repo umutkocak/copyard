@@ -126,6 +126,50 @@ object Prefs {
     var allowsGifs by mutableStateOf(false)
         private set
 
+    /** A finger can go over the letters of a word without being lifted. */
+    var glides by mutableStateOf(true)
+        private set
+
+    /** Each key makes a sound. */
+    var sounds by mutableStateOf(false)
+        private set
+
+    /** The letter is shown above the finger. */
+    var hasBubble by mutableStateOf(true)
+        private set
+
+    /** A sentence begins with a large letter by itself. */
+    var raisesLetters by mutableStateOf(true)
+        private set
+
+    /** Two spaces make a full stop. */
+    var makesStops by mutableStateOf(true)
+        private set
+
+    /** The keys have a ground of their own. Without it, there are only letters. */
+    var hasBorders by mutableStateOf(true)
+        private set
+
+    /** An emoji that fits the word is on offer with the words. */
+    var offersEmojis by mutableStateOf(true)
+        private set
+
+    /** How long a key has to be held for the signs behind it, in milliseconds. */
+    var holdAfter by mutableIntStateOf(330)
+        private set
+
+    /** A language whose words are known, too, besides the one of the letters. */
+    var secondLanguage by mutableStateOf<String?>(null)
+        private set
+
+    /** The colors of the keyboard, by the name in `Themes.kt`. */
+    var theme by mutableStateOf("auto")
+        private set
+
+    /** How much of a picture behind the keys is covered, from 0 to 100. */
+    var cover by mutableIntStateOf(35)
+        private set
+
     /** Offers words and clips that fit what is being typed. */
     var offersWords by mutableStateOf(true)
         private set
@@ -153,6 +197,17 @@ object Prefs {
         learns = store.getBoolean("learns", true)
         corrects = store.getBoolean("corrects", false)
         allowsGifs = store.getBoolean("gifs", false)
+        glides = store.getBoolean("glides", true)
+        sounds = store.getBoolean("sounds", false)
+        hasBubble = store.getBoolean("bubble", true)
+        raisesLetters = store.getBoolean("auto_caps", true)
+        makesStops = store.getBoolean("double_space", true)
+        hasBorders = store.getBoolean("borders", true)
+        offersEmojis = store.getBoolean("offers_emojis", true)
+        holdAfter = store.getInt("hold_after", 330)
+        secondLanguage = store.getString("second_language", null)
+        theme = store.getString("theme", null) ?: "auto"
+        cover = store.getInt("cover", 35)
         offersWords = store.getBoolean("offers_words", true)
         tone = store.getInt("tone", 0)
         look = Look.entries.getOrElse(store.getInt("look", 0)) { Look.System }
@@ -247,6 +302,61 @@ object Prefs {
     fun changeAllowsGifs(on: Boolean) {
         allowsGifs = on
         store.edit { putBoolean("gifs", on) }
+    }
+
+    fun changeGlides(on: Boolean) {
+        glides = on
+        store.edit { putBoolean("glides", on) }
+    }
+
+    fun changeSounds(on: Boolean) {
+        sounds = on
+        store.edit { putBoolean("sounds", on) }
+    }
+
+    fun changeHasBubble(on: Boolean) {
+        hasBubble = on
+        store.edit { putBoolean("bubble", on) }
+    }
+
+    fun changeRaisesLetters(on: Boolean) {
+        raisesLetters = on
+        store.edit { putBoolean("auto_caps", on) }
+    }
+
+    fun changeMakesStops(on: Boolean) {
+        makesStops = on
+        store.edit { putBoolean("double_space", on) }
+    }
+
+    fun changeHasBorders(on: Boolean) {
+        hasBorders = on
+        store.edit { putBoolean("borders", on) }
+    }
+
+    fun changeOffersEmojis(on: Boolean) {
+        offersEmojis = on
+        store.edit { putBoolean("offers_emojis", on) }
+    }
+
+    fun changeHoldAfter(new: Int) {
+        holdAfter = new
+        store.edit { putInt("hold_after", new) }
+    }
+
+    fun changeSecondLanguage(new: String?) {
+        secondLanguage = new
+        store.edit { putString("second_language", new) }
+    }
+
+    fun changeTheme(new: String) {
+        theme = new
+        store.edit { putString("theme", new) }
+    }
+
+    fun changeCover(new: Int) {
+        cover = new
+        store.edit { putInt("cover", new) }
     }
 
     fun changeOffersWords(on: Boolean) {

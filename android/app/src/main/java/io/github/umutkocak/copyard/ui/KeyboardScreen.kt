@@ -5,9 +5,15 @@ import android.content.Intent
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -36,7 +42,10 @@ import io.github.umutkocak.copyard.core.Lexicon
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Translation
 import io.github.umutkocak.copyard.keyboard.GetLanguages
+import io.github.umutkocak.copyard.keyboard.KeyboardPicture
 import io.github.umutkocak.copyard.keyboard.Layout
+import io.github.umutkocak.copyard.keyboard.Sample
+import io.github.umutkocak.copyard.keyboard.Themes
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -65,7 +74,7 @@ fun KeyboardScreen(onBack: () -> Unit) {
         null -> Overview(onBack) { page = it }
         Page.Letters -> Screen(stringResource(R.string.layout), back) { LettersPage() }
         Page.Habits -> Screen(stringResource(R.string.habits), back) { HabitsPage() }
-        Page.Look -> Screen(stringResource(R.string.look), back) { Sheet { Part { Looks(Modifier.padding(20.dp)) } } }
+        Page.Look -> Screen(stringResource(R.string.theme), back) { ThemePage() }
         Page.Words -> Screen(stringResource(R.string.offers_words), back) { WordsPage() }
         Page.Own -> Screen(stringResource(R.string.own_words), back) { OwnWordsPage() }
         Page.Clips -> Screen(stringResource(R.string.pasting), back) { ClipsPage() }
@@ -114,7 +123,7 @@ private fun Overview(onBack: () -> Unit, onOpen: (Page) -> Unit) {
         Sheet {
             Link(R.string.layout, R.drawable.ic_globe, Page.Letters, layout.title)
             Link(R.string.habits, R.drawable.ic_settings, Page.Habits)
-            Link(R.string.look, R.drawable.ic_palette, Page.Look)
+            Link(R.string.theme, R.drawable.ic_palette, Page.Look)
         }
         Sheet {
             Link(R.string.offers_words, R.drawable.ic_text_cursor, Page.Words)
@@ -132,26 +141,93 @@ private fun Overview(onBack: () -> Unit, onOpen: (Page) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Choice(content: @Composable () -> Unit) =
-    FlowRow(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 18.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { content() }
+private fun Choice(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    FlowRow(modifier.padding(start = 20.dp, end = 20.dp, bottom = 18.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { content() }
 
 @Composable
-private fun LettersPage() = Sheet {
-    Line(stringResource(R.string.look_system), icon = if (Prefs.layout == null) R.drawable.ic_check else null, onClick = { Prefs.changeLayout(null) })
-    Layout.entries.forEach { layout ->
-        Line(layout.title, icon = if (Prefs.layout == layout.name) R.drawable.ic_check else null, onClick = { Prefs.changeLayout(layout.name) })
+private fun LettersPage() {
+    Sheet {
+        Line(stringResource(R.string.look_system), icon = if (Prefs.layout == null) R.drawable.ic_check else null, onClick = { Prefs.changeLayout(null) })
+        Layout.entries.forEach { layout ->
+            Line(layout.title, icon = if (Prefs.layout == layout.name) R.drawable.ic_check else null, onClick = { Prefs.changeLayout(layout.name) })
+        }
+    }
+    val main = Layout.of(Prefs.layout, LocalConfiguration.current.locales[0]).language
+    val others = remember(main) { listOf("tr", "en", "de", "es", "fr", "pt").filter { it != main } }
+    Sheet(stringResource(R.string.second_language), note = stringResource(R.string.second_language_help)) {
+        Part {
+            Choice(Modifier.padding(top = 18.dp)) {
+                Chip(stringResource(R.string.none), Prefs.secondLanguage == null || Prefs.secondLanguage == main) { Prefs.changeSecondLanguage(null) }
+                others.forEach { language -> Chip(Translation.nameOf(language), Prefs.secondLanguage == language) { Prefs.changeSecondLanguage(language) } }
+            }
+        }
     }
 }
 
 @Composable
 private fun HabitsPage() {
+    @Composable
+    fun Toggle(title: Int, isOn: Boolean, onChange: (Boolean) -> Unit, help: Int? = null) = Line(stringResource(title), help = help?.let { stringResource(it) }) { Switch(isOn, onChange) }
     Sheet {
-        Line(stringResource(R.string.digits)) { Switch(Prefs.hasDigits, Prefs::changeDigits) }
-        Line(stringResource(R.string.vibrates)) { Switch(Prefs.vibrates, Prefs::changeVibrates) }
+        Toggle(R.string.digits, Prefs.hasDigits, Prefs::changeDigits)
+        Toggle(R.string.glides, Prefs.glides, Prefs::changeGlides, R.string.glides_help)
+        Toggle(R.string.auto_caps, Prefs.raisesLetters, Prefs::changeRaisesLetters)
+        Toggle(R.string.double_space, Prefs.makesStops, Prefs::changeMakesStops)
+    }
+    Sheet {
+        Toggle(R.string.vibrates, Prefs.vibrates, Prefs::changeVibrates)
+        Toggle(R.string.sounds, Prefs.sounds, Prefs::changeSounds)
+        Toggle(R.string.bubble, Prefs.hasBubble, Prefs::changeHasBubble)
     }
     Sheet {
         Measure(stringResource(R.string.key_size), Prefs.rowHeight, Prefs.ROWS, Prefs::changeRowHeight)
         Measure(stringResource(R.string.raise), Prefs.raise, Prefs.RAISES, Prefs::changeRaise)
+        Measure(stringResource(R.string.hold_after, Prefs.holdAfter), Prefs.holdAfter, 150..700, Prefs::changeHoldAfter)
+    }
+}
+
+/** The looks of the keyboard: of Copyard, one color, a run of colors, or an own picture. */
+@Composable
+private fun ThemePage() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var hasPicture by remember { mutableStateOf(KeyboardPicture.isThere(context)) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            if (KeyboardPicture.choose(context, uri)) {
+                hasPicture = true
+                // The same name would not be a change.
+                Prefs.changeTheme("auto")
+                Prefs.changeTheme(Themes.PICTURE)
+            }
+        }
+    }
+
+    @Composable
+    fun Samples(title: Int, names: List<String>) = Sheet(stringResource(title)) {
+        Part {
+            Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+                names.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { name -> Sample(name, Prefs.theme == name, Modifier.weight(1f)) { Prefs.changeTheme(name) } }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+    Samples(R.string.theme_basic, Themes.basic)
+    Samples(R.string.kind_colors, Themes.colorNames)
+    Samples(R.string.theme_gradients, Themes.gradientNames)
+    Sheet(stringResource(R.string.theme_picture)) {
+        if (hasPicture) {
+            Part { Row(Modifier.padding(16.dp)) { Sample(Themes.PICTURE, Prefs.theme == Themes.PICTURE, Modifier.weight(1f)) { Prefs.changeTheme(Themes.PICTURE) }; Spacer(Modifier.weight(1f)) } }
+            Measure(stringResource(R.string.theme_cover), Prefs.cover, 0..80, Prefs::changeCover)
+        }
+        Line(stringResource(R.string.theme_choose), icon = R.drawable.ic_image, onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+    }
+    Sheet {
+        Line(stringResource(R.string.key_borders)) { Switch(Prefs.hasBorders, Prefs::changeHasBorders) }
     }
 }
 
@@ -169,6 +245,7 @@ private fun Measure(name: String, value: Int, range: IntRange, onChange: (Int) -
 @Composable
 private fun WordsPage() = Sheet(note = stringResource(R.string.words_note)) {
     Line(stringResource(R.string.offers_words), help = stringResource(R.string.offers_words_help)) { Switch(Prefs.offersWords, Prefs::changeOffersWords) }
+    Line(stringResource(R.string.offers_emojis)) { Switch(Prefs.offersEmojis, Prefs::changeOffersEmojis) }
     Line(stringResource(R.string.corrects), help = stringResource(R.string.corrects_help)) { Switch(Prefs.corrects, Prefs::changeCorrects) }
     Line(stringResource(R.string.learns), help = stringResource(R.string.learns_help)) { Switch(Prefs.learns, Prefs::changeLearns) }
 }
@@ -179,10 +256,10 @@ private fun OwnWordsPage() {
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val language = Layout.of(Prefs.layout, LocalConfiguration.current.locales[0]).language
+    val languages = listOfNotNull(Layout.of(Prefs.layout, LocalConfiguration.current.locales[0]).language, Prefs.secondLanguage).distinct()
     var words by remember { mutableStateOf(emptyList<String>()) }
     var isSure by remember { mutableStateOf(false) }
-    LaunchedEffect(language) { words = Lexicon.own(context, language) }
+    LaunchedEffect(languages) { words = Lexicon.own(context, languages) }
     Words(stringResource(R.string.own_words_text), Modifier.padding(horizontal = 8.dp), color = palette.ink2)
     if (words.isNotEmpty()) {
         Sheet {
@@ -190,7 +267,7 @@ private fun OwnWordsPage() {
                 Line(word) {
                     QuietButton(R.drawable.ic_dismiss, stringResource(R.string.delete), tint = palette.ink3) {
                         words = words - word
-                        scope.launch { Lexicon.forget(context, language, word) }
+                        scope.launch { Lexicon.forget(context, languages, word) }
                     }
                 }
             }
@@ -200,7 +277,7 @@ private fun OwnWordsPage() {
         Line(stringResource(if (isSure) R.string.forget_sure else R.string.forget_all), icon = R.drawable.ic_delete, tint = palette.danger, onClick = {
             if (isSure) {
                 words = emptyList()
-                scope.launch { Lexicon.forget(context, language) }
+                scope.launch { Lexicon.forget(context, languages) }
             }
             isSure = !isSure
         })

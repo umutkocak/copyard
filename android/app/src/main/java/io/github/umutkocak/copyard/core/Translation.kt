@@ -1,10 +1,13 @@
 package io.github.umutkocak.copyard.core
 
 import android.content.Context
+import android.view.textclassifier.TextClassificationManager
+import android.view.textclassifier.TextLanguage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.getSystemService
 import io.github.umutkocak.copyard.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +79,14 @@ object Translation {
 
     /** Both directions of a language come together, because an answer needs the other one. */
     private fun pairs(language: String) = if (language == "en") emptyList() else listOf("$language-en", "en-$language")
+
+    /** What Android takes a text for, if there are models for it. */
+    suspend fun languageOf(context: Context, text: String): String? = withContext(Dispatchers.Default) {
+        val found = runCatching {
+            context.getSystemService<TextClassificationManager>()?.textClassifier?.detectLanguage(TextLanguage.Request.Builder(text.take(600)).build())
+        }.getOrNull()
+        if (found != null && found.localeHypothesisCount > 0) found.getLocale(0).language.takeIf { it in languages(context) } else null
+    }
 
     fun isThere(context: Context, language: String): Boolean = pairs(language).all { folder(context).resolve(it).isDirectory }
 

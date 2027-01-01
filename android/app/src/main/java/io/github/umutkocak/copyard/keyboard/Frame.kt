@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInteropFilter
@@ -37,6 +38,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -65,7 +67,9 @@ internal fun Frame(keyboard: ClipKeyboard, isLow: Boolean, content: @Composable 
         Floating(keyboard, bars, content)
         return
     }
-    Box(Modifier.background(palette.ground)) {
+    val backdrop = LocalBackdrop.current
+    val picture = if (backdrop == Backdrop.Picture) KeyboardPicture.get(LocalContext.current) else null
+    Box(Modifier.backdrop(palette.ground, backdrop, picture)) {
         Row(Modifier.fillMaxWidth().padding(bars).padding(bottom = if (isLow) 0.dp else Prefs.raise.dp), verticalAlignment = Alignment.CenterVertically) {
             val isNarrow = !isLow && stand != Stand.Full
             if (isNarrow && stand == Stand.Right) Side(Stand.Left, R.drawable.ic_chevron_left)
@@ -91,6 +95,8 @@ private fun Side(other: Stand, icon: Int) {
 @Composable
 private fun Floating(keyboard: ClipKeyboard, bars: PaddingValues, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
+    val backdrop = LocalBackdrop.current
+    val picture = if (backdrop == Backdrop.Picture) KeyboardPicture.get(LocalContext.current) else null
     BoxWithConstraints(Modifier.fillMaxSize().padding(bars)) {
         var panel by remember { mutableStateOf(IntSize.Zero) }
         val room = IntSize(constraints.maxWidth, constraints.maxHeight)
@@ -101,7 +107,8 @@ private fun Floating(keyboard: ClipKeyboard, bars: PaddingValues, content: @Comp
                 .onSizeChanged { panel = it }
                 .onGloballyPositioned { keyboard.seePanel(it.boundsInWindow()) }
                 .shadow(14.dp, RoundedCornerShape(22.dp))
-                .background(palette.ground, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
+                .backdrop(palette.ground, backdrop, picture)
                 // What falls beside a key is not for the app behind.
                 .pointerInput(Unit) {},
         ) {
@@ -183,8 +190,8 @@ internal fun ResizeFrame(modifier: Modifier, onDone: () -> Unit) {
                 Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Symbol(R.drawable.ic_arrow_up, tint = Color.White)
-                    Symbol(R.drawable.ic_arrow_down, tint = Color.White)
+                    Symbol(R.drawable.ic_arrow_up, tint = palette.onAccent)
+                    Symbol(R.drawable.ic_arrow_down, tint = palette.onAccent)
                 }
             }
             RoundButton(R.drawable.ic_check, stringResource(R.string.done), onClick = onDone)
