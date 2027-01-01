@@ -34,6 +34,7 @@ mod preview;
 mod read;
 mod save;
 mod schema;
+pub mod sync;
 #[cfg(test)]
 pub(crate) mod tests;
 mod texts;

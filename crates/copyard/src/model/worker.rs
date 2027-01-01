@@ -282,7 +282,7 @@ impl State {
     /// Clears the history if the user wants that whenever Copyard quits.
     fn clear_history(&mut self) {
         if self.settings.history.clear_on_quit
-            && let Err(error) = self.store.clear_history(time::now())
+            && let Err(error) = self.store.clear_quietly(time::now())
         {
             log::error!("the history was not cleared: {error}");
         }
