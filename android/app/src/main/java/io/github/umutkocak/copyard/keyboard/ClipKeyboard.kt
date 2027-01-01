@@ -333,7 +333,11 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     private fun lookAtSentence() {
         val type = currentInputEditorInfo?.inputType ?: 0
-        beginsSentence = Prefs.raisesLetters && type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT && (currentInputConnection?.getCursorCapsMode(type) ?: 0) != 0
+        // Some apps ask for large letters without saying that the field is one for text. In one for numbers, the same
+        // bits mean a sign and a point.
+        val kind = type and InputType.TYPE_MASK_CLASS
+        val isText = kind == InputType.TYPE_CLASS_TEXT || kind == 0
+        beginsSentence = Prefs.raisesLetters && isText && (currentInputConnection?.getCursorCapsMode(type) ?: 0) != 0
     }
 
     private val language get() = Layout.of(Prefs.layout, resources.configuration.locales[0]).language
@@ -365,7 +369,12 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
                 return@launch
             }
             val token = lastToken(before)
-            val guess = if (isForWords) Lexicon.guess(this@ClipKeyboard, languages, before) else Guess()
+            var guess = if (isForWords) Lexicon.guess(this@ClipKeyboard, languages, before) else Guess()
+            if (guess.typed.isEmpty() && beginsSentence) {
+                // In a field for names, each word begins like a sentence.
+                val locale = Locale.forLanguageTag(language)
+                guess = guess.copy(words = guess.words.map { word -> large(word.take(1), locale) + word.drop(1) })
+            }
             hints = Hints(token, guess, hints.clip.takeIf { token.isNotEmpty() && token == hints.token })
             if (Prefs.offersEmojis && isForWords) {
                 // The list of the emojis takes a moment the first time, and the words should not wait for it.
@@ -403,7 +412,9 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     private fun learn(text: String) {
         val isPrivate = (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
-        if (!Prefs.learns || isPrivate || !isForWords) return
+        // Where every word is large, nobody shows how they write it otherwise.
+        val isTitled = (currentInputEditorInfo?.inputType ?: 0) and (InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0
+        if (!Prefs.learns || isPrivate || isTitled || !isForWords) return
         Clips.scope.launch { Lexicon.learn(this@ClipKeyboard, languages, text) }
     }
 
