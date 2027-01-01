@@ -2,8 +2,10 @@
 //! something and an older one still understands the rest. Only the content of clips is sent as
 //! it is.
 
+use std::collections::BTreeMap;
+
 use copyard_core::{
-    Format, Payload,
+    Format, Millis, Payload,
     store::sync::{DeviceChange, Hash, Head},
 };
 use iroh::endpoint::{RecvStream, SendStream};
@@ -34,13 +36,35 @@ const MAX_MESSAGE: usize = 16 << 20;
 pub const MAX_CONTENT: usize = 48 << 20;
 
 /// The first thing both sides say, and later whenever something in it changed.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Hello {
     pub head: Head,
     pub devices: Vec<DeviceChange>,
     /// Where the device can be reached.
     #[serde(default)]
     pub places: Vec<String>,
+    /// Where it has reached the others, by their keys. Two devices that only know each other from a third
+    /// one find each other with this, also in a network that does not pass on what is said to everyone.
+    #[serde(default)]
+    pub known: BTreeMap<String, Reached>,
+}
+
+/// Where a device was, and when it said so.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reached {
+    pub at: Millis,
+    pub places: Vec<String>,
+}
+
+impl Reached {
+    /// Reads what the store keeps for a device.
+    pub fn read(text: &str) -> Reached {
+        serde_json::from_str(text).unwrap_or_default()
+    }
+
+    pub fn write(&self) -> String {
+        serde_json::to_string(self).unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]

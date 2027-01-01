@@ -592,6 +592,14 @@ impl Store {
         Ok(())
     }
 
+    /// Another device told where this one can be reached.
+    pub fn set_places(&mut self, device: i64, places: &str) -> Result<()> {
+        self.conn
+            .prepare_cached("UPDATE sync_devices SET places = ?2 WHERE id = ?1")?
+            .execute((device, places))?;
+        Ok(())
+    }
+
     /// Forgets clips that were deleted long ago.
     pub fn forget_deleted(&mut self, now: Millis) -> Result<()> {
         self.conn

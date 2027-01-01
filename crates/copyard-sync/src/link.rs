@@ -16,7 +16,7 @@ use tokio::{
 use crate::{
     Error, Event, Outcome, broken,
     engine::Engine,
-    wire::{self, Hello, MAX_CONTENT, Request},
+    wire::{self, Hello, MAX_CONTENT, Reached, Request},
 };
 
 /// Clips that are told at once.
@@ -54,7 +54,7 @@ pub(crate) async fn talk(engine: &Arc<Engine>, connection: &Connection, is_mine:
                 sleep(BREATH).await;
                 news.borrow_and_update();
                 let now = hello(engine).await?;
-                if now.head != said.head || now.devices != said.devices || now.places != said.places {
+                if now != said {
                     wire::say(&mut say, &now).await?;
                     said = now;
                 }
@@ -69,7 +69,7 @@ pub(crate) async fn talk(engine: &Arc<Engine>, connection: &Connection, is_mine:
 
 async fn hello(engine: &Engine) -> Outcome<Hello> {
     let (head, devices) = engine.store(|store| Ok((store.head()?, store.device_changes()?))).await?;
-    Ok(Hello { head, devices, places: engine.places() })
+    Ok(Hello { head, devices, places: engine.places(), known: engine.known_places() })
 }
 
 /// Hears what is new on the other device.
@@ -83,20 +83,22 @@ async fn listen(
     loop {
         let hello: Hello = wire::hear(stream).await?;
         let Some(device) = engine.device(id) else { return Ok(()) };
-        let places = serde_json::to_string(&hello.places)?;
+        let moved = Reached::read(&device.places).places != hello.places;
         let is_new = engine
             .store(move |store| {
-                if device.places != places || device.seen_at.is_none() {
-                    store.set_seen(device.id, time::now(), &places)?;
+                if moved || device.seen_at.is_none() {
+                    let reached = Reached { at: time::now(), places: hello.places };
+                    store.set_seen(device.id, reached.at, &reached.write())?;
                 }
                 store.apply_devices(&hello.devices)
             })
             .await?;
-        if is_new {
+        if is_new || moved {
             engine.read_devices().await;
             // A third device may not know it yet.
             engine.has_news();
         }
+        engine.learn_places(hello.known).await?;
         heads.send_replace(hello.head);
     }
 }

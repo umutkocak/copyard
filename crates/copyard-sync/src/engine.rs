@@ -1,7 +1,7 @@
 //! Finds the devices and keeps them connected.
 
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{BTreeMap, HashMap, hash_map::Entry},
     net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
@@ -25,7 +25,7 @@ use tokio::{
 use crate::{
     AddError, Adding, Asking, Command, DeviceStatus, Error, Event, Home, Me, Nearby, Outcome, Reach, Status,
     Ticket, broken, link, pair,
-    wire::{PAIR, SYNC, end},
+    wire::{PAIR, Reached, SYNC, end},
 };
 
 /// Always the same port, so that a device is found again where it was. Another one is taken if
@@ -354,6 +354,48 @@ impl Engine {
         self.state().devices.iter().find(|device| device.key == key && !device.is_removed).cloned()
     }
 
+    /// Where the other devices were reached last.
+    pub fn known_places(&self) -> BTreeMap<String, Reached> {
+        let me = self.me.key();
+        let state = self.state();
+        let others = state.devices.iter().filter(|device| device.key != me && !device.is_removed);
+        let known = others.map(|device| (device.key.clone(), Reached::read(&device.places)));
+        known.filter(|(_, reached)| !reached.places.is_empty()).collect()
+    }
+
+    /// Takes in where another device has reached the others, if that is newer, and tries it there.
+    pub async fn learn_places(self: &Arc<Self>, known: BTreeMap<String, Reached>) -> Outcome<()> {
+        let me = self.me.key();
+        let devices = self.state().devices.clone();
+        let newer: Vec<(i64, String, String)> = devices
+            .iter()
+            .filter(|device| device.key != me && !device.is_removed)
+            .filter_map(|device| {
+                let reached = known.get(&device.key)?;
+                let is_newer = reached.at > Reached::read(&device.places).at;
+                is_newer.then(|| (device.id, device.key.clone(), reached.write()))
+            })
+            .collect();
+        if newer.is_empty() {
+            return Ok(());
+        }
+        let places = newer.clone();
+        self.store(move |store| {
+            places.iter().try_for_each(|(device, _, places)| store.set_places(*device, places))
+        })
+        .await?;
+        self.read_devices().await;
+        let state = self.state();
+        for id in newer.iter().filter_map(|(_, key, _)| key.parse::<EndpointId>().ok()) {
+            if let Some(found) = state.wanted.get(&id) {
+                found.notify_one();
+            }
+        }
+        drop(state);
+        self.has_news();
+        Ok(())
+    }
+
     fn was_taken_away(&self, id: EndpointId) -> bool {
         let key = id.to_string();
         self.state().devices.iter().any(|device| device.key == key && device.is_removed)
@@ -422,8 +464,7 @@ impl Engine {
 
     pub async fn connect(&self, id: EndpointId, language: &[u8]) -> Outcome<Connection> {
         let places = self.device(id).map(|device| device.places).unwrap_or_default();
-        let places: Vec<String> = serde_json::from_str(&places).unwrap_or_default();
-        self.connect_to(address(id, &places), language).await
+        self.connect_to(address(id, &Reached::read(&places).places), language).await
     }
 
     pub async fn connect_to(&self, place: EndpointAddr, language: &[u8]) -> Outcome<Connection> {

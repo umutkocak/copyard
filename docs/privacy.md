@@ -110,7 +110,8 @@ other device you connect.
   against future quantum computers.
 - **How a device gets in.** It has to read the code that is on your screen, which is good for one device and only while
   the page is open, or you compare a number on both screens. Nobody can join otherwise.
-- **How they find each other.** In your network, each device tells the others its key and its address (mDNS). While you
+- **How they find each other.** In your network, each device tells the others its key and its address (mDNS). Your
+  devices also tell each other where they have reached the others. While you
   add a device, also its name. With “Everywhere” off, nothing leaves your network.
 - **With “Everywhere” on,** servers of the [iroh](https://www.iroh.computer) project help when your devices are not in
   the same network. A device tells them its key and where it can be reached. If two devices cannot reach each other
