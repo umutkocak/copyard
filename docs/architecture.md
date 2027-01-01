@@ -148,8 +148,8 @@ one was chosen before it. It goes back there after a clip, unless somebody has t
 keyboard of the user.
 
 The guesses over the letters come from `words.rs` in `copyard-mobile`. It has a list for each language with the words,
-how likely they are, and which words often follow. `tools/words/make.py` counts them in the subtitles of films and in
-the sentences of Tatoeba. What the user types is counted on top of that. A list is a few megabytes, and it leaves the
+how likely they are, and which words often follow one or two others. `tools/words/make.py` counts them in the subtitles
+of films and in the sentences of Tatoeba. What the user types is counted on top of that. A list is a few megabytes, and it leaves the
 memory when the keyboard closes.
 
 `glide.rs` reads a word out of the way of a finger over the letters. It compares that way with the ideal one of every word
@@ -160,6 +160,9 @@ that begins and ends near the same keys, and asks `words.rs` how likely the word
 
 `Frame.kt` decides where the keyboard stands. A floating one has a window as large as the screen, and tells Android that
 only the panel takes touches.
+
+What a password manager has for a field comes through `Autofill.kt`. The keyboard says how large and in which colors a
+suggestion should be, and makes room for it. The other app draws it, and Android keeps the text from the keyboard.
 
 Screenshots come in through `Shots.kt`. Android starts a job when there is a new picture, even while Copyard is closed, so
 nothing has to run or wait for it.

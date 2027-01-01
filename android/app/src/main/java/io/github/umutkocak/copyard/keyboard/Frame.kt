@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,7 @@ internal fun Frame(keyboard: ClipKeyboard, isLow: Boolean, content: @Composable 
     val palette = LocalPalette.current
     val density = LocalDensity.current
     val bars = with(density) { keyboard.bars.let { PaddingValues(it.left.toDp(), 0.dp, it.right.toDp(), it.bottom.toDp()) } }
+    SideEffect { keyboard.palette = palette }
     LaunchedEffect(palette.isDark, keyboard.opened) { keyboard.tellLook(palette.isDark) }
     val stand = Prefs.stand
     if (stand == Stand.Floating) {
@@ -158,7 +160,7 @@ internal fun ResizeFrame(modifier: Modifier, onDone: () -> Unit) {
     // Whole dp would lose the small steps of a slow finger.
     var row by remember { mutableFloatStateOf(Prefs.rowHeight.toFloat()) }
     var raise by remember { mutableFloatStateOf(Prefs.raise.toFloat()) }
-    val rows = 4 + if (Prefs.hasDigits) DIGITS_ROW else 0f
+    val rows = 4 + if (hasDigits()) DIGITS_ROW else 0f
     Box(
         // The keys below rest for now.
         modifier.pointerInput(Unit) {}

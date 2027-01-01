@@ -6,17 +6,23 @@ import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
 import android.inputmethodservice.InputMethodService
+import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
 import android.speech.SpeechRecognizer
 import android.text.InputType
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InlineSuggestionsRequest
+import android.view.inputmethod.InlineSuggestionsResponse
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +68,8 @@ import io.github.umutkocak.copyard.core.Stack
 import io.github.umutkocak.copyard.core.Translation
 import io.github.umutkocak.copyard.core.Way
 import io.github.umutkocak.copyard.core.labelOf
+import io.github.umutkocak.copyard.ui.Dark
+import io.github.umutkocak.copyard.ui.Palette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -133,6 +141,13 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     val interpreter by lazy { Interpreter(this) }
     val gifs by lazy { GifSearch(this) }
+    /** What other apps offer for this field, such as a password. They draw it themselves. */
+    var fills by mutableStateOf(emptyList<View>())
+        private set
+    private var answers = 0
+
+    /** The colors the keyboard has at the moment. */
+    var palette: Palette = Dark
     private val panel = Rect()
     private var needsSpace = false
     private var needsLarge = false
@@ -165,6 +180,16 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     override fun onCreate() {
         super.onCreate()
+        // Beside the camera of a turned phone there would be a strip of the app otherwise.
+        window?.window?.let { window ->
+            val params = window.attributes
+            params.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+            window.attributes = params
+        }
         saved.performRestore(null)
         states.currentState = Lifecycle.State.CREATED
         isVisit = Prefs.opensClips && !Prefs.stays
@@ -225,8 +250,27 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         window?.window?.decorView?.let { view -> view.post { view.requestLayout() } }
     }
 
+    @RequiresApi(Build.VERSION_CODES.R)
+    override fun onCreateInlineSuggestionsRequest(uiExtras: Bundle): InlineSuggestionsRequest? =
+        runCatching { Autofill.request(this, palette) }.getOrNull()
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    override fun onInlineSuggestionsResponse(response: InlineSuggestionsResponse): Boolean {
+        fills = emptyList()
+        if (response.inlineSuggestions.isEmpty()) return false
+        // The answer can belong to a field that somebody has left by now.
+        val asked = ++answers
+        Autofill.show(this, response) { view -> if (asked == answers) fills = fills + view }
+        return true
+    }
+
     /** A turned phone is low, and then the field has to stay in sight. */
     override fun onEvaluateFullscreenMode() = false
+
+    override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(info, restarting)
+        if (!restarting) fills = emptyList()
+    }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
@@ -321,8 +365,12 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
             }
             val token = lastToken(before)
             val guess = if (isForWords) Lexicon.guess(this@ClipKeyboard, languages, before) else Guess()
-            val emoji = if (Prefs.offersEmojis && isForWords) EmojiBook.suggest(this@ClipKeyboard, language, guess.typed) else null
-            hints = Hints(token, guess, hints.clip.takeIf { token.isNotEmpty() && token == hints.token }, emoji)
+            hints = Hints(token, guess, hints.clip.takeIf { token.isNotEmpty() && token == hints.token })
+            if (Prefs.offersEmojis && isForWords) {
+                // The list of the emojis takes a moment the first time, and the words should not wait for it.
+                val emoji = EmojiBook.suggest(this@ClipKeyboard, language, guess.typed)
+                if (emoji != null && token == hints.token) hints = hints.copy(emoji = emoji)
+            }
             if (token.length < 3 || Lock.isClosed) return@launch
             delay(150)
             val clip = Clips.find(token, Scope.All, 12).clips.firstOrNull {

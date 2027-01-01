@@ -96,6 +96,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation:1.10.0")
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.autofill:autofill:1.3.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.savedstate:savedstate-ktx:1.3.1")
     implementation("androidx.camera:camera-camera2:1.5.1")

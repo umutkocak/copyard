@@ -1,5 +1,7 @@
 package io.github.umutkocak.copyard.keyboard
 
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -9,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -44,14 +48,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Clip
 import io.github.umutkocak.copyard.core.Clips
@@ -83,6 +92,7 @@ import io.github.umutkocak.copyard.ui.thumbnail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** What the keyboard shows. Everything has the same height, so that the app behind it stays where it is. */
 enum class Mode { Clips, Search, Letters, Emoji, Menu, Edit, Resize, Translate, Gifs, GifSearch, Theme, EmojiSearch }
@@ -92,12 +102,19 @@ internal val BAR = 50.dp
 /** The row of numbers is a little lower than the letters. */
 internal const val DIGITS_ROW = 0.92f
 
+/** A turned phone is low, and the field has to stay in sight. */
+@Composable
+internal fun isLow() = LocalConfiguration.current.screenHeightDp < 480
+
+/** Where there is no room for a row of numbers, they are on the letters below it. */
+@Composable
+internal fun hasDigits() = Prefs.hasDigits && !isLow()
+
 @Composable
 fun KeyboardView(keyboard: ClipKeyboard) {
-    // A turned phone is low, and the field has to stay in sight.
-    val isLow = LocalConfiguration.current.screenHeightDp < 480
+    val isLow = isLow()
     val row = Prefs.rowHeight.dp * if (isLow) 0.78f else 1f
-    val keys = row * 4 + if (Prefs.hasDigits) row * DIGITS_ROW else 0.dp
+    val keys = row * 4 + if (hasDigits()) row * DIGITS_ROW else 0.dp
     Frame(keyboard, isLow) { Panel(keyboard, row, keys) }
 }
 
@@ -321,6 +338,11 @@ private fun LettersBar(keyboard: ClipKeyboard, found: Found) {
     Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         QuietButton(R.drawable.kb_menu, stringResource(R.string.more), tint = palette.ink, size = 25.dp, area = 44.dp) { keyboard.mode = Mode.Menu }
         QuietButton(R.drawable.kb_clipboard, stringResource(R.string.clips), tint = palette.ink, size = 25.dp, area = 44.dp) { keyboard.mode = Mode.Clips }
+        if (keyboard.fills.isNotEmpty()) {
+            Fills(keyboard.fills, Modifier.weight(1f).padding(horizontal = 4.dp))
+            VoiceButton(keyboard)
+            return@Row
+        }
         val hints = keyboard.hints
         val guess = hints.guess
         // What is typed stands on the left, as it is, so that one can insist on it.
@@ -402,6 +424,33 @@ internal fun VoiceButton(keyboard: ClipKeyboard) {
         QuietButton(R.drawable.kb_mic, stringResource(R.string.speak), Modifier.padding(3.dp).background(palette.key, CircleShape), palette.ink, size = 24.dp, area = 38.dp, onClick = keyboard::speak)
     } else {
         QuietButton(R.drawable.kb_globe, stringResource(R.string.other_keyboard), Modifier.padding(3.dp).background(palette.key, CircleShape), palette.ink, size = 24.dp, area = 38.dp, onClick = keyboard::leave)
+    }
+}
+
+/**
+ * What other apps offer for the field. They draw it on surfaces of their own over our window, so each has to be told
+ * where the row ends.
+ */
+@Composable
+private fun Fills(fills: List<View>, modifier: Modifier) {
+    var row by remember { mutableStateOf(Rect.Zero) }
+    Row(modifier.onGloballyPositioned { row = it.boundsInWindow() }.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+        fills.forEach { view ->
+            key(view) {
+                AndroidView(
+                    {
+                        (view.parent as? ViewGroup)?.removeView(view)
+                        view
+                    },
+                    Modifier.height(Autofill.HEIGHT.dp).onGloballyPositioned { place ->
+                        val left = place.positionInWindow().x
+                        val from = (row.left - left).roundToInt().coerceIn(0, place.size.width)
+                        val to = (row.right - left).roundToInt().coerceIn(from, place.size.width)
+                        view.clipBounds = android.graphics.Rect(from, 0, to, place.size.height)
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -507,12 +556,13 @@ private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: 
             }
         }
     }
-    val rows = remember(layout, page, field, isSearch, Prefs.hasDigits) {
+    val hasDigits = hasDigits() && !isSearch
+    val rows = remember(layout, page, field, isSearch, hasDigits) {
         when {
             isNumber && page == Page.Letters -> numberPad(field)
             page == Page.Signs -> signPad(layout.language, field, isSearch, hasEmoji)
             page == Page.MoreSigns -> moreSignPad(layout.language, field, isSearch, hasEmoji)
-            else -> letterPad(layout, field, Prefs.hasDigits && !isSearch, isSearch, hasEmoji)
+            else -> letterPad(layout, field, hasDigits, isSearch, hasEmoji)
         }
     }
     Pad(

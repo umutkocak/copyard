@@ -129,6 +129,8 @@ what its app marks as private. What else it does with your words:
   The counts stay on the phone, in the private folder of the app. It learns nothing from passwords, and nothing in
   fields whose app asks for that, such as a private tab of a browser. You can look at the words only you use, delete
   them, and turn the learning off.
+- **Passwords.** What a password manager or Android offers for a field is shown over the letters, but those apps draw it
+  themselves. Copyard does not get to know what it is.
 - **Translation** is done on the phone, with the models Mozilla made for Firefox. Only when you ask for a language, its
   models are loaded from the internet.
 - **Speaking.** The speech recognition of the phone listens, in most cases the one of Google. Copyard takes the one that

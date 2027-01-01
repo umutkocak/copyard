@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -38,8 +37,10 @@ fun Screen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.(
         Column(
             Modifier
                 .fillMaxSize()
+                // What is above the keyboard is all there is to see, so a field scrolls into that.
+                .windowInsetsPadding(WindowInsets.ime)
                 .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp)
                 .padding(top = 8.dp, bottom = 24.dp)
                 .widthIn(max = 620.dp)

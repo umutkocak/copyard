@@ -15,12 +15,20 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +63,9 @@ class MainState : ViewModel() {
     var places by mutableStateOf(listOf(Place.Library))
     var ticket by mutableStateOf<String?>(null)
     val place get() = places.last()
+
+    /** Counts up when the keyboard asks for its settings, which then begin with the list of the pages. */
+    var keyboardOpened by mutableIntStateOf(0)
 
     fun go(to: Place) {
         places = places - to + to
@@ -99,6 +110,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler(state.places.size > 1) { state.back() }
                 AnimatedContent(
                     state.place,
+                    Modifier.background(palette.ground).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
                     transitionSpec = {
                         val way = if (targetState.ordinal > initialState.ordinal) 1 else -1
                         (fadeIn() + slideInHorizontally { way * it / 8 }) togetherWith (fadeOut() + slideOutHorizontally { -way * it / 8 })
@@ -109,7 +121,7 @@ class MainActivity : ComponentActivity() {
                         Place.Library -> Library(state.library, { state.go(Place.Devices) }, { state.go(Place.Settings) }, { state.go(Place.Keyboard) })
                         Place.Settings -> SettingsScreen({ state.go(Place.Devices) }, { state.go(Place.Keyboard) }, { state.go(Place.Licenses) }, state::back)
                         Place.Devices -> DevicesScreen(state.ticket, { state.ticket = null }, state::back)
-                        Place.Keyboard -> KeyboardScreen(state::back)
+                        Place.Keyboard -> key(state.keyboardOpened) { KeyboardScreen(state::back) }
                         Place.Licenses -> LicensesScreen(state::back)
                     }
                 }
@@ -126,7 +138,10 @@ class MainActivity : ComponentActivity() {
 
     /** The camera app may have read the code of another device, or the keyboard opens its settings. */
     private fun read(intent: Intent) {
-        if (intent.action == OPEN_KEYBOARD) state.go(Place.Keyboard)
+        if (intent.action == OPEN_KEYBOARD) {
+            state.keyboardOpened++
+            state.go(Place.Keyboard)
+        }
         val link = intent.data?.takeIf { intent.action == Intent.ACTION_VIEW && it.scheme == "copyard" } ?: return
         state.ticket = link.toString()
         state.go(Place.Devices)
