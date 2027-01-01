@@ -137,7 +137,7 @@ fun KeyboardView(keyboard: ClipKeyboard) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(found.clips, { it.id }, contentType = { it.face::class }) { clip ->
-                            ClipCard(clip, overview.folder(clip.group), Modifier.width(154.dp).fillMaxHeight(), CardSize.Small) { keyboard.insert(clip) }
+                            ClipCard(clip, overview.folder(clip.group), Modifier.width(154.dp).fillMaxHeight(), CardSize.Small) { keyboard.insert(clip, isDone = true) }
                         }
                     }
                 }
@@ -217,7 +217,7 @@ private fun Recent(keyboard: ClipKeyboard, found: Found, onClips: () -> Unit) {
         QuietButton(R.drawable.ic_clipboard, stringResource(R.string.clips), tint = palette.accentInk, onClick = onClips)
         LazyRow(contentPadding = PaddingValues(end = 10.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             val short = found.clips.filter { !it.isSecret && labelOf(it) != null }.take(8)
-            items(short.size, { short[it].id }) { at -> Chip(labelOf(short[at]).orEmpty(), false, height = 34.dp) { keyboard.insert(short[at]) } }
+            items(short.size, { short[it].id }) { at -> Chip(labelOf(short[at]).orEmpty(), false, height = 34.dp) { keyboard.insert(short[at], isDone = false) } }
         }
     }
 }

@@ -95,7 +95,7 @@
     <string name="same_question">Diğer cihaz da aynı sayıyı mı gösteriyor?</string>
     <string name="same">Aynı</string>
     <string name="same_there">Şimdi diğer cihazda da onaylayın.</string>
-    <string name="keyboard_text">Kliplerinizi uygulamadan çıkmadan istediğiniz yere koyun. Klavyeyle yazı da yazılır; dünya tuşu her zamanki klavyenizi geri getirir.</string>
+    <string name="keyboard_text">Kliplerinizi uygulamadan çıkmadan istediğiniz yere koyun. Her zamanki klavyenizde boşluk tuşunu basılı tutun ya da dünya tuşuna basın ve Copyard’ı seçin. Klibe dokununca yazılır ve klavyeniz geri gelir.</string>
     <string name="keyboard_note">Android, bir klavyenin yazdıklarınızı toplayabileceği konusunda uyarır. Bu klavye yazdığınız hiçbir şeyi saklamaz ve internete göndermez. Seçili olduğu sürece her kopyayı kendiliğinden kaydeder; Android buna başka hiçbir uygulamada izin vermez.</string>
     <string name="keyboard_on">1. Açın</string>
     <string name="keyboard_on_help">Android’in klavye listesinde</string>
@@ -103,6 +103,8 @@
     <string name="keyboard_choose_help">İstediğiniz an geri dönebilirsiniz</string>
     <string name="keyboard_try">Deneyin</string>
     <string name="keyboard_try_hint">Buraya dokunun</string>
+    <string name="goes_back">Klipten sonra klavyeme dön</string>
+    <string name="goes_back_help">Kapalıyken klipler sıradaki için açık kalır</string>
     <string name="save_selection">Seçimi kaydet</string>
     <string name="other_keyboard">Diğer klavye</string>
     <string name="space">boşluk</string>

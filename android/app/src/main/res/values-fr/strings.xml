@@ -95,7 +95,7 @@
     <string name="same_question">L’autre appareil affiche-t-il le même nombre ?</string>
     <string name="same">C’est le même</string>
     <string name="same_there">Confirmez maintenant aussi sur l’autre appareil.</string>
-    <string name="keyboard_text">Insérez vos clips dans n’importe quelle app sans la quitter. Le clavier permet aussi d’écrire, et la touche globe ramène votre clavier habituel.</string>
+    <string name="keyboard_text">Insérez vos clips dans n’importe quelle app sans la quitter. Maintenez la barre d’espace de votre clavier habituel, ou touchez le globe, et choisissez Copyard. Touchez un clip : il s’écrit et votre clavier revient.</string>
     <string name="keyboard_note">Android avertit qu’un clavier pourrait collecter ce que vous tapez. Celui-ci ne garde et n’envoie rien de ce que vous tapez. Tant qu’il est choisi, il enregistre aussi chaque copie, ce qu’Android ne permet à aucune autre app.</string>
     <string name="keyboard_on">1. Activez-le</string>
     <string name="keyboard_on_help">Dans la liste des claviers d’Android</string>
@@ -103,6 +103,8 @@
     <string name="keyboard_choose_help">Vous pouvez revenir à tout moment</string>
     <string name="keyboard_try">Essayez</string>
     <string name="keyboard_try_hint">Touchez ici</string>
+    <string name="goes_back">Revenir à mon clavier après un clip</string>
+    <string name="goes_back_help">Désactivé, les clips restent ouverts</string>
     <string name="save_selection">Enregistrer la sélection</string>
     <string name="other_keyboard">Autre clavier</string>
     <string name="space">espace</string>

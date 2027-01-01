@@ -95,7 +95,7 @@
     <string name="same_question">O outro dispositivo mostra o mesmo número?</string>
     <string name="same">É o mesmo</string>
     <string name="same_there">Agora confirme também no outro dispositivo.</string>
-    <string name="keyboard_text">Coloque seus clipes em qualquer app sem sair dele. O teclado também digita, e a tecla do globo traz de volta o de sempre.</string>
+    <string name="keyboard_text">Coloque seus clipes em qualquer app sem sair dele. Segure a barra de espaço do seu teclado de sempre, ou toque na tecla do globo, e escolha o Copyard. Um toque em um clipe o escreve, e seu teclado volta.</string>
     <string name="keyboard_note">O Android avisa que um teclado poderia coletar o que você digita. Este não guarda nem envia nada do que você digita. Enquanto estiver escolhido, ele também salva cada cópia sozinho, o que o Android não permite a nenhum outro app.</string>
     <string name="keyboard_on">1. Ative</string>
     <string name="keyboard_on_help">Na lista de teclados do Android</string>
@@ -103,6 +103,8 @@
     <string name="keyboard_choose_help">Você pode voltar quando quiser</string>
     <string name="keyboard_try">Experimente</string>
     <string name="keyboard_try_hint">Toque aqui</string>
+    <string name="goes_back">Voltar ao meu teclado após um clipe</string>
+    <string name="goes_back_help">Desativado, os clipes continuam abertos</string>
     <string name="save_selection">Salvar seleção</string>
     <string name="other_keyboard">Outro teclado</string>
     <string name="space">espaço</string>

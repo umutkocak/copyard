@@ -86,6 +86,9 @@ fun KeyboardScreen(onBack: () -> Unit) {
                 },
             ) { Symbol(R.drawable.ic_chevron_right, tint = palette.ink3) }
         }
+        Sheet {
+            Line(stringResource(R.string.goes_back), help = stringResource(R.string.goes_back_help)) { Switch(Prefs.goesBack, Prefs::changeGoesBack) }
+        }
         Sheet(stringResource(R.string.keyboard_try)) {
             Field(trial, stringResource(R.string.keyboard_try_hint), Modifier.padding(12.dp), isLong = true) {
                 trial = it

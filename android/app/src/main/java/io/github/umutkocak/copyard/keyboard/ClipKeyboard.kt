@@ -8,6 +8,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +32,11 @@ import io.github.umutkocak.copyard.core.Board
 import io.github.umutkocak.copyard.core.Clip
 import io.github.umutkocak.copyard.core.Clips
 import io.github.umutkocak.copyard.core.Face
+import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Presence
 import io.github.umutkocak.copyard.core.Source
 import io.github.umutkocak.copyard.ui.CopyardTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -153,12 +156,24 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     // What the keys do.
 
-    fun insert(clip: Clip) {
+    /**
+     * Puts a clip into the field. `isDone` says that nothing else is wanted from this keyboard, so the usual
+     * one comes back, as if the clips were a part of it.
+     */
+    fun insert(clip: Clip, isDone: Boolean) {
         Clips.scope.launch {
-            if (clip.face is Face.Image) return@launch insertPicture(clip)
-            val text = Clips.detail(clip.id)?.text ?: return@launch
-            currentInputConnection?.commitText(text, 1)
-            Clips.used(clip.id)
+            if (clip.face is Face.Image) {
+                insertPicture(clip)
+            } else {
+                val text = Clips.detail(clip.id)?.text ?: return@launch
+                currentInputConnection?.commitText(text, 1)
+                Clips.used(clip.id)
+            }
+            if (isDone && Prefs.goesBack) {
+                // The app takes the text first. Without another keyboard, this one stays.
+                delay(120)
+                goBack()
+            }
         }
     }
 
@@ -174,7 +189,11 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
                 return
             }
         }
-        if (Board.put(this, clip)) message = getString(R.string.copied_paste_it)
+        if (Board.put(this, clip)) {
+            message = getString(R.string.copied_paste_it)
+            // This keyboard may be gone in a moment.
+            if (Prefs.goesBack) Toast.makeText(this, R.string.copied_paste_it, Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun type(text: String) {
@@ -204,6 +223,17 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     /** Back to the keyboard that was used before, or the list of all. */
     fun leave() {
-        if (!switchToPreviousInputMethod()) getSystemService<InputMethodManager>()?.showInputMethodPicker()
+        if (!goBack()) getSystemService<InputMethodManager>()?.showInputMethodPicker()
+    }
+
+    /** Android does not always know which keyboard came before. Returns `false` when there is no other one. */
+    private fun goBack(): Boolean {
+        if (switchToPreviousInputMethod()) return true
+        val others = getSystemService<InputMethodManager>()?.enabledInputMethodList.orEmpty().filter { method ->
+            // Voice input is a keyboard for Android, too.
+            method.packageName != packageName && (0 until method.subtypeCount).any { method.getSubtypeAt(it).mode == "keyboard" }
+        }
+        val usual = others.firstOrNull { it.id == Prefs.usualKeyboard } ?: others.firstOrNull() ?: return false
+        return runCatching { switchInputMethod(usual.id) }.isSuccess
     }
 }

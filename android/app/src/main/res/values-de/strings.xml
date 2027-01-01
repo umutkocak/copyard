@@ -95,7 +95,7 @@
     <string name="same_question">Zeigt das andere Gerät dieselbe Zahl?</string>
     <string name="same">Ist dieselbe</string>
     <string name="same_there">Jetzt auch auf dem anderen Gerät bestätigen.</string>
-    <string name="keyboard_text">Setze deine Clips in jede App ein, ohne sie zu verlassen. Die Tastatur tippt auch, und die Taste mit der Weltkugel bringt deine gewohnte zurück.</string>
+    <string name="keyboard_text">Setze deine Clips in jede App ein, ohne sie zu verlassen. Halte die Leertaste deiner gewohnten Tastatur oder tippe auf die Weltkugel und wähle Copyard. Ein Tipp auf einen Clip schreibt ihn, und deine Tastatur kommt zurück.</string>
     <string name="keyboard_note">Android warnt, dass eine Tastatur mitlesen könnte. Diese speichert nichts, was du tippst, und sendet es nirgendwohin. Solange sie gewählt ist, sichert sie jede Kopie von selbst, was Android keiner anderen App erlaubt.</string>
     <string name="keyboard_on">1. Einschalten</string>
     <string name="keyboard_on_help">In der Liste der Tastaturen von Android</string>
@@ -103,6 +103,8 @@
     <string name="keyboard_choose_help">Du kannst jederzeit zurückwechseln</string>
     <string name="keyboard_try">Ausprobieren</string>
     <string name="keyboard_try_hint">Hier tippen</string>
+    <string name="goes_back">Nach einem Clip zurück zu meiner Tastatur</string>
+    <string name="goes_back_help">Aus: Die Clips bleiben für den nächsten offen</string>
     <string name="save_selection">Auswahl sichern</string>
     <string name="other_keyboard">Andere Tastatur</string>
     <string name="space">Leerzeichen</string>

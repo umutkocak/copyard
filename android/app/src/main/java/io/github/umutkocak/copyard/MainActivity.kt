@@ -2,6 +2,7 @@ package io.github.umutkocak.copyard
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -117,6 +118,9 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Presence.begin(this)
+        // The one to go back to after a clip was put into a field.
+        val keyboard = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+        if (keyboard?.startsWith("$packageName/") == false) Prefs.usualKeyboard = keyboard
     }
 
     override fun onStop() {

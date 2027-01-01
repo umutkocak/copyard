@@ -96,7 +96,7 @@
     <string name="same_question">Does the other device show the same number?</string>
     <string name="same">It is the same</string>
     <string name="same_there">Now confirm on the other device too.</string>
-    <string name="keyboard_text">Put your clips into any app without leaving it. The keyboard types as well, and the key with the globe brings your usual one back.</string>
+    <string name="keyboard_text">Put your clips into any app without leaving it. Hold the space bar of your usual keyboard, or press its key with the globe, and choose Copyard. One tap on a clip writes it, and your keyboard comes back.</string>
     <string name="keyboard_note">Android warns that a keyboard could collect what you type. This one stores nothing you type and sends it nowhere. While it is chosen, it also saves every copy by itself, which Android allows no other app.</string>
     <string name="keyboard_on">1. Turn it on</string>
     <string name="keyboard_on_help">In the list of keyboards of Android</string>
@@ -104,6 +104,8 @@
     <string name="keyboard_choose_help">You can change back at any time</string>
     <string name="keyboard_try">Try it</string>
     <string name="keyboard_try_hint">Tap here</string>
+    <string name="goes_back">Back to my keyboard after a clip</string>
+    <string name="goes_back_help">Off, the clips stay open for the next one</string>
     <string name="save_selection">Save selection</string>
     <string name="other_keyboard">Other keyboard</string>
     <string name="space">space</string>
