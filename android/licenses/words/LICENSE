@@ -1,7 +1,7 @@
 The lists of words of the keyboard (words_*.bin) hold words, how often they occur, and how often they
 follow each other. Some everyday words were added by hand. The others were counted in:
 
-OpenSubtitles 2018, a corpus of OPUS, made from the subtitles of http://www.opensubtitles.org/
+OpenSubtitles 2018 and 2024, corpora of OPUS, made from the subtitles of http://www.opensubtitles.org/
 
     P. Lison and J. Tiedemann. OpenSubtitles2016: Extracting Large Parallel Corpora from Movie and TV
     Subtitles. In Proceedings of the 10th International Conference on Language Resources and Evaluation
@@ -9,6 +9,9 @@ OpenSubtitles 2018, a corpus of OPUS, made from the subtitles of http://www.open
 
 The sentences of Tatoeba, https://tatoeba.org, by its contributors, under CC BY 2.0 France:
 https://creativecommons.org/licenses/by/2.0/fr/
+
+HPLT v3, texts of the web by the project High Performance Language Technologies, as counted by OPUS, under
+CC0: https://opus.nlpl.eu/datasets/HPLT
 
 Words that nobody wants to be offered were left out with the List of Dirty, Naughty, Obscene, and
 Otherwise Bad Words by Shutterstock, Inc., under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/

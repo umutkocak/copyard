@@ -12,8 +12,13 @@ run it, put these files into a folder, for each of `tr en de fr es pt`:
 
 ```sh
 python make.py <folder>
+python counted.py <folder>
 python more.py
 ```
+
+`counted.py` takes words from two lists OPUS has counted, one of the web and one of more subtitles, so that less usual
+forms are there as well. For now, only the Turkish list has them, as the language has the most forms. It says itself
+which files it needs.
 
 `more.py` adds the words of `more/`, which films hardly have: names, apps, and what one writes about a flat, school or
 a delivery. In Turkish, they get their endings. They are written by hand, so to add a word, put it there and run only this.

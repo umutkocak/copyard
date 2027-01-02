@@ -152,8 +152,8 @@ how likely they are, and which words often follow one or two others. `tools/word
 of films and in the sentences of Tatoeba. What the user types is counted on top of that. A list is a few megabytes, and it leaves the
 memory when the keyboard closes.
 
-Films hardly have words like `kombi` or `WhatsApp`, so `tools/words/more.py` adds those of `tools/words/more/`, which are
-written by hand, with their Turkish endings.
+Turkish has more forms than that text, so `tools/words/counted.py` adds words that OPUS has counted in the web and in more
+films. `tools/words/more.py` adds those of `tools/words/more/`, which are written by hand, with their Turkish endings.
 
 `glide.rs` reads a word out of the way of a finger over the letters. It lays that way on the lines between the letters of
 every word that begins and ends near the same keys, where it costs least, and asks `words.rs` how likely the word is at

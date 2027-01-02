@@ -29,6 +29,8 @@ const LIKELY: f32 = 0.6;
 const REACH: f32 = 2.0;
 /// Nobody means a word that costs more than this for each step.
 const MOST_COST: f32 = 0.9;
+/// The letters up to here: Latin with all its marks.
+const LETTERS: u32 = 0x180;
 /// So many words are found.
 const WORDS: usize = 6;
 
@@ -59,6 +61,23 @@ impl Keys {
         })
     }
 
+    /// The same for a letter that may be a large one.
+    fn find_any(&self, letter: char, language: &str) -> Option<usize> {
+        let small = lower(letter.encode_utf8(&mut [0; 4]), language);
+        letter.is_alphabetic().then(|| self.find(small.chars().next()?)).flatten()
+    }
+
+    /// The letters of some keys without their marks, each once.
+    fn plain(&self, some: &[bool]) -> Vec<u8> {
+        let mut plain = Vec::new();
+        for ((letter, _), _) in self.letters.iter().zip(some).filter(|(_, is_there)| **is_there) {
+            push_plain(&mut plain, *letter);
+        }
+        plain.sort_unstable();
+        plain.dedup();
+        plain
+    }
+
     /// The keys that are near enough to be meant.
     fn near(&self, at: Point) -> Vec<bool> {
         self.letters.iter().map(|(_, key)| square(*key, at) < REACH * REACH).collect()
@@ -76,26 +95,25 @@ pub fn read(
     let steps = steps(path, keys.unit);
     let (Some(first), Some(last)) = (steps.first(), steps.last()) else { return Vec::new() };
     let (begins, ends) = (keys.near(first.0), keys.near(last.0));
-    let mut letters: Vec<u8> = Vec::new();
-    for ((letter, _), _) in keys.letters.iter().zip(&begins).filter(|(_, is_near)| **is_near) {
-        push_plain(&mut letters, *letter);
-    }
-    letters.sort_unstable();
-    letters.dedup();
+    let (first_letters, last_letters) = (keys.plain(&begins), keys.plain(&ends));
     let mut reader = Reader {
-        language,
         begins,
         ends,
         finger: Finger::new(keys, &steps),
-        known: Vec::new(),
+        known: (0..LETTERS).map(|number| keys.find_any(char::from_u32(number)?, language)).collect(),
         way: Vec::new(),
         rows: Vec::new(),
         depth: 0,
         found: Vec::new(),
     };
-    for letter in letters {
-        for at in lexicon.range(&[letter]) {
-            reader.offer(lexicon.word(at as u32), || scorer.of(at as u32));
+    // With good words at hand from the beginning, most of the others are soon out.
+    for is_common in [true, false] {
+        for &letter in &first_letters {
+            for at in lexicon.range(&[letter]).map(|at| at as u32) {
+                if lexicon.is_common(at) == is_common && last_letters.contains(&lexicon.last_letter(at)) {
+                    reader.offer(lexicon.word(at), || scorer.of(at));
+                }
+            }
         }
     }
     for (word, form) in scorer.own_words() {
@@ -114,12 +132,12 @@ struct Row {
 }
 
 struct Reader<'a> {
-    language: &'a str,
     begins: Vec<bool>,
     ends: Vec<bool>,
     finger: Finger<'a>,
-    /// The keys of the letters that came up so far. `None` for what has no key.
-    known: Vec<(char, Option<usize>)>,
+    /// The key of each letter by its number in Unicode, as far as the languages with a list go. `None` for what has no
+    /// key.
+    known: Vec<Option<usize>>,
     way: Vec<usize>,
     /// One for each letter of the last word. Words with the same beginning follow each other, so they share it.
     rows: Vec<Row>,
@@ -128,37 +146,28 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    fn key(&mut self, letter: char) -> Option<usize> {
-        if let Some((_, key)) = self.known.iter().find(|(other, _)| *other == letter) {
-            return *key;
-        }
-        let small = lower(letter.encode_utf8(&mut [0; 4]), self.language);
-        let key = small.chars().next().and_then(|letter| self.finger.keys.find(letter));
-        self.known.push((letter, key));
-        key
-    }
-
     fn offer(&mut self, word: &str, likely: impl FnOnce() -> f32) {
         let letters = word.chars().filter(|letter| letter.is_alphabetic());
-        // Most words end somewhere else.
-        let end = letters.clone().next_back().and_then(|letter| self.key(letter));
-        if !end.is_some_and(|key| self.ends[key]) {
-            return;
-        }
         self.way.clear();
         for letter in letters {
-            let Some(key) = self.key(letter) else { return };
+            let Some(key) = self.known.get(letter as usize).copied().flatten() else { return };
             // Nobody stops for the same letter twice.
             if self.way.last() != Some(&key) {
                 self.way.push(key);
             }
         }
-        if self.way.len() < 2 || !self.begins[self.way[0]] {
+        if self.way.len() < 2 || !self.begins[self.way[0]] || !self.ends[self.way[self.way.len() - 1]] {
             return;
         }
         let worst = if self.found.len() < WORDS { f32::MIN } else { self.found[WORDS - 1].0 };
-        let Some(cost) = self.cost(worst) else { return };
-        let score = LIKELY * likely() - cost;
+        let likely = LIKELY * likely();
+        // The ends alone may already cost too much.
+        let most = likely - worst - self.finger.last(self.way[self.way.len() - 1]);
+        if self.finger.first(self.way[0]) > most {
+            return;
+        }
+        let Some(cost) = self.cost(most) else { return };
+        let score = likely - cost;
         if score <= worst || self.found.iter().any(|(_, other)| other == word) {
             return;
         }
@@ -167,8 +176,8 @@ impl Reader<'_> {
         self.found.truncate(WORDS);
     }
 
-    /// What the way of a word costs, unless it is clear on the way that it is too much.
-    fn cost(&mut self, worst: f32) -> Option<f32> {
+    /// What the way of a word costs, unless it is clear on the way that it is more than `most` without its end.
+    fn cost(&mut self, most: f32) -> Option<f32> {
         let rows = self.rows[..self.depth].iter().map(|row| row.letter);
         self.depth = rows.zip(&self.way).take_while(|(row, key)| row == *key).count();
         while self.depth < self.way.len() {
@@ -179,8 +188,7 @@ impl Reader<'_> {
             let (before, after) = self.rows.split_at_mut(self.depth);
             match before.last() {
                 None => self.finger.begin(&mut after[0], letter),
-                // However likely a word is, that is worth less than this.
-                Some(before) if 0.5 - before.least < worst => return None,
+                Some(before) if before.least > most => return None,
                 Some(before) => self.finger.follow(before, &mut after[0], letter),
             }
             self.depth += 1;
@@ -208,11 +216,19 @@ impl<'a> Finger<'a> {
         Finger { keys, steps, count: steps.len(), passed, lines: vec![None; keys.letters.len().pow(2)] }
     }
 
+    fn first(&self, letter: usize) -> f32 {
+        FIRST * square(self.steps[0].0, self.keys.letters[letter].1)
+    }
+
+    fn last(&self, letter: usize) -> f32 {
+        LAST * square(self.steps[self.count - 1].0, self.keys.letters[letter].1)
+    }
+
     fn begin(&self, row: &mut Row, letter: usize) {
         row.letter = letter;
         // So much that it never comes down again, and still a number one can add to.
         row.costs.fill(f32::MAX / 4.0);
-        row.costs[0] = FIRST * square(self.steps[0].0, self.keys.letters[letter].1);
+        row.costs[0] = self.first(letter);
         row.least = row.costs[0];
     }
 
@@ -232,7 +248,7 @@ impl<'a> Finger<'a> {
         }
         row.letter = letter;
         row.least = least;
-        row.end = cost + LAST * square(self.steps[self.count - 1].0, self.keys.letters[letter].1);
+        row.end = cost + self.last(letter);
     }
 }
 

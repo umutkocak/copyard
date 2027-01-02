@@ -103,6 +103,16 @@ impl Lexicon {
         &self.plain[entry.plain as usize..][..entry.plain_len as usize]
     }
 
+    /// Whether a word is among the few thousand one writes all the time.
+    pub fn is_common(&self, at: u32) -> bool {
+        self.entries[at as usize].rare < 125
+    }
+
+    /// The last letter of a word, without its marks.
+    pub fn last_letter(&self, at: u32) -> u8 {
+        self.plain(&self.entries[at as usize]).last().copied().unwrap_or_default()
+    }
+
     /// The words that begin with these letters.
     pub fn range(&self, start: &[u8]) -> std::ops::Range<usize> {
         let from = self.entries.partition_point(|entry| self.plain(entry) < start);

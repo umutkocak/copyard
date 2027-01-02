@@ -160,6 +160,18 @@ def pack(words, after) -> bytes:
     ])
 
 
+def place_in(words, after, new, language: str) -> tuple[bytes, int]:
+    """Puts new words where their letters belong. What follows a word is known by numbers, so these change."""
+    whole = [(plain(lower(word[0], language)), at, word) for at, word in enumerate(words)]
+    whole += [(letters, len(words) + word[1], word) for letters, word in new]
+    first, rest = whole[0], sorted(whole[1:], key=lambda entry: entry[:2])
+    place = {at: to for to, (_, at, word) in enumerate([first] + rest) if at < len(words) and word is words[at]}
+    moved = lambda entries: [(place[number], rare) for number, rare in entries]
+    done = [[text, rare, moved(entries)] for _, _, (text, rare, entries) in [first] + rest]
+    after = sorted((place[older], place[last], moved(entries)) for older, last, entries in after)
+    return pack(done, after), len(done) - 1
+
+
 def add(language: str) -> str:
     file = OUT / f"words_{language}.bin"
     data = file.read_bytes()
@@ -180,24 +192,18 @@ def add(language: str) -> str:
             # A word that is there says itself how rare its forms are.
             there = known.get(lower(stem, language))
             base = max(rare - 12, min(rare + 12, there[1] if there else rare))
+            if there and source.stem == "all" and (there[1] > base or any(map(str.isupper, stem[1:]))):
+                there[0] = stem
             if there and there[1] > base:
                 there[1] = base
-                if source.stem == "all":
-                    there[0] = stem
             for form, more in forms(word, kind):
                 small = lower(form, language)
                 entry = (form, min(215, base + more))
                 if small not in known and (small not in new or entry[1] < new[small][1]):
                     new[small] = entry
-    whole = [(plain(lower(word[0], language)), at, word) for at, word in enumerate(words)]
-    whole += [(plain(small), len(words) + rare, [form, rare, []]) for small, (form, rare) in new.items()]
-    first, rest = whole[0], sorted(whole[1:], key=lambda entry: entry[:2])
-    place = {at: to for to, (_, at, word) in enumerate([first] + rest) if at < len(words) and word is words[at]}
-    moved = lambda entries: [(place[number], rare) for number, rare in entries]
-    done = [[text, rare, moved(entries)] for _, _, (text, rare, entries) in [first] + rest]
-    after = sorted((place[older], place[last], moved(entries)) for older, last, entries in after)
-    file.write_bytes(pack(done, after))
-    return f"{language}: {len(new)} words more, {len(done) - 1} in all, {file.stat().st_size / 1e6:.1f} MB"
+    data, count = place_in(words, after, [(plain(small), [form, rare, []]) for small, (form, rare) in new.items()], language)
+    file.write_bytes(data)
+    return f"{language}: {len(new)} words more, {count} in all, {len(data) / 1e6:.1f} MB"
 
 
 if __name__ == "__main__":
