@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,10 @@ fun Words(
     color: Color = LocalPalette.current.ink,
     lines: Int = Int.MAX_VALUE,
 ) {
-    Text(text, modifier, color, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
+    val letters = if (style.fontFamily === Inter) LocalLetters.current else style.fontFamily
+    // The letters of the keyboard do not come as thick as those of a title, and there titles are only large.
+    val weight = if (letters === GoogleSans && (style.fontWeight ?: FontWeight.Normal) > FontWeight.Medium) FontWeight.Normal else null
+    Text(text, modifier, color, fontFamily = letters, fontWeight = weight, style = style, maxLines = lines, overflow = TextOverflow.Ellipsis)
 }
 
 /** A control gives way a little under the finger. */
@@ -116,7 +120,7 @@ fun FilledButton(
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val ink = if (isMain) Color.White else color ?: palette.ink
+    val ink = if (isMain) palette.onAccent else color ?: palette.ink
     Row(
         modifier
             .defaultMinSize(minHeight = 48.dp)

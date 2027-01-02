@@ -19,12 +19,16 @@ This file lists the changes that people who use Copyard will notice. The format 
   - The keyboard types as well: accents and numbers on a held letter, emojis, words and clips that fit, a swipe over
     the space bar for the cursor. Whoever only came for a clip gets the usual keyboard back.
     It looks and works like the keyboard most phones have: a number row, a height and a place of your choice, one
-    hand, floating, and a panel to move the cursor, select and undo. Shift changes the letters of a selected text.
+    hand, floating, and a panel to move the cursor and select. Shift changes the letters of a selected text. Which
+    tools are in the bar over the letters and which in the menu is up to you.
+  - What you have just copied stands in the middle of that bar, one tap away from the field. For a moment you can take
+    the copy back, and also what you pasted, cut or deleted as a whole.
   - It guesses the word you type and the next one, in two languages at once if you want, learns the words you use, and can
     correct slips. You can also glide over the letters without lifting your finger. All of that stays on the phone.
   - What a password manager has for a field, or the code out of a message, stands over the letters.
-  - Emojis by their names, and one that fits the word you have just typed.
-  - Themes: the colors of Copyard or of your wallpaper, thirteen colors, nine gradients, or a picture of your own.
+  - Emojis by their names, one that fits the word you have just typed, emoticons, and GIFs and stickers from KLIPY. In
+    messengers that know stickers, such as WhatsApp, a GIF can also go as a sticker that moves.
+  - Themes: light, dark and black, the colors of your wallpaper, thirteen colors, nine gradients, or a picture of your own.
   - It translates while you type, into 19 languages and without the internet, and it writes down what you say. Clips can
     be translated, too, in the keyboard and in the app.
   - Screenshots become clips by themselves, if you turn that on.

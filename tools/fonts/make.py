@@ -29,4 +29,7 @@ def cut(source, axes, target, family, style, ranges, features):
 FEATURES = ['kern', 'liga', 'calt', 'ccmp', 'locl', 'mark', 'mkmk', 'tnum', 'case']
 for weight, style in [(400, 'Regular'), (500, 'Medium'), (600, 'SemiBold'), (700, 'Bold')]:
     cut('Inter.ttf', {'wght': weight, 'opsz': 18}, f'Inter-{style}.ttf', 'Inter', style, RANGES, FEATURES)
+# The keyboard of the phone, without what makes the letters stronger.
+for weight, style in [(400, 'Regular'), (500, 'Medium')]:
+    cut('GoogleSans.ttf', {'wght': weight, 'opsz': 17, 'GRAD': 0}, f'GoogleSans-{style}.ttf', 'Google Sans', style, RANGES, ['kern', 'liga', 'ccmp', 'locl', 'mark', 'mkmk'])
 cut('Nunito.ttf', {'wght': 800}, 'Nunito-Wordmark.ttf', 'Nunito', 'ExtraBold', [(0x61, 0x7A), (0x43, 0x43)], ['kern'])

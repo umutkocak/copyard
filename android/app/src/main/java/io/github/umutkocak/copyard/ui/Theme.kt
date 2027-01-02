@@ -42,6 +42,13 @@ data class Palette(
     val key: Color,
     val quietKey: Color,
     val onAccent: Color = Color.White,
+    /** What stands on a quiet key. */
+    val quietInk: Color = ink,
+    /** The ground of what is chosen, or wants to be seen first. */
+    val tonal: Color = accentInk.copy(alpha = if (isDark) 0.30f else 0.20f),
+    /** The key that ends a line or sends it. */
+    val enter: Color = quietKey,
+    val onEnter: Color = quietInk,
 ) {
     /** The colors a folder can have, by their number in the core. */
     fun folder(color: Int): Color {
@@ -107,6 +114,12 @@ val Inter = FontFamily(
     Font(R.font.inter_semibold, FontWeight.SemiBold),
     Font(R.font.inter_bold, FontWeight.Bold),
 )
+
+/** What most phones have on their keys. */
+val GoogleSans = FontFamily(Font(R.font.google_sans_regular, FontWeight.Normal), Font(R.font.google_sans_medium, FontWeight.Medium))
+
+/** The letters of everything that is not set in a special one. */
+val LocalLetters = staticCompositionLocalOf<FontFamily> { Inter }
 
 /** Only has the letters of the name. */
 val Wordmark = FontFamily(Font(R.font.nunito_wordmark, FontWeight.ExtraBold))

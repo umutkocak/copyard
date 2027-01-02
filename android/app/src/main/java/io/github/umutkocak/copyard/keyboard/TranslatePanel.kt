@@ -1,6 +1,7 @@
 package io.github.umutkocak.copyard.keyboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Translation
 import io.github.umutkocak.copyard.ui.LocalPalette
@@ -40,7 +43,7 @@ import io.github.umutkocak.copyard.ui.Type
 import io.github.umutkocak.copyard.ui.Words
 import io.github.umutkocak.copyard.ui.pressable
 
-private val INPUT = 50.dp
+private val INPUT = 48.dp
 
 /** Two languages, what one writes, and the letters for it. The field of the app gets the translation. */
 @Composable
@@ -49,13 +52,13 @@ internal fun TranslatePanel(keyboard: ClipKeyboard, keys: Dp, letters: @Composab
     val interpreter = keyboard.interpreter
     /** Which side gets another language: `true` is the one that is written. */
     var picks by remember { mutableStateOf<Boolean?>(null) }
-    Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        QuietButton(R.drawable.kb_back, stringResource(R.string.back), Modifier.padding(2.dp).background(palette.quietKey, CircleShape), palette.ink, size = 23.dp, area = 38.dp) {
-            if (picks != null) picks = null else keyboard.endTranslation()
+    Bar {
+        BarButton(R.drawable.kb_back, stringResource(R.string.back), ground = palette.key) { if (picks != null) picks = null else keyboard.endTranslation() }
+        Row(Modifier.weight(1f).padding(end = 44.dp), Arrangement.Center, Alignment.CenterVertically) {
+            Side(interpreter.from, picks == true, Modifier.weight(1f, fill = false)) { picks = if (picks == true) null else true }
+            BarButton(R.drawable.ic_swap, stringResource(R.string.turn_round), size = 20.dp, onClick = interpreter::turnRound)
+            Side(interpreter.to, picks == false, Modifier.weight(1f, fill = false)) { picks = if (picks == false) null else false }
         }
-        Side(interpreter.from, picks == true, Modifier.weight(1f)) { picks = if (picks == true) null else true }
-        QuietButton(R.drawable.ic_swap, stringResource(R.string.turn_round), tint = palette.ink, area = 40.dp, onClick = interpreter::turnRound)
-        Side(interpreter.to, picks == false, Modifier.weight(1f)) { picks = if (picks == false) null else false }
     }
     val side = picks
     if (side != null) {
@@ -79,15 +82,10 @@ internal fun TranslatePanel(keyboard: ClipKeyboard, keys: Dp, letters: @Composab
 @Composable
 private fun Side(language: String, isOpen: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    Row(
-        modifier.padding(horizontal = 4.dp).height(38.dp).pressable(onClick = onClick)
-            .background(if (isOpen) palette.accentInk.copy(alpha = 0.24f).compositeOver(palette.ground) else palette.key, CircleShape).padding(horizontal = 12.dp),
-        Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-        Alignment.CenterVertically,
-    ) {
-        Words(Translation.nameOf(language), Modifier.weight(1f, fill = false), Type.label, lines = 1)
-        Symbol(R.drawable.ic_chevron_down, size = 15.dp)
-    }
+    Box(
+        modifier.height(ROUND).pressable(onClick = onClick).background(if (isOpen) palette.accent else palette.tonal, CircleShape).padding(horizontal = 16.dp),
+        Alignment.Center,
+    ) { Words(Translation.nameOf(language), style = Type.body.copy(fontSize = 14.5.sp, letterSpacing = 0.sp), color = if (isOpen) palette.onAccent else palette.ink, lines = 1) }
 }
 
 @Composable
@@ -95,13 +93,14 @@ private fun Input(interpreter: Interpreter) {
     val palette = LocalPalette.current
     val scroll = rememberScrollState()
     LaunchedEffect(interpreter.text, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Row(Modifier.fillMaxWidth().height(42.dp).background(palette.key, CircleShape).padding(start = 16.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    val ground = if (palette.isDark) Color.Black.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.6f)
+    Row(Modifier.fillMaxWidth().height(38.dp).background(ground, CircleShape).border(1.3.dp, palette.accentInk, CircleShape).padding(start = 15.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
             Words(interpreter.text.replace('\n', ' '), style = Type.body, lines = 1)
             Box(Modifier.padding(horizontal = 1.dp).width(2.dp).height(21.dp).background(palette.accentInk))
             if (interpreter.text.isEmpty()) Words(stringResource(R.string.translate_hint), style = Type.body, color = palette.ink3, lines = 1)
         }
-        if (interpreter.text.isNotEmpty()) QuietButton(R.drawable.ic_dismiss, stringResource(R.string.clear), size = 16.dp, area = 38.dp) { interpreter.change("") }
+        if (interpreter.text.isNotEmpty()) QuietButton(R.drawable.ic_dismiss, stringResource(R.string.clear), size = 16.dp, area = 34.dp) { interpreter.change("") }
     }
 }
 

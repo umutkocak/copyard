@@ -7,5 +7,7 @@ are the ones [Mozilla](https://github.com/mozilla/translations) made for Firefox
 python make.py <folder> [<address>]
 ```
 
-It puts the files into the folder, about 800 MB for all languages. Mozilla's servers are there for Firefox. So before a
-release, the files have to go to a place of our own, whose address is the second argument.
+It puts the files into the folder, about 900 MB for all languages. Mozilla's servers are there for Firefox, so the app
+takes them from a release of our own, whose address is the second argument:
+`https://github.com/umutkocak/copyard/releases/download/translation-models-1`. New models need a new release, such as
+`translation-models-2`, because nobody can change the files of one that is out. Put them into a draft first.

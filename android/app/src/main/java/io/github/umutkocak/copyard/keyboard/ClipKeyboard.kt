@@ -67,19 +67,15 @@ import io.github.umutkocak.copyard.core.Source
 import io.github.umutkocak.copyard.core.Stack
 import io.github.umutkocak.copyard.core.Translation
 import io.github.umutkocak.copyard.core.Way
-import io.github.umutkocak.copyard.core.labelOf
-import io.github.umutkocak.copyard.ui.Dark
 import io.github.umutkocak.copyard.ui.Palette
 import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-/**
- * What fits the text before the cursor. `token` is all of it since the last space, `guess` is about the word in
- * it, and `clip` begins like it.
- */
-data class Hints(val token: String = "", val guess: Guess = Guess(), val clip: Clip? = null, val emoji: String? = null)
+/** What fits the word before the cursor, or the next one. */
+data class Hints(val guess: Guess = Guess(), val emoji: String? = null)
 
 /** Somebody speaks. `level` is how loud, and `hasWords` says that something was understood. */
 data class Hearing(val level: Float = 0f, val hasWords: Boolean = false)
@@ -119,10 +115,36 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     var field by mutableStateOf(Field.Text)
         private set
 
-    var mode by mutableStateOf(Mode.Clips)
+    var mode by mutableStateOf(Mode.Letters)
 
     var hints by mutableStateOf(Hints())
         private set
+
+    /** What was copied last, for as long as one does not go on with something else. */
+    var copied by mutableStateOf<Clip?>(null)
+        private set
+
+    /** Takes back what was done last. It is only on offer for a moment. */
+    var undo by mutableStateOf<(() -> Unit)?>(null)
+        private set
+    private var forgetting: Job? = null
+
+    /** Somebody goes back and forth in what was written. */
+    var stepsBack by mutableStateOf(false)
+        private set
+
+    /** The clip that was offered last, and when it was copied. It is not offered again. */
+    private var offered = 0L to 0L
+
+    /** What was selected last, to tell a text that was cut from one that was copied. */
+    private var selected = ""
+
+    /** The field takes pictures. */
+    var takesPictures by mutableStateOf(false)
+        private set
+
+    /** The keys are out of the way while somebody speaks. */
+    var isFolded by mutableStateOf(false)
 
     /** What one hears, while somebody speaks. */
     var hearing by mutableStateOf<Hearing?>(null)
@@ -141,14 +163,15 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         private set
 
     val interpreter by lazy { Interpreter(this) }
-    val gifs by lazy { GifSearch(this) }
+    val gifs by lazy { GifSearch() }
+
     /** What other apps offer for this field, such as a password. They draw it themselves. */
     var fills by mutableStateOf(emptyList<View>())
         private set
     private var answers = 0
 
     /** The colors the keyboard has at the moment. */
-    var palette: Palette = Dark
+    var palette: Palette = KeyDark
     private val panel = Rect()
     private var needsSpace = false
     private var needsLarge = false
@@ -162,6 +185,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     /** The last space came with a word, so a comma takes its place. */
     private var hasOwnSpace = false
     private var looking: Job? = null
+    private var watching: Job? = null
 
     /** What was typed and what was made of it, until the next key. */
     private var lastFix: Pair<String, String>? = null
@@ -280,6 +304,8 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         field = fieldOf(info.inputType)
         hints = Hints()
         hasOwnSpace = false
+        selected = ""
+        takesPictures = takes("image/gif") || takes("image/png")
         enterIcon = when (info.imeOptions and (EditorInfo.IME_MASK_ACTION or EditorInfo.IME_FLAG_NO_ENTER_ACTION)) {
             EditorInfo.IME_ACTION_SEARCH -> R.drawable.kb_search
             EditorInfo.IME_ACTION_SEND -> R.drawable.kb_send
@@ -299,10 +325,18 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         mode = if (Prefs.opensClips) Mode.Clips else Mode.Letters
         hasVoice = Ear.isPossible(this) || voice() != null
         opened++
-        Clips.scope.launch { Shots.take(this@ClipKeyboard) }
+        Clips.scope.launch { if (Shots.take(this@ClipKeyboard)) offerNewest() }
         Lock.look()
         Presence.begin(this)
         take()
+        // What another device sends while one writes here is on offer like an own copy.
+        watching = Clips.scope.launch {
+            offerNewest()
+            Clips.changes.collectLatest {
+                delay(200)
+                offerNewest()
+            }
+        }
         if (wantsToSpeak && Ear.isAllowed(this)) speak()
         wantsToSpeak = false
     }
@@ -313,6 +347,8 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         isShown = false
         states.currentState = Lifecycle.State.CREATED
         looking?.cancel()
+        watching?.cancel()
+        goOnWriting()
         if (mode == Mode.Translate) interpreter.finish()
         hush()
         gifs.forget()
@@ -327,6 +363,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         super.onUpdateSelection(oldStart, oldEnd, newStart, newEnd, composingStart, composingEnd)
         cursor = newStart to newEnd
         hasSelection = newStart != newEnd
+        if (hasSelection && newEnd - newStart < MOST_TO_KEEP) selected = currentInputConnection?.getSelectedText(0)?.toString().orEmpty()
         lookAtSentence()
         lookForHints()
     }
@@ -368,26 +405,18 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
                 hints = Hints()
                 return@launch
             }
-            val token = lastToken(before)
             var guess = if (isForWords) Lexicon.guess(this@ClipKeyboard, languages, before) else Guess()
             if (guess.typed.isEmpty() && beginsSentence) {
                 // In a field for names, each word begins like a sentence.
                 val locale = Locale.forLanguageTag(language)
                 guess = guess.copy(words = guess.words.map { word -> large(word.take(1), locale) + word.drop(1) })
             }
-            hints = Hints(token, guess, hints.clip.takeIf { token.isNotEmpty() && token == hints.token })
+            hints = Hints(guess)
             if (Prefs.offersEmojis && isForWords) {
                 // The list of the emojis takes a moment the first time, and the words should not wait for it.
                 val emoji = EmojiBook.suggest(this@ClipKeyboard, language, guess.typed)
-                if (emoji != null && token == hints.token) hints = hints.copy(emoji = emoji)
+                if (emoji != null && guess == hints.guess) hints = hints.copy(emoji = emoji)
             }
-            if (token.length < 3 || Lock.isClosed) return@launch
-            delay(150)
-            val clip = Clips.find(token, Scope.All, 12).clips.firstOrNull {
-                val label = labelOf(it)
-                !it.isSecret && label.length > token.length && label.startsWith(token, ignoreCase = true)
-            }
-            if (token == hints.token) hints = hints.copy(clip = clip)
         }
     }
 
@@ -422,10 +451,81 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     private fun take() {
         Clips.scope.launch {
+            val before = Clips.find("", Scope.All, 1).clips.firstOrNull()
             val isNew = Board.take(this@ClipKeyboard, source()) == Board.Taken.Saved
+            if (!isNew) return@launch
             // The app is closed, so the other devices only hear of it if somebody tells them.
-            if (isNew && !isShown) Presence.visit(this@ClipKeyboard)
+            if (isShown) Board.last?.let { offerCopy(it, before) } else Presence.visit(this@ClipKeyboard)
         }
+    }
+
+    // What the bar offers after something was done.
+
+    /** It was copied while the keyboard is open, so it may be a mistake, and can be taken back. */
+    private suspend fun offerCopy(id: Long, before: Clip?) {
+        val detail = Clips.detail(id) ?: return
+        offered = id to detail.clip.copiedAt
+        copied = detail.clip
+        // The app needs a moment to take out what was cut.
+        delay(150)
+        val wasCut = detail.text == selected && !hasSelection && currentInputConnection?.getTextBeforeCursor(selected.length, 0)?.toString() != selected
+        offerUndo {
+            copied = null
+            if (wasCut) currentInputConnection?.commitText(detail.text, 1)
+            Clips.scope.launch {
+                // What was there before stays, even if it was copied once more now.
+                if (before == null || id > before.id) Clips.delete(listOf(id))
+                if (before != null && before.id != id) Board.put(this@ClipKeyboard, before)
+            }
+        }
+    }
+
+    /** A clip that is only a moment old is most likely the one the user opens the keyboard for. */
+    private suspend fun offerNewest() {
+        val clip = Clips.find("", Scope.All, 4).clips.maxByOrNull { it.copiedAt } ?: return
+        if (clip.id to clip.copiedAt == offered || System.currentTimeMillis() - clip.copiedAt > NEW_FOR || Lock.isClosed || field == Field.Secret) return
+        offered = clip.id to clip.copiedAt
+        copied = clip
+    }
+
+    private fun offerUndo(how: () -> Unit) {
+        forgetting?.cancel()
+        stepsBack = false
+        undo = {
+            undo = null
+            how()
+        }
+        forgetting = Clips.scope.launch {
+            delay(UNDO_FOR)
+            undo = null
+        }
+    }
+
+    /** Whoever goes on writing wants the words back. */
+    private fun goOnWriting() {
+        copied = null
+        undo = null
+        stepsBack = false
+    }
+
+    fun insertCopied() {
+        val clip = copied ?: return
+        goOnWriting()
+        insert(clip, isDone = false)
+    }
+
+    /** Takes back what was written last, in the app itself. */
+    fun stepBack() {
+        goOnWriting()
+        stepsBack = true
+        press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON)
+    }
+
+    fun stepOn() = press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
+
+    fun delete(clip: Clip) {
+        Clips.scope.launch { Clips.delete(listOf(clip.id)) }
+        offerUndo { Clips.scope.launch { Clips.restore(listOf(clip.id)) } }
     }
 
     // What the keys do.
@@ -473,6 +573,10 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         hush()
         currentInputConnection?.commitText(text, 1)
         hasOwnSpace = false
+        if (text.length < MOST_TO_KEEP) offerUndo {
+            val connection = currentInputConnection
+            if (connection?.getTextBeforeCursor(text.length, 0)?.toString() == text) connection.deleteSurroundingText(text.length, 0)
+        }
     }
 
     /** With another keyboard to go back to, this one leaves. A stack keeps it until the last part. */
@@ -520,7 +624,28 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         }
     }
 
-    fun insert(gif: Gif) {
+    /** A tap on a GIF or a sticker. Where both can be sent, the user says what a GIF should be. */
+    fun pick(gif: Gif) {
+        when {
+            gifs.isSticker && stickerKind != null -> sendSticker(gif)
+            !gifs.isSticker && stickerKind != null && gif.stickers.isNotEmpty() && takes("image/gif") -> gifs.asked = gif
+            else -> send(gif)
+        }
+    }
+
+    /** What the app calls a sticker, if it knows any. That of WhatsApp has a name of its own. */
+    private val stickerKind get() = listOf("image/webp.wasticker", "image/webp").firstOrNull { it in contentKinds }
+
+    fun sendSticker(gif: Gif) {
+        val kind = stickerKind ?: return send(gif)
+        Clips.scope.launch {
+            val file = Gifs.sticker(this@ClipKeyboard, gif)
+            if (file != null && commit(file, kind)) Prefs.useGif(gif, gifs.isSticker) else send(gif)
+        }
+    }
+
+    fun send(gif: Gif) {
+        Prefs.useGif(gif, gifs.isSticker)
         Clips.scope.launch {
             val kind = gif.files.keys.firstOrNull(::takes)
             if (kind != null && commit(Gifs.file(this@ClipKeyboard, gif, kind) ?: return@launch, kind)) return@launch
@@ -530,8 +655,9 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         }
     }
 
-    private fun takes(kind: String) =
-        currentInputEditorInfo?.let(EditorInfoCompat::getContentMimeTypes).orEmpty().any { ClipDescription.compareMimeTypes(kind, it) }
+    private val contentKinds get() = currentInputEditorInfo?.let(EditorInfoCompat::getContentMimeTypes).orEmpty()
+
+    private fun takes(kind: String) = contentKinds.any { ClipDescription.compareMimeTypes(kind, it) }
 
     private fun commit(uri: Uri, kind: String): Boolean {
         val (info, connection) = currentInputEditorInfo to currentInputConnection
@@ -548,6 +674,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     override fun type(text: String) {
         hush()
+        goOnWriting()
         val connection = currentInputConnection ?: return
         if (text.length == 1 && !text[0].isLetterOrDigit() && text != "'") finishWord(connection) else lastFix = null
         // After a word in one go, the next one begins by itself.
@@ -572,6 +699,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     override fun space() {
         hush()
+        goOnWriting()
         val connection = currentInputConnection ?: return
         finishWord(connection)
         glided = null
@@ -593,6 +721,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     override fun erase() {
         hush()
+        goOnWriting()
         hasOwnSpace = false
         spaceAt = 0
         val whole = glided
@@ -610,7 +739,10 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
             refused = typed
             return
         }
+        // A whole piece of text is gone with one touch, so there is a way back.
+        val gone = if (hasSelection) currentInputConnection?.getSelectedText(0)?.toString().orEmpty() else ""
         sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        if (gone.length in 2 until MOST_TO_KEEP) offerUndo { currentInputConnection?.commitText(gone, 1) }
     }
 
     override fun around(): Around? {
@@ -724,14 +856,14 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
             val word = words.firstOrNull() ?: return@launch
             looking?.cancel()
             if (!isOver) {
-                hints = Hints(guess = Guess(words = words))
+                hints = Hints(Guess(words = words))
                 return@launch
             }
             if (glided != null) learn(before)
             connection.commitText((if (needsSpace) " " else "") + word, 1)
             glided = word
             hasOwnSpace = false
-            hints = Hints(word, Guess(word, words.drop(1)))
+            hints = Hints(Guess(word, words.drop(1)))
         }
     }
 
@@ -743,7 +875,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
             refused = word
             currentInputConnection?.getTextBeforeCursor(90, 0)?.let { learn(it.toString()) }
         }
-        replace(guess.typed, word, hasSpace = true)
+        replace(guess.typed, word)
         currentInputConnection?.getTextBeforeCursor(90, 0)?.let { learn(it.toString()) }
     }
 
@@ -766,23 +898,15 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         Prefs.useEmoji(emoji)
     }
 
-    fun complete(clip: Clip) {
-        val token = hints.token
-        Clips.scope.launch {
-            replace(token, Clips.detail(clip.id)?.text ?: return@launch, hasSpace = false)
-            Clips.used(clip.id)
-        }
-    }
-
-    private fun replace(typed: String, text: String, hasSpace: Boolean) {
+    private fun replace(typed: String, text: String) {
         val connection = currentInputConnection ?: return
         // The cursor may be somewhere else by now.
         if (connection.getTextBeforeCursor(typed.length, 0)?.toString() != typed) return
         connection.beginBatchEdit()
         connection.deleteSurroundingText(typed.length, 0)
-        connection.commitText(if (hasSpace) "$text " else text, 1)
+        connection.commitText("$text ", 1)
         connection.endBatchEdit()
-        hasOwnSpace = hasSpace
+        hasOwnSpace = true
         hints = Hints()
     }
 
@@ -845,6 +969,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     fun hush() {
         if (hearing == null) return
         hearing = null
+        isFolded = false
         ear.stop()
         currentInputConnection?.finishComposingText()
     }
@@ -896,6 +1021,13 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         return runCatching { switchInputMethod(usual.id) }.isSuccess
     }
 }
+
+/** How long a copy is new enough to be offered, and how long something can be taken back. In milliseconds. */
+private const val NEW_FOR = 3 * 60_000L
+private const val UNDO_FOR = 7_000L
+
+/** More than that is not worth being kept for a way back. */
+private const val MOST_TO_KEEP = 20_000
 
 /** More than that would keep the phone busy for too long. */
 private const val MOST_TO_TRANSLATE = 3_000

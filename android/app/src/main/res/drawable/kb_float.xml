@@ -1,9 +1,8 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-    <group android:translateY="960">
-        <path android:fillColor="#FF000000" android:pathData="M162.87-151.87q-37.78 0-64.39-26.61t-26.61-64.39v-474.26q0-37.78 26.61-64.39t64.39-26.61h634.26q37.78 0 64.39 26.61t26.61 64.39v474.26q0 37.78-26.61 64.39t-64.39 26.61H162.87Zm0-91h634.26v-474.26H162.87v474.26Zm0 0v-474.26 474.26Zm319.76-194.26h229q19.15 0 32.33-13.17 13.17-13.18 13.17-32.33v-149q0-19.15-13.17-32.33-13.18-13.17-32.33-13.17h-229q-19.15 0-32.33 13.17-13.17 13.18-13.17 32.33v149q0 19.15 13.17 32.33 13.18 13.17 32.33 13.17Zm34.5-80v-80h160v80h-160Z" />
-    </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M5.2,3.3H18.7A2.1,2.1 0 0 1 20.8,5.4V15A2.1,2.1 0 0 1 18.7,17.1H5.2A2.1,2.1 0 0 1 3.1,15V5.4A2.1,2.1 0 0 1 5.2,3.3Z" />
+    <path android:fillColor="#FF000000" android:pathData="M6.20,7.50h1.9v1.9h-1.9zM6.20,10.20h1.9v1.9h-1.9zM9.42,7.50h1.9v1.9h-1.9zM9.42,10.20h1.9v1.9h-1.9zM12.65,7.50h1.9v1.9h-1.9zM12.65,10.20h1.9v1.9h-1.9zM15.87,7.50h1.9v1.9h-1.9zM15.87,10.20h1.9v1.9h-1.9zM8.7,13.4H15.3V14.9H8.7ZM4.6,20.2H19.4V21.8H4.6Z" />
 </vector>

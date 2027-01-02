@@ -37,6 +37,3 @@ private fun Char.isPartOfWord() = !isWhitespace() && this !in ".,;:!?()[]{}\"/\\
 
 /** What somebody writes at the end of a text, as long as it can still become something longer. */
 internal fun lastWord(before: String): String = before.takeLastWhile { it.isLetter() || it == '\'' || it == '’' }.trimStart('\'', '’')
-
-/** The same, but with everything that belongs to an address. */
-internal fun lastToken(before: String): String = before.takeLastWhile { !it.isWhitespace() }

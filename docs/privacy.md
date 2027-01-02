@@ -132,13 +132,14 @@ what its app marks as private. What else it does with your words:
 - **Passwords.** What a password manager or Android offers for a field is shown over the letters, but those apps draw it
   themselves. Copyard does not get to know what it is.
 - **Translation** is done on the phone, with the models Mozilla made for Firefox. Only when you ask for a language, its
-  models are loaded from the internet.
+  models are loaded from the page of Copyard at GitHub, which sees your internet address like every website.
 - **Speaking.** The speech recognition of the phone listens, in most cases the one of Google. Copyard takes the one that
   works without the internet if the phone has it for your language. Otherwise, what you say can go to the maker of the
   speech recognition, as with any other keyboard. Copyard stores no sound.
 - **GIFs and stickers** come from [KLIPY](https://klipy.com), but only after you have agreed. KLIPY gets what you search
   for and the language of the phone, and sees your internet address. It hears nothing else you type, and Copyard sends
-  nothing that says who you are.
+  nothing that says who you are. The key with which Copyard asks is the same for everybody, unless you enter your own.
+  What you sent last is only remembered on the phone.
 
 If you turn on “Save screenshots”, every new screenshot of the phone becomes a clip, also on your other devices. Android
 has no permission for screenshots alone, so it asks for all pictures. Copyard only looks into the folder with the

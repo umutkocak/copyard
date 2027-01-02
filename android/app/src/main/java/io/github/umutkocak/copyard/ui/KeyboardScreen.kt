@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,8 @@ import io.github.umutkocak.copyard.core.Lexicon
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Translation
 import io.github.umutkocak.copyard.keyboard.GetLanguages
+import io.github.umutkocak.copyard.keyboard.KeyDark
+import io.github.umutkocak.copyard.keyboard.KeyLight
 import io.github.umutkocak.copyard.keyboard.KeyboardPicture
 import io.github.umutkocak.copyard.keyboard.Layout
 import io.github.umutkocak.copyard.keyboard.Sample
@@ -53,7 +56,7 @@ import kotlin.math.roundToInt
 private enum class KeyboardState { Off, On, Chosen }
 
 /** The pages behind the one with the list of them. */
-private enum class Page { Letters, Habits, Look, Words, Own, Clips, Translation }
+private enum class Page { Letters, Habits, Look, Words, Own, Clips, Translation, Pictures, Glide }
 
 private fun keyboardState(context: Context): KeyboardState {
     val methods = context.getSystemService<InputMethodManager>()?.enabledInputMethodList.orEmpty()
@@ -65,8 +68,14 @@ private fun keyboardState(context: Context): KeyboardState {
     }
 }
 
+/** The settings of the keyboard look like the keyboard. */
 @Composable
-fun KeyboardScreen(onBack: () -> Unit) {
+fun KeyboardScreen(onBack: () -> Unit) = CopyardTheme(if (isDarkNow()) KeyDark else KeyLight) {
+    CompositionLocalProvider(LocalLetters provides GoogleSans) { KeyboardPages(onBack) }
+}
+
+@Composable
+private fun KeyboardPages(onBack: () -> Unit) {
     var page by rememberSaveable { mutableStateOf<Page?>(null) }
     BackHandler(page != null) { page = null }
     val back = { page = null }
@@ -79,6 +88,8 @@ fun KeyboardScreen(onBack: () -> Unit) {
         Page.Own -> Screen(stringResource(R.string.own_words), back) { OwnWordsPage() }
         Page.Clips -> Screen(stringResource(R.string.pasting), back) { ClipsPage() }
         Page.Translation -> Screen(stringResource(R.string.translation), back) { TranslationPage() }
+        Page.Glide -> Screen(stringResource(R.string.glides), back) { GlidePage() }
+        Page.Pictures -> Screen(stringResource(R.string.gifs), back) { PicturesPage() }
     }
 }
 
@@ -121,20 +132,19 @@ private fun Overview(onBack: () -> Unit, onOpen: (Page) -> Unit) {
             }
         }
         Sheet {
-            Link(R.string.layout, R.drawable.ic_globe, Page.Letters, layout.title)
-            Link(R.string.habits, R.drawable.ic_settings, Page.Habits)
-            Link(R.string.theme, R.drawable.ic_palette, Page.Look)
+            Link(R.string.layout, R.drawable.kb_globe, Page.Letters, listOfNotNull(layout.title, Prefs.secondLanguage?.takeIf { it != layout.language }?.let(Translation::nameOf)).joinToString(" · "))
+            Link(R.string.habits, R.drawable.kb_tune, Page.Habits)
+            Link(R.string.theme, R.drawable.kb_theme, Page.Look)
         }
         Sheet {
-            Link(R.string.offers_words, R.drawable.ic_text_cursor, Page.Words)
-            Link(R.string.own_words, R.drawable.ic_book, Page.Own)
-            Link(R.string.translation, R.drawable.ic_translate, Page.Translation)
+            Link(R.string.offers_words, R.drawable.kb_spelling, Page.Words)
+            Link(R.string.glides, R.drawable.kb_gesture, Page.Glide)
+            Link(R.string.translation, R.drawable.kb_translate, Page.Translation)
+            Link(R.string.gifs, R.drawable.kb_emoji, Page.Pictures)
         }
         Sheet(note = stringResource(R.string.typing_note)) {
-            Link(R.string.pasting, R.drawable.ic_clipboard, Page.Clips)
-            if (Gifs.isPossible) {
-                Line(stringResource(R.string.gifs), help = stringResource(R.string.gifs_notice), icon = R.drawable.ic_gif) { Switch(Prefs.allowsGifs, Prefs::changeAllowsGifs) }
-            }
+            Link(R.string.pasting, R.drawable.kb_clipboard, Page.Clips)
+            Link(R.string.own_words, R.drawable.kb_words, Page.Own)
         }
     }
 }
@@ -170,7 +180,7 @@ private fun HabitsPage() {
     fun Toggle(title: Int, isOn: Boolean, onChange: (Boolean) -> Unit, help: Int? = null) = Line(stringResource(title), help = help?.let { stringResource(it) }) { Switch(isOn, onChange) }
     Sheet {
         Toggle(R.string.digits, Prefs.hasDigits, Prefs::changeDigits)
-        Toggle(R.string.glides, Prefs.glides, Prefs::changeGlides, R.string.glides_help)
+        Toggle(R.string.emoji_key, Prefs.hasEmojiKey, Prefs::changeHasEmojiKey)
         Toggle(R.string.auto_caps, Prefs.raisesLetters, Prefs::changeRaisesLetters)
         Toggle(R.string.double_space, Prefs.makesStops, Prefs::changeMakesStops)
     }
@@ -181,9 +191,19 @@ private fun HabitsPage() {
     }
     Sheet {
         Measure(stringResource(R.string.key_size), Prefs.rowHeight, Prefs.ROWS, Prefs::changeRowHeight)
+        Measure(stringResource(R.string.letter_size, Prefs.letterSize), Prefs.letterSize, 75..125, Prefs::changeLetterSize)
         Measure(stringResource(R.string.raise), Prefs.raise, Prefs.RAISES, Prefs::changeRaise)
         Measure(stringResource(R.string.hold_after, Prefs.holdAfter), Prefs.holdAfter, 150..700, Prefs::changeHoldAfter)
     }
+}
+
+/** What a finger can do without being lifted. */
+@Composable
+private fun GlidePage() = Sheet {
+    Line(stringResource(R.string.glides), help = stringResource(R.string.glides_help)) { Switch(Prefs.glides, Prefs::changeGlides) }
+    Line(stringResource(R.string.trail)) { Switch(Prefs.showsTrail, Prefs::changeShowsTrail) }
+    Line(stringResource(R.string.swipe_erase), help = stringResource(R.string.swipe_erase_help)) { Switch(Prefs.swipesErase, Prefs::changeSwipesErase) }
+    Line(stringResource(R.string.swipe_cursor), help = stringResource(R.string.swipe_cursor_help)) { Switch(Prefs.swipesCursor, Prefs::changeSwipesCursor) }
 }
 
 /** The looks of the keyboard: of Copyard, one color, a run of colors, or an own picture. */
@@ -281,6 +301,22 @@ private fun OwnWordsPage() {
             }
             isSure = !isSure
         })
+    }
+}
+
+/** Everybody has the same key for KLIPY, unless they enter one of their own. */
+@Composable
+private fun PicturesPage() {
+    var key by remember { mutableStateOf(TextFieldValue(Prefs.gifKey)) }
+    Sheet(note = stringResource(R.string.gif_key_help)) {
+        if (Gifs.isPossible) Line(stringResource(R.string.show_gifs), help = stringResource(R.string.gifs_notice)) { Switch(Prefs.allowsGifs, Prefs::changeAllowsGifs) }
+        Part {
+            Line(stringResource(R.string.gif_key))
+            Field(key, "klipy.com", Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                key = it
+                Prefs.changeGifKey(it.text)
+            }
+        }
     }
 }
 

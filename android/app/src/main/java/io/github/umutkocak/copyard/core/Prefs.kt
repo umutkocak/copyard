@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import org.json.JSONArray
 
 /** What only concerns the look and the habits on this phone. The rest is in the core. */
 object Prefs {
@@ -15,8 +16,8 @@ object Prefs {
     /** Where the keyboard stands. */
     enum class Stand { Full, Left, Right, Floating }
 
-    const val ROW = 50
-    val ROWS = 40..66
+    const val ROW = 47
+    val ROWS = 38..62
     val RAISES = 0..140
 
     private lateinit var store: SharedPreferences
@@ -126,8 +127,41 @@ object Prefs {
     var allowsGifs by mutableStateOf(false)
         private set
 
+    /** A key for KLIPY of the user, for those who do not want to share the one of Copyard. */
+    var gifKey by mutableStateOf("")
+        private set
+
+    /** The GIFs or the stickers that were sent last, the newest first. */
+    fun recentGifs(areStickers: Boolean): List<Gif> = runCatching {
+        JSONArray(store.getString(if (areStickers) "recent_stickers" else "recent_gifs", "[]")).let { list -> (0 until list.length()).map { Gif.of(list.getJSONObject(it)) } }
+    }.getOrDefault(emptyList())
+
+    /** The order of the tools in the bar and the menu of the keyboard, by their names. */
+    var tools by mutableStateOf(emptyList<String>())
+        private set
+
     /** A finger can go over the letters of a word without being lifted. */
     var glides by mutableStateOf(true)
+        private set
+
+    /** The way of a finger that glides can be seen. */
+    var showsTrail by mutableStateOf(true)
+        private set
+
+    /** A swipe from the delete key takes away whole words. */
+    var swipesErase by mutableStateOf(true)
+        private set
+
+    /** A swipe over the space bar moves the cursor. */
+    var swipesCursor by mutableStateOf(true)
+        private set
+
+    /** There is a key for the emojis beside the space bar. */
+    var hasEmojiKey by mutableStateOf(true)
+        private set
+
+    /** How large the letters on the keys are, in percent. */
+    var letterSize by mutableIntStateOf(100)
         private set
 
     /** Each key makes a sound. */
@@ -188,25 +222,32 @@ object Prefs {
         hasLock = store.getBoolean("lock", false)
         goesOn = store.getBoolean("goes_on", true)
         layout = store.getString("layout", null)
-        rowHeight = store.getInt("row_height", ROW).coerceIn(ROWS)
-        raise = store.getInt("raise", 0).coerceIn(RAISES)
-        stand = Stand.entries.getOrElse(store.getInt("stand", 0)) { Stand.Full }
+        rowHeight = store.getInt("row", ROW).coerceIn(ROWS)
+        raise = store.getInt("lift", 0).coerceIn(RAISES)
+        stand = Stand.entries.getOrElse(store.getInt("side", 0)) { Stand.Full }
         floatsAt = store.getFloat("float_x", 0.5f) to store.getFloat("float_y", 0.8f)
-        hasDigits = store.getBoolean("digits", true)
+        hasDigits = store.getBoolean("number_row", true)
         vibrates = store.getBoolean("vibrates", true)
         learns = store.getBoolean("learns", true)
         corrects = store.getBoolean("corrects", false)
         allowsGifs = store.getBoolean("gifs", false)
+        gifKey = store.getString("gif_key", null).orEmpty()
+        tools = store.getString("tools", null).orEmpty().split(' ').filter(String::isNotEmpty)
         glides = store.getBoolean("glides", true)
         sounds = store.getBoolean("sounds", false)
+        showsTrail = store.getBoolean("trail", true)
+        swipesErase = store.getBoolean("swipe_erase", true)
+        swipesCursor = store.getBoolean("swipe_cursor", true)
+        hasEmojiKey = store.getBoolean("emoji_key", true)
+        letterSize = store.getInt("letter_size", 100)
         hasBubble = store.getBoolean("bubble", true)
         raisesLetters = store.getBoolean("auto_caps", true)
         makesStops = store.getBoolean("double_space", true)
-        hasBorders = store.getBoolean("borders", true)
+        hasBorders = store.getBoolean("key_borders", true)
         offersEmojis = store.getBoolean("offers_emojis", true)
         holdAfter = store.getInt("hold_after", 330)
         secondLanguage = store.getString("second_language", null)
-        theme = store.getString("theme", null) ?: "auto"
+        theme = store.getString("colors", null) ?: "auto"
         cover = store.getInt("cover", 35)
         offersWords = store.getBoolean("offers_words", true)
         tone = store.getInt("tone", 0)
@@ -256,17 +297,17 @@ object Prefs {
 
     fun changeRowHeight(new: Int) {
         rowHeight = new.coerceIn(ROWS)
-        store.edit { putInt("row_height", rowHeight) }
+        store.edit { putInt("row", rowHeight) }
     }
 
     fun changeRaise(new: Int) {
         raise = new.coerceIn(RAISES)
-        store.edit { putInt("raise", raise) }
+        store.edit { putInt("lift", raise) }
     }
 
     fun changeStand(new: Stand) {
         stand = new
-        store.edit { putInt("stand", new.ordinal) }
+        store.edit { putInt("side", new.ordinal) }
     }
 
     fun changeFloatsAt(x: Float, y: Float) {
@@ -276,7 +317,7 @@ object Prefs {
 
     fun changeDigits(on: Boolean) {
         hasDigits = on
-        store.edit { putBoolean("digits", on) }
+        store.edit { putBoolean("number_row", on) }
     }
 
     fun changeVibrates(on: Boolean) {
@@ -304,9 +345,49 @@ object Prefs {
         store.edit { putBoolean("gifs", on) }
     }
 
+    fun changeGifKey(new: String) {
+        gifKey = new.filter(Char::isLetterOrDigit)
+        store.edit { putString("gif_key", gifKey) }
+    }
+
+    fun useGif(gif: Gif, isSticker: Boolean) {
+        val all = listOf(gif) + recentGifs(isSticker).filter { it.slug != gif.slug }
+        store.edit { putString(if (isSticker) "recent_stickers" else "recent_gifs", JSONArray(all.take(30).map(Gif::toJson)).toString()) }
+    }
+
+    fun changeTools(new: List<String>) {
+        tools = new
+        store.edit { putString("tools", new.joinToString(" ")) }
+    }
+
     fun changeGlides(on: Boolean) {
         glides = on
         store.edit { putBoolean("glides", on) }
+    }
+
+    fun changeShowsTrail(on: Boolean) {
+        showsTrail = on
+        store.edit { putBoolean("trail", on) }
+    }
+
+    fun changeSwipesErase(on: Boolean) {
+        swipesErase = on
+        store.edit { putBoolean("swipe_erase", on) }
+    }
+
+    fun changeSwipesCursor(on: Boolean) {
+        swipesCursor = on
+        store.edit { putBoolean("swipe_cursor", on) }
+    }
+
+    fun changeHasEmojiKey(on: Boolean) {
+        hasEmojiKey = on
+        store.edit { putBoolean("emoji_key", on) }
+    }
+
+    fun changeLetterSize(new: Int) {
+        letterSize = new
+        store.edit { putInt("letter_size", new) }
     }
 
     fun changeSounds(on: Boolean) {
@@ -331,7 +412,7 @@ object Prefs {
 
     fun changeHasBorders(on: Boolean) {
         hasBorders = on
-        store.edit { putBoolean("borders", on) }
+        store.edit { putBoolean("key_borders", on) }
     }
 
     fun changeOffersEmojis(on: Boolean) {
@@ -351,7 +432,7 @@ object Prefs {
 
     fun changeTheme(new: String) {
         theme = new
-        store.edit { putString("theme", new) }
+        store.edit { putString("colors", new) }
     }
 
     fun changeCover(new: Int) {

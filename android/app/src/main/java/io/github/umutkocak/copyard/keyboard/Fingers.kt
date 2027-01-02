@@ -6,12 +6,14 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import io.github.umutkocak.copyard.core.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Where the keys write: into the field of an app, or into the search. */
 interface Writer {
@@ -78,9 +80,14 @@ internal class Caps {
     }
 }
 
-/** What comes up over a key that is held. */
-internal data class Popup(val spot: Spot, val options: List<String>, val chosen: Int, val left: Float, val cell: Float) {
-    fun at(x: Float) = copy(chosen = ((x - left) / cell).toInt().coerceIn(options.indices))
+/** What comes up over a key that is held, in one line or in two. */
+internal data class Popup(val spot: Spot, val options: List<String>, val chosen: Int, val left: Float, val cell: Float, val columns: Int = options.size) {
+    /** `up` says how many lines the finger has gone up since it was put down. */
+    fun at(x: Float, up: Int): Popup {
+        val line = (options.size - 1) / columns - up
+        val column = ((x - left) / cell).toInt().coerceIn(0, columns - 1)
+        return copy(chosen = (line.coerceAtLeast(0) * columns + column).coerceIn(options.indices))
+    }
 }
 
 /** Lengths in pixels of this screen. */
@@ -169,11 +176,11 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
             }
             Act.Shift -> if (!writer.recase(locale)) caps.press(writer, now)
             // The keys change at once, so that one can already aim at the next.
-            Act.Signs, Act.MoreSigns, Act.Letters -> {
+            Act.Signs, Act.MoreSigns, Act.Numbers, Act.Letters -> {
                 finger.isSpent = true
                 onAct(spot.key.act, false)
             }
-            Act.Enter, Act.Emoji, Act.Globe -> {}
+            Act.Enter, Act.Emoji -> {}
         }
     }
 
@@ -187,13 +194,24 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
     private fun open(finger: Finger) {
         val spot = finger.spot
         val options = spot.key.more.map(::shown)
+        if (spot.key.lines > 1) {
+            val columns = (options.size + spot.key.lines - 1) / spot.key.lines
+            val cell = minOf(lengths.cell * 0.85f, width / columns)
+            val left = (spot.middle - cell * (spot.key.first % columns + 0.5f)).coerceIn(0f, width - cell * columns)
+            show(finger, Popup(spot, options, spot.key.first, left, cell, columns))
+            return
+        }
         val cell = minOf(lengths.cell, width / options.size)
         // The first one is right above the finger. The others go to where there is room.
         val right = spot.middle - cell / 2
         val fits = right + cell * options.size <= width
         val left = if (fits) right else spot.middle + cell / 2 - cell * options.size
+        show(finger, Popup(spot, if (fits) options else options.reversed(), if (fits) 0 else options.lastIndex, left.coerceIn(0f, width - cell * options.size), cell))
+    }
+
+    private fun show(finger: Finger, what: Popup) {
         held = finger
-        popup = Popup(spot, if (fits) options else options.reversed(), if (fits) 0 else options.lastIndex, left.coerceIn(0f, width - cell * options.size), cell)
+        popup = what
         preview = null
         onTap(true)
     }
@@ -201,7 +219,7 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
     fun move(id: Long, x: Float, y: Float) {
         val finger = fingers[id] ?: return
         if (finger === held) {
-            if (abs(x - finger.x) > lengths.slip) popup = popup?.at(x)
+            if (abs(x - finger.x) > lengths.slip || abs(y - finger.y) > lengths.slip) popup = popup?.at(x, ((finger.y - y) / lengths.cell).roundToInt().coerceAtLeast(0))
             return
         }
         if (finger === glider) {
@@ -227,10 +245,10 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
                     hold(finger)
                 }
             }
-            Act.Space -> swipe(finger, if (abs(dx) > lengths.swipe || finger.isSwipe) (dx / lengths.step).toInt() else 0) { around, steps ->
+            Act.Space -> if (Prefs.swipesCursor) swipe(finger, if (abs(dx) > lengths.swipe || finger.isSwipe) (dx / lengths.step).toInt() else 0) { around, steps ->
                 around.step(steps).let { writer.stand(it, it) }
             }
-            Act.Erase -> swipe(finger, if (dx < -lengths.swipe || finger.isSwipe) (-dx / lengths.word).toInt().coerceAtLeast(0) else 0) { around, words ->
+            Act.Erase -> if (Prefs.swipesErase) swipe(finger, if (dx < -lengths.swipe || finger.isSwipe) (-dx / lengths.word).toInt().coerceAtLeast(0) else 0) { around, words ->
                 writer.stand(around.back(words), around.step(0))
             }
             else -> {}

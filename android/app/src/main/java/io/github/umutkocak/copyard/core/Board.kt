@@ -26,6 +26,10 @@ object Board {
 
     enum class Taken { Saved, Nothing, Private }
 
+    /** The number of the clip that was taken from the clipboard last. */
+    var last: Long? = null
+        private set
+
     /**
      * Keeps what was copied last, unless that was done before. Android only lets the app in front and the
      * chosen keyboard see it.
@@ -43,7 +47,8 @@ object Board {
         // From here on Android may tell the user that Copyard has read the clipboard.
         val clip = runCatching { board.primaryClip }.getOrNull() ?: return Taken.Nothing
         Prefs.lastCopy = description.timestamp
-        return if (keep(context, clip, source, isAsked) != null) Taken.Saved else Taken.Nothing
+        last = keep(context, clip, source, isAsked)
+        return if (last != null) Taken.Saved else Taken.Nothing
     }
 
     /** Stores what is in `clip`. Returns the number of the last clip. */

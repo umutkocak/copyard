@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -47,14 +48,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Prefs.Stand
 import io.github.umutkocak.copyard.ui.LocalPalette
 import io.github.umutkocak.copyard.ui.QuietButton
-import io.github.umutkocak.copyard.ui.RoundButton
 import io.github.umutkocak.copyard.ui.Symbol
+import io.github.umutkocak.copyard.ui.Type
+import io.github.umutkocak.copyard.ui.Words
+import io.github.umutkocak.copyard.ui.pressable
 import kotlin.math.roundToInt
+
+/** Between the keys and what Android has below them. */
+private val FOOT = 6.dp
 
 /** Where the keyboard stands: over the whole width, on the side of one thumb, or floating over the app. */
 @Composable
@@ -72,21 +79,24 @@ internal fun Frame(keyboard: ClipKeyboard, isLow: Boolean, content: @Composable 
     val backdrop = LocalBackdrop.current
     val picture = if (backdrop == Backdrop.Picture) KeyboardPicture.get(LocalContext.current) else null
     Box(Modifier.backdrop(palette.ground, backdrop, picture)) {
-        Row(Modifier.fillMaxWidth().padding(bars).padding(bottom = if (isLow) 0.dp else Prefs.raise.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bars).padding(bottom = if (isLow) 0.dp else FOOT + Prefs.raise.dp), verticalAlignment = Alignment.CenterVertically) {
             val isNarrow = !isLow && stand != Stand.Full
-            if (isNarrow && stand == Stand.Right) Side(Stand.Left, R.drawable.ic_chevron_left)
+            if (isNarrow && stand == Stand.Right) Side(keyboard, Stand.Left, R.drawable.kb_left)
             Box(Modifier.weight(1f)) { content() }
-            if (isNarrow && stand == Stand.Left) Side(Stand.Right, R.drawable.ic_chevron_right)
+            if (isNarrow && stand == Stand.Left) Side(keyboard, Stand.Right, R.drawable.kb_right)
         }
     }
 }
 
-/** What is beside a keyboard for one hand: the whole width again, or the other hand. */
+/** What is beside a keyboard for one hand: the whole width again, the other hand, or another size. */
 @Composable
-private fun Side(other: Stand, icon: Int) {
-    Column(Modifier.width(58.dp), Arrangement.spacedBy(26.dp), Alignment.CenterHorizontally) {
-        QuietButton(R.drawable.ic_maximize, stringResource(R.string.whole_width), tint = LocalPalette.current.ink, size = 25.dp, area = 48.dp) { Prefs.changeStand(Stand.Full) }
-        QuietButton(icon, stringResource(R.string.other_side), tint = LocalPalette.current.ink, size = 25.dp, area = 48.dp) { Prefs.changeStand(other) }
+private fun Side(keyboard: ClipKeyboard, other: Stand, icon: Int) {
+    val palette = LocalPalette.current
+    val circle = Modifier.background(palette.key, CircleShape)
+    Column(Modifier.width(72.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+        QuietButton(R.drawable.kb_expand, stringResource(R.string.whole_width), circle, palette.ink, 21.dp, 36.dp) { Prefs.changeStand(Stand.Full) }
+        QuietButton(icon, stringResource(R.string.other_side), circle, palette.ink, 22.dp, 36.dp) { Prefs.changeStand(other) }
+        QuietButton(R.drawable.kb_resize, stringResource(R.string.resize), circle, palette.ink, 21.dp, 36.dp) { keyboard.mode = Mode.Resize }
     }
 }
 
@@ -152,7 +162,7 @@ private fun Modifier.dragOnScreen(onMove: (Float, Float) -> Unit): Modifier = co
     }
 }
 
-/** Over the letters: the upper edge makes the keys higher or lower, and the middle lifts the whole keyboard. */
+/** Over the letters: the upper edge makes the keys higher or lower, and the middle or the lower edge lifts them all. */
 @Composable
 internal fun ResizeFrame(modifier: Modifier, onDone: () -> Unit) {
     val palette = LocalPalette.current
@@ -160,43 +170,59 @@ internal fun ResizeFrame(modifier: Modifier, onDone: () -> Unit) {
     // Whole dp would lose the small steps of a slow finger.
     var row by remember { mutableFloatStateOf(Prefs.rowHeight.toFloat()) }
     var raise by remember { mutableFloatStateOf(Prefs.raise.toFloat()) }
-    val rows = 4 + if (hasDigits()) DIGITS_ROW else 0f
+    val rows = rows()
+    // A floating one goes anywhere by its own handle.
+    val canRise = Prefs.stand != Stand.Floating
+    val lift = { _: Float, dy: Float ->
+        raise = (raise - dy / density).coerceIn(Prefs.RAISES.first.toFloat(), Prefs.RAISES.last.toFloat())
+        if (raise.roundToInt() != Prefs.raise) Prefs.changeRaise(raise.roundToInt())
+    }
     Box(
         // The keys below rest for now.
         modifier.pointerInput(Unit) {}
-            .background(palette.ground.copy(alpha = 0.86f))
-            .border(2.dp, palette.accentInk, RoundedCornerShape(14.dp)),
+            .background(palette.ground.copy(alpha = 0.72f), FRAME)
+            .border(2.dp, palette.accentInk, FRAME),
     ) {
-        val height = stringResource(R.string.key_size)
-        Box(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(44.dp).semantics { contentDescription = height }.dragOnScreen { _, dy ->
-                row = (row - dy / density / rows).coerceIn(Prefs.ROWS.first.toFloat(), Prefs.ROWS.last.toFloat())
-                if (row.roundToInt() != Prefs.rowHeight) Prefs.changeRowHeight(row.roundToInt())
-            },
-            Alignment.TopCenter,
-        ) { Box(Modifier.padding(top = 9.dp).width(64.dp).height(6.dp).background(palette.accentInk, CircleShape)) }
-        Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(26.dp), Alignment.CenterVertically) {
-            RoundButton(R.drawable.ic_reset, stringResource(R.string.reset)) {
+        Handle(Alignment.TopCenter, stringResource(R.string.key_size)) { _, dy ->
+            row = (row - dy / density / rows).coerceIn(Prefs.ROWS.first.toFloat(), Prefs.ROWS.last.toFloat())
+            if (row.roundToInt() != Prefs.rowHeight) Prefs.changeRowHeight(row.roundToInt())
+        }
+        val rise = stringResource(R.string.raise)
+        if (canRise) Handle(Alignment.BottomCenter, rise, lift)
+        Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Pill(R.drawable.kb_reset, stringResource(R.string.reset)) {
                 row = Prefs.ROW.toFloat()
                 raise = 0f
                 Prefs.changeRowHeight(Prefs.ROW)
                 Prefs.changeRaise(0)
             }
-            // A floating one goes anywhere by its own handle.
-            val lift = stringResource(R.string.raise)
-            if (Prefs.stand != Stand.Floating) Box(
-                Modifier.size(66.dp).semantics { contentDescription = lift }.dragOnScreen { _, dy ->
-                    raise = (raise - dy / density).coerceIn(Prefs.RAISES.first.toFloat(), Prefs.RAISES.last.toFloat())
-                    if (raise.roundToInt() != Prefs.raise) Prefs.changeRaise(raise.roundToInt())
-                }.background(palette.accent, CircleShape),
-                Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Symbol(R.drawable.ic_arrow_up, tint = palette.onAccent)
-                    Symbol(R.drawable.ic_arrow_down, tint = palette.onAccent)
+            if (canRise) {
+                Box(Modifier.size(42.dp).semantics { contentDescription = rise }.dragOnScreen(lift).background(palette.ground, CircleShape), Alignment.Center) {
+                    Symbol(R.drawable.kb_move, tint = palette.ink, size = 22.dp)
                 }
             }
-            RoundButton(R.drawable.ic_check, stringResource(R.string.done), onClick = onDone)
+            Pill(R.drawable.kb_done, stringResource(R.string.done), onDone)
         }
+    }
+}
+
+private val FRAME = RoundedCornerShape(24.dp)
+
+@Composable
+private fun BoxScope.Handle(place: Alignment, label: String, onMove: (Float, Float) -> Unit) = Box(
+    Modifier.align(place).fillMaxWidth().height(46.dp).semantics { contentDescription = label }.dragOnScreen(onMove).padding(vertical = 15.dp),
+    place,
+) { Box(Modifier.size(40.dp, 4.dp).background(LocalPalette.current.accentInk, CircleShape)) }
+
+@Composable
+private fun Pill(icon: Int, text: String, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier.height(40.dp).pressable(onClick = onClick).background(palette.quietKey.compositeOver(palette.ground), CircleShape).padding(start = 15.dp, end = 20.dp),
+        Arrangement.spacedBy(9.dp),
+        Alignment.CenterVertically,
+    ) {
+        Symbol(icon, tint = palette.quietInk, size = 19.dp)
+        Words(text, style = Type.body.copy(fontSize = 14.5.sp, letterSpacing = 0.sp), color = palette.quietInk, lines = 1)
     }
 }

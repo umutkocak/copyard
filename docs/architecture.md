@@ -167,6 +167,11 @@ suggestion should be, and makes room for it. The other app draws it, and Android
 Screenshots come in through `Shots.kt`. Android starts a job when there is a new picture, even while Copyard is closed, so
 nothing has to run or wait for it.
 
+`Tools.kt` lists what the keyboard can do besides typing, and the user decides what of it is in the bar. Emojis,
+stickers, GIFs and emoticons are pages of one panel, `Picker.kt`. A sticker for a messenger is a moving WebP of 512 by
+512 points. Android cannot write one, so `Stickers.kt` leaves the pictures as they are and only changes the lines of the
+file that say where they stand.
+
 `Themes.kt` has the looks of the keyboard. A color theme is made from one hue, for the light and the dark look.
 
 The emojis are in `res/raw/emoji.txt`, and their names in `emoji_<language>.txt`. `tools/emoji/make.py` makes both from

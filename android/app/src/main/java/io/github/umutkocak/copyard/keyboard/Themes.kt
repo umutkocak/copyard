@@ -28,13 +28,54 @@ import androidx.compose.ui.unit.IntSize
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.ui.CopyardTheme
 import io.github.umutkocak.copyard.ui.Dark
+import io.github.umutkocak.copyard.ui.GoogleSans
 import io.github.umutkocak.copyard.ui.Light
+import io.github.umutkocak.copyard.ui.LocalLetters
 import io.github.umutkocak.copyard.ui.Palette
 import io.github.umutkocak.copyard.ui.isDarkNow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
+
+/** The keys most phones have, in the dark and in the light. */
+internal val KeyDark = Dark.copy(
+    ground = Color(0xFF18191E),
+    sheet = Color(0xFF292C35),
+    raised = Color(0xFF292C35),
+    field = Color(0x1AE5E5F1),
+    line = Color(0xFF45484F),
+    ink = Color(0xFFE5E5F1),
+    ink2 = Color(0xC4E5E5F1),
+    ink3 = Color(0x8CE5E5F1),
+    accent = Color(0xFFB4C5FF),
+    onAccent = Color(0xFF1B2C5E),
+    accentInk = Color(0xFFB4C5FF),
+    key = Color(0xFF292C35),
+    quietKey = Color(0xFF353A4D),
+    quietInk = Color(0xFFB9BFD5),
+    tonal = Color(0xFF314575),
+    enter = Color(0xFF353A4D),
+    onEnter = Color(0xFFB9BFD5),
+)
+internal val KeyLight = Light.copy(
+    ground = Color(0xFFEEEDF4),
+    sheet = Color(0xFFFFFFFF),
+    raised = Color(0xFFFFFFFF),
+    field = Color(0x121A1B21),
+    line = Color(0xFFC9CAD3),
+    ink = Color(0xFF1A1B21),
+    ink2 = Color(0xC41A1B21),
+    ink3 = Color(0x961A1B21),
+    accent = Color(0xFF485D92),
+    accentInk = Color(0xFF485D92),
+    key = Color(0xFFFFFFFF),
+    quietKey = Color(0xFFDDE2F9),
+    quietInk = Color(0xFF414659),
+    tonal = Color(0xFFD9E2FF),
+    enter = Color(0xFFDDE2F9),
+    onEnter = Color(0xFF414659),
+)
 
 /** What is behind the keys besides a color. */
 internal sealed interface Backdrop {
@@ -81,33 +122,50 @@ internal object Themes {
             hue != null -> Look(if (isDark) darkOf(hue, strength) else lightOf(hue, strength))
             gradient != null -> Look(over(gradient.first, gradient.second), Backdrop.Colors(gradient.first, gradient.second))
             name == PICTURE -> Look(overPicture(), Backdrop.Picture)
-            name == "light" -> Look(Light)
-            name == "dark" -> Look(Dark)
-            name == "black" -> Look(Dark.copy(ground = Color.Black, sheet = Color(0xFF17191E), key = Color(0xFF1C1F26), quietKey = Color(0xFF2B303D)))
+            name == "light" -> Look(KeyLight)
+            name == "dark" -> Look(KeyDark)
+            name == "black" -> Look(KeyDark.copy(ground = Color.Black, sheet = Color(0xFF17191E), key = Color(0xFF1C1E25), quietKey = Color(0xFF2A2E3C), enter = Color(0xFF2A2E3C)))
             name == "dynamic" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> Look(ofPhone(isDark, context))
-            else -> Look(if (isDark) Dark else Light)
+            else -> Look(if (isDark) KeyDark else KeyLight)
         }
     }
 
-    private fun darkOf(hue: Float, strength: Float) = Dark.copy(
-        ground = Color.hsl(hue, strength * 0.42f, 0.11f),
-        sheet = Color.hsl(hue, strength * 0.38f, 0.17f),
-        raised = Color.hsl(hue, strength * 0.38f, 0.20f),
-        key = Color.hsl(hue, strength * 0.34f, 0.205f),
-        quietKey = Color.hsl(hue, strength * 0.42f, 0.30f),
-        accent = Color.hsl(hue, strength * 0.85f, 0.46f).forWhite(),
-        accentInk = Color.hsl(hue, (strength * 1.1f).coerceAtMost(1f), 0.76f),
-    )
+    private fun darkOf(hue: Float, strength: Float): Palette {
+        val accent = Color.hsl(hue, strength * 0.85f, 0.46f).forWhite()
+        return KeyDark.copy(
+            ground = Color.hsl(hue, strength * 0.42f, 0.11f),
+            sheet = Color.hsl(hue, strength * 0.38f, 0.17f),
+            raised = Color.hsl(hue, strength * 0.38f, 0.20f),
+            line = Color.hsl(hue, strength * 0.25f, 0.32f),
+            key = Color.hsl(hue, strength * 0.34f, 0.205f),
+            quietKey = Color.hsl(hue, strength * 0.42f, 0.30f),
+            quietInk = Color.hsl(hue, strength * 0.35f, 0.84f),
+            accent = accent,
+            onAccent = Color.White,
+            accentInk = Color.hsl(hue, (strength * 1.1f).coerceAtMost(1f), 0.76f),
+            tonal = Color.hsl(hue, strength * 0.60f, 0.30f),
+            enter = accent,
+            onEnter = Color.White,
+        )
+    }
 
-    private fun lightOf(hue: Float, strength: Float) = Light.copy(
-        ground = Color.hsl(hue, strength * 0.62f, 0.905f),
-        sheet = Color.hsl(hue, strength * 0.7f, 0.98f),
-        raised = Color.hsl(hue, strength * 0.7f, 0.975f),
-        key = Color.hsl(hue, strength * 0.7f, 0.985f),
-        quietKey = Color.hsl(hue, strength * 0.55f, 0.80f),
-        accent = Color.hsl(hue, strength * 0.85f, 0.42f).forWhite(),
-        accentInk = Color.hsl(hue, strength * 0.9f, 0.34f),
-    )
+    private fun lightOf(hue: Float, strength: Float): Palette {
+        val accent = Color.hsl(hue, strength * 0.85f, 0.42f).forWhite()
+        return KeyLight.copy(
+            ground = Color.hsl(hue, strength * 0.62f, 0.905f),
+            sheet = Color.hsl(hue, strength * 0.7f, 0.98f),
+            raised = Color.hsl(hue, strength * 0.7f, 0.975f),
+            line = Color.hsl(hue, strength * 0.35f, 0.76f),
+            key = Color.hsl(hue, strength * 0.7f, 0.985f),
+            quietKey = Color.hsl(hue, strength * 0.55f, 0.80f),
+            quietInk = Color.hsl(hue, strength * 0.45f, 0.24f),
+            accent = accent,
+            accentInk = Color.hsl(hue, strength * 0.9f, 0.34f),
+            tonal = Color.hsl(hue, strength * 0.65f, 0.82f),
+            enter = accent,
+            onEnter = Color.White,
+        )
+    }
 
     /** A yellow has to be darker than a blue, so that white can be read on it. */
     private fun Color.forWhite(): Color {
@@ -124,29 +182,45 @@ internal object Themes {
     private fun over(from: Color, to: Color): Palette {
         val middle = Color((from.red + to.red) / 2, (from.green + to.green) / 2, (from.blue + to.blue) / 2)
         return if (middle.light() < 0.3f) {
-            Dark.copy(ground = middle, key = Color.White.copy(alpha = 0.15f), quietKey = Color.White.copy(alpha = 0.27f), accent = Color.White.copy(alpha = 0.92f), onAccent = from, accentInk = Color.White)
+            glass(middle, quiet = Color.White.copy(alpha = 0.27f), ink = from)
         } else {
-            Light.copy(ground = middle, key = Color.White.copy(alpha = 0.66f), quietKey = Color.White.copy(alpha = 0.36f), accent = Color(0xFF3A3F52), accentInk = Color(0xFF3A3F52))
+            val ink = Color(0xFF3A3F52)
+            KeyLight.copy(
+                ground = middle, line = Color(0x333A3F52), key = Color.White.copy(alpha = 0.66f), quietKey = Color.White.copy(alpha = 0.36f), quietInk = ink,
+                accent = ink, accentInk = ink, tonal = Color.White.copy(alpha = 0.72f), enter = ink, onEnter = Color.White,
+            )
         }
     }
 
-    private fun overPicture() = Dark.copy(
-        ground = Color(0xFF2A2D35), key = Color.White.copy(alpha = 0.17f), quietKey = Color.Black.copy(alpha = 0.34f), accent = Color.White.copy(alpha = 0.92f), onAccent = Color(0xFF1B1E26), accentInk = Color.White,
-    )
+    private fun overPicture() = glass(Color(0xFF2A2D35), quiet = Color.Black.copy(alpha = 0.34f), ink = Color(0xFF1B1E26))
+
+    private fun glass(ground: Color, quiet: Color, ink: Color): Palette {
+        val light = Color.White.copy(alpha = 0.92f)
+        return KeyDark.copy(
+            ground = ground, line = Color(0x40FFFFFF), key = Color.White.copy(alpha = 0.16f), quietKey = quiet, quietInk = Color.White,
+            accent = light, onAccent = ink, accentInk = Color.White, tonal = Color.White.copy(alpha = 0.28f), enter = light, onEnter = ink,
+        )
+    }
 
     /** The colors Android takes from the wallpaper. */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
     private fun ofPhone(isDark: Boolean, context: Context): Palette {
         val scheme = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        return (if (isDark) Dark else Light).copy(
+        return (if (isDark) KeyDark else KeyLight).copy(
             ground = if (isDark) scheme.surfaceContainerLow else scheme.surfaceContainer,
             sheet = scheme.surfaceContainerHigh,
             raised = scheme.surfaceContainerHigh,
             key = if (isDark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest,
             quietKey = scheme.secondaryContainer,
+            quietInk = scheme.onSecondaryContainer,
+            line = scheme.outlineVariant,
+            ink = scheme.onSurface,
             accent = scheme.primary,
             onAccent = scheme.onPrimary,
             accentInk = scheme.primary,
+            tonal = scheme.primaryContainer,
+            enter = scheme.secondaryContainer,
+            onEnter = scheme.onSecondaryContainer,
         )
     }
 }
@@ -184,7 +258,7 @@ internal fun KeyboardTheme(content: @Composable () -> Unit) {
     val isDark = isDarkNow()
     val name = Prefs.theme
     val look = remember(name, isDark) { Themes.look(name, isDark, context) }
-    CopyardTheme(look.palette) { CompositionLocalProvider(LocalBackdrop provides look.backdrop, content = content) }
+    CopyardTheme(look.palette) { CompositionLocalProvider(LocalBackdrop provides look.backdrop, LocalLetters provides GoogleSans, content = content) }
 }
 
 /** The ground of the keyboard: a color, a run of colors, or the picture, which fills it from the middle. */

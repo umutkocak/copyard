@@ -11,15 +11,30 @@ import androidx.core.content.FileProvider
 import io.github.umutkocak.copyard.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
 import java.util.Locale
 
-/** A GIF or a sticker. `files` has what an app can get of it, by the kind of the file. */
+/**
+ * A GIF or a sticker. `files` has what an app can get of it, by the kind of the file, and `stickers` those that can
+ * become a sticker of a messenger, the largest first.
+ */
 @Immutable
-data class Gif(val slug: String, val title: String, val preview: String, val shape: Float, val files: Map<String, String>)
+data class Gif(val slug: String, val title: String, val preview: String, val shape: Float, val files: Map<String, String>, val stickers: List<String> = emptyList()) {
+    fun toJson(): JSONObject = JSONObject().put("slug", slug).put("title", title).put("preview", preview).put("shape", shape.toDouble())
+        .put("files", JSONObject(files)).put("stickers", JSONArray(stickers))
+
+    companion object {
+        fun of(json: JSONObject) = Gif(
+            json.getString("slug"), json.getString("title"), json.getString("preview"), json.getDouble("shape").toFloat(),
+            json.getJSONObject("files").let { files -> files.keys().asSequence().associateWith(files::getString) },
+            json.getJSONArray("stickers").let { list -> (0 until list.length()).map(list::getString) },
+        )
+    }
+}
 
 /** The largest file most messengers still take. */
 private const val MOST_BYTES = 6_000_000
@@ -27,13 +42,15 @@ private const val MOST_BYTES = 6_000_000
 /**
  * GIFs and stickers of KLIPY. It is the only part of the keyboard that asks somebody on the internet, so nothing
  * happens before the user has agreed. KLIPY hears what is searched for and in which language, but nothing about
- * who asks. Without a key for KLIPY in the build, there are no GIFs.
+ * who asks. The key for KLIPY says which app asks, and is the same for everybody, unless somebody brings their own.
+ * Without one there are no GIFs.
  */
 object Gifs {
     private const val PLACE = "https://api.klipy.com/api/v1"
     private const val PAGE = 30
 
-    val isPossible get() = BuildConfig.GIF_KEY.isNotEmpty()
+    private val key get() = Prefs.gifKey.ifEmpty { BuildConfig.GIF_KEY }
+    val isPossible get() = key.isNotEmpty()
 
     /** The pictures that were on the screen last, as they came. */
     private val recent = object : LruCache<String, ByteArray>(8 shl 20) {
@@ -44,7 +61,7 @@ object Gifs {
     suspend fun find(text: String, isSticker: Boolean, page: Int): List<Gif>? = withContext(Dispatchers.IO) {
         val kind = if (isSticker) "stickers" else "gifs"
         val locale = Locale.getDefault()
-        val address = Uri.parse("$PLACE/${BuildConfig.GIF_KEY}/$kind/${if (text.isBlank()) "trending" else "search"}").buildUpon()
+        val address = Uri.parse("$PLACE/$key/$kind/${if (text.isBlank()) "trending" else "search"}").buildUpon()
             .appendQueryParameter("page", "$page")
             .appendQueryParameter("per_page", "$PAGE")
             .appendQueryParameter("locale", "${locale.language}_${locale.country.ifEmpty { locale.language.uppercase(Locale.ROOT) }}")
@@ -82,6 +99,15 @@ object Gifs {
         }.getOrNull()
     }
 
+    /** The same as a sticker, see `Stickers.kt`. */
+    suspend fun sticker(context: Context, gif: Gif): Uri? = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = context.cacheDir.resolve("shared").apply { mkdirs() }.resolve("${gif.slug.take(60)}-sticker.webp")
+            file.writeBytes(gif.stickers.firstNotNullOf { address -> sticker(load(address)) })
+            FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        }.getOrNull()
+    }
+
     fun forget() = recent.evictAll()
 }
 
@@ -98,7 +124,10 @@ internal fun readGifs(answer: JSONObject): List<Gif> {
             val fitting = listOf("md", "hd", "sm", "xs").mapNotNull { file(it, kind) }
             (fitting.firstOrNull { it.optInt("size") in 1..MOST_BYTES } ?: fitting.lastOrNull())?.let { "image/$kind" to it.getString("url") }
         }
+        val stickers = listOf("hd", "md", "sm", "xs").mapNotNull { file(it, "webp") }
+            .filter { maxOf(it.optInt("width"), it.optInt("height")) in 1..STICKER && it.optInt("size") < MOST_STICKER_BYTES }
+            .sortedByDescending { it.optInt("width") * it.optInt("height") }.map { it.getString("url") }.distinct()
         val shape = preview.optInt("width", 1).coerceAtLeast(1) / preview.optInt("height", 1).coerceAtLeast(1).toFloat()
-        Gif(one.getString("slug"), one.optString("title"), preview.getString("url"), shape.coerceIn(0.5f, 2.2f), files.toMap())
+        Gif(one.getString("slug"), one.optString("title"), preview.getString("url"), shape.coerceIn(0.5f, 2.2f), files.toMap(), stickers)
     }
 }

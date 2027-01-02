@@ -20,7 +20,7 @@ class KeyboardTest {
         }
         add(numberPad(Field.Number))
         add(numberPad(Field.Phone))
-        add(footPad())
+        add(calculator())
     }
 
     @Test
@@ -54,7 +54,8 @@ class KeyboardTest {
         for (key in pads().flatten().flatten()) {
             assertEquals(key.text, key.more.size, key.more.toSet().size)
             assertFalse(key.text, key.text in key.more)
-            assertTrue(key.text, key.more.size <= 8)
+            assertTrue(key.text, key.more.size <= 8 * key.lines)
+            assertTrue(key.text, key.more.isEmpty() || key.first in key.more.indices)
         }
     }
 
@@ -65,7 +66,9 @@ class KeyboardTest {
             assertEquals(rows.sumOf { it.size }, spots.size)
             assertTrue(spots.all { it.left >= -0.5f && it.right <= 1080.5f && it.right > it.left })
             // The widest row reaches from one side to the other.
-            assertEquals(1080f, rows.indices.maxOf { at -> spots.filter { it.top == at * 600f / rows.size }.let { row -> row.last().right - row.first().left } }, 1f)
+            assertEquals(1080f, rows.indices.maxOf { at -> rows[at].map { key -> spots.first { it.key === key } }.let { row -> row.last().right - row.first().left } }, 1f)
+            // The rows lie on each other without a gap.
+            assertEquals(600f, spots.last().bottom, 0.5f)
             for (spot in spots) assertEquals(spot.index, spots.nearest(spot.middle, (spot.top + spot.bottom) / 2)?.index)
         }
     }
@@ -74,7 +77,29 @@ class KeyboardTest {
     fun besideAShortRowTheNextKeyIsMeant() {
         val spots = place(letterPad(Layout.English, Field.Text, hasDigits = false, isSearch = false), 1000f, 400f)
         assertEquals("a", spots.nearest(3f, 150f)?.key?.text)
+        assertEquals("a", spots.nearest(3f, 190f)?.key?.text)
+        assertEquals("q", spots.nearest(-5f, -20f)?.key?.text)
         assertEquals("l", spots.nearest(997f, 150f)?.key?.text)
+    }
+
+    @Test
+    fun aFingerChoosesAmongTwoLines() {
+        val stop = letterPad(Layout.TurkishQ, Field.Text, hasDigits = true, isSearch = false).last().first { it.text == "." }
+        assertEquals(",", stop.more[stop.first])
+        val popup = Popup(Spot(0, stop, 0f, 0f, 1f, 1f), stop.more, stop.first, left = 100f, cell = 10f, columns = 8)
+        assertEquals("?", stop.more[popup.at(178f, up = 0).chosen])
+        assertEquals("'", stop.more[popup.at(165f, up = 1).chosen])
+        assertEquals("&", stop.more[popup.at(0f, up = 5).chosen])
+    }
+
+    @Test
+    fun theToolsKeepTheOrderOfTheUser() {
+        val mine = Tool.sorted(listOf("Theme", "Clips", "WasThereOnce"))
+        assertEquals(listOf(Tool.Theme, Tool.Clips), mine.take(2))
+        assertEquals(Tool.sorted(emptyList()).toSet(), mine.toSet())
+        val swapped = Tool.swapped(mine, Tool.Theme, Tool.Undo)
+        assertEquals(Tool.Undo, swapped.first())
+        assertEquals(mine.size, swapped.toSet().size)
     }
 
     @Test
@@ -119,6 +144,5 @@ class KeyboardTest {
         assertEquals("çalış", lastWord("bugün çalış"))
         assertEquals("don't", lastWord("I don't"))
         assertEquals("", lastWord("done "))
-        assertEquals("ayse@ex", lastToken("mail to ayse@ex"))
     }
 }

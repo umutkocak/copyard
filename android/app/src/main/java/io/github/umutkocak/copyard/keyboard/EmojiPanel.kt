@@ -6,13 +6,13 @@ import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,7 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -47,8 +49,6 @@ import androidx.compose.ui.unit.sp
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.ui.LocalPalette
-import io.github.umutkocak.copyard.ui.QuietButton
-import io.github.umutkocak.copyard.ui.Symbol
 import io.github.umutkocak.copyard.ui.Words
 import io.github.umutkocak.copyard.ui.pressable
 import kotlinx.coroutines.Dispatchers
@@ -141,13 +141,16 @@ internal fun toned(emoji: String, tone: Int): String {
 }
 
 private val icons = listOf(
-    R.drawable.ic_emoji, R.drawable.ic_person, R.drawable.ic_cat, R.drawable.ic_food, R.drawable.ic_car,
-    R.drawable.ic_ball, R.drawable.ic_lightbulb, R.drawable.ic_symbols, R.drawable.ic_flag,
+    R.drawable.kb_smile to R.string.emoji_0, R.drawable.kb_people to R.string.emoji_1, R.drawable.kb_nature to R.string.emoji_2,
+    R.drawable.kb_food to R.string.emoji_3, R.drawable.kb_travel to R.string.emoji_4, R.drawable.kb_sport to R.string.emoji_5,
+    R.drawable.kb_objects to R.string.emoji_6, R.drawable.kb_signs to R.string.emoji_7, R.drawable.kb_flags to R.string.emoji_8,
 )
+
+private val CELL = 41.5.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun EmojiPanel(height: Dp, language: String, onSearch: () -> Unit, onPick: (String) -> Unit) {
+internal fun EmojiPanel(keyboard: ClipKeyboard, height: Dp, language: String) {
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -160,57 +163,52 @@ internal fun EmojiPanel(height: Dp, language: String, onSearch: () -> Unit, onPi
 
     fun pick(text: String) {
         Prefs.useEmoji(text)
-        onPick(text)
+        keyboard.type(text)
     }
 
     // Each group has a line of its own before it.
     val starts = remember(groups) { groups.runningFold(if (recent.isEmpty()) 0 else recent.size + 1) { at, group -> at + group.size + 1 } }
     val at by remember(starts) { derivedStateOf { grid.firstVisibleItemIndex.let { first -> starts.indexOfLast { it <= first + 1 } } } }
 
-    Column(Modifier.fillMaxWidth().height(height)) {
-        Row(Modifier.fillMaxWidth().height(BAR).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            val emoji = asked
-            if (emoji != null) {
-                (0..5).forEach { tone ->
-                    Box(
-                        Modifier.weight(1f).height(40.dp).pressable {
-                            Prefs.changeTone(tone)
-                            pick(toned(emoji.text, tone))
-                            asked = null
-                        }.background(if (tone == Prefs.tone) palette.field else Color.Transparent, RoundedCornerShape(12.dp)),
-                        Alignment.Center,
-                    ) { Text(toned(emoji.text, tone), fontSize = 25.sp) }
-                }
-                QuietButton(R.drawable.ic_dismiss, stringResource(R.string.close)) { asked = null }
-            } else {
-                @Composable
-                fun Tab(icon: Int, isHere: Boolean, item: Int) = Box(
-                    Modifier.weight(1f).height(36.dp).padding(horizontal = 1.dp).clip(CircleShape).background(if (isHere) palette.accentInk.copy(alpha = 0.16f) else Color.Transparent)
-                        .pressable { scope.launch { grid.scrollToItem(item) } },
-                    Alignment.Center,
-                ) { Symbol(icon, tint = if (isHere) palette.accentInk else palette.ink2) }
-                QuietButton(R.drawable.kb_search, stringResource(R.string.emoji_search), tint = palette.ink, size = 23.dp, area = 40.dp, onClick = onSearch)
-                if (recent.isNotEmpty()) Tab(R.drawable.ic_history, at < 0, 0)
-                icons.forEachIndexed { group, icon -> Tab(icon, group == at.coerceAtMost(icons.lastIndex), starts.getOrElse(group) { 0 }) }
-            }
+    Picker(keyboard, height, stringResource(R.string.emoji), stringResource(R.string.search), { keyboard.mode = Mode.EmojiSearch }, {
+        if (recent.isNotEmpty()) item { PartIcon(R.drawable.kb_clock, stringResource(R.string.recents), at < 0) { scope.launch { grid.scrollToItem(0) } } }
+        items(icons.size) { group ->
+            val (icon, name) = icons[group]
+            PartIcon(icon, stringResource(name), group == at.coerceAtMost(icons.lastIndex)) { scope.launch { grid.scrollToItem(starts.getOrElse(group) { 0 }) } }
         }
-        LazyVerticalGrid(GridCells.Adaptive(42.dp), Modifier.fillMaxSize(), grid, PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    }) {
+        LazyVerticalGrid(GridCells.Adaptive(CELL), Modifier.fillMaxSize(), grid, PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             @Composable
             fun Cell(emoji: Emoji, text: String) = Box(
-                Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).combinedClickable(
+                Modifier.size(CELL, 44.dp).clip(RoundedCornerShape(12.dp)).combinedClickable(
                     onLongClick = if (emoji.hasTones) ({ asked = emoji }) else null,
                     onClick = { pick(text) },
                 ),
                 Alignment.Center,
-            ) { Text(text, fontSize = 25.sp) }
-            val line: (Int) -> Unit = { key -> item("line$key", { GridItemSpan(maxLineSpan) }, "line") { Spacer(Modifier.height(if (key == 0) 1.dp else 9.dp)) } }
+            ) { Text(text, fontSize = 28.sp) }
             if (recent.isNotEmpty()) {
-                item("line", { GridItemSpan(maxLineSpan) }, "line") { Spacer(Modifier.height(1.dp)) }
+                item("recent", { GridItemSpan(maxLineSpan) }, "title") { Heading(stringResource(R.string.recents)) }
                 items(recent, contentType = { "emoji" }) { Cell(Emoji(it, false), it) }
             }
             groups.forEachIndexed { group, emojis ->
-                line(group)
+                item("title$group", { GridItemSpan(maxLineSpan) }, "title") { Heading(stringResource(icons[group].second)) }
                 items(emojis, contentType = { "emoji" }) { Cell(it, it.own) }
+            }
+        }
+        val emoji = asked
+        if (emoji != null) {
+            // A tap beside them closes the tones.
+            Box(Modifier.fillMaxSize().background(palette.ground.copy(alpha = 0.6f)).clickable(remember { MutableInteractionSource() }, null) { asked = null }, Alignment.Center) {
+                Row(Modifier.shadow(6.dp, CircleShape).background(palette.key.compositeOver(palette.ground), CircleShape).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    for (tone in 0..5) Box(
+                        Modifier.size(50.dp).pressable {
+                            Prefs.changeTone(tone)
+                            pick(toned(emoji.text, tone))
+                            asked = null
+                        }.background(if (tone == Prefs.tone) palette.tonal else Color.Transparent, CircleShape),
+                        Alignment.Center,
+                    ) { Text(toned(emoji.text, tone), fontSize = 28.sp) }
+                }
             }
         }
     }
