@@ -138,8 +138,8 @@ what its app marks as private. What else it does with your words:
   speech recognition, as with any other keyboard. Copyard stores no sound.
 - **GIFs and stickers** come from [KLIPY](https://klipy.com), but only after you have agreed. KLIPY gets what you search
   for and the language of the phone, and sees your internet address. It hears nothing else you type, and Copyard sends
-  nothing that says who you are. The key with which Copyard asks is the same for everybody, unless you enter your own.
-  What you sent last is only remembered on the phone.
+  nothing that says who you are. It asks with the key you have got from KLIPY and entered yourself. Without one there are
+  no GIFs, and nobody is asked. What you sent last is only remembered on the phone.
 
 If you turn on “Save screenshots”, every new screenshot of the phone becomes a clip, also on your other devices. Android
 has no permission for screenshots alone, so it asks for all pictures. Copyard only looks into the folder with the

@@ -2,6 +2,7 @@ package io.github.umutkocak.copyard.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
@@ -305,6 +306,7 @@ private fun OwnWordsPage() {
 /** Everybody has the same key for KLIPY, unless they enter one of their own. */
 @Composable
 private fun PicturesPage() {
+    val context = LocalContext.current
     var key by remember { mutableStateOf(TextFieldValue(Prefs.gifKey)) }
     Sheet(note = stringResource(R.string.gif_key_help)) {
         if (Gifs.isPossible) Line(stringResource(R.string.show_gifs), help = stringResource(R.string.gifs_notice)) { Switch(Prefs.allowsGifs, Prefs::changeAllowsGifs) }
@@ -315,6 +317,7 @@ private fun PicturesPage() {
                 Prefs.changeGifKey(it.text)
             }
         }
+        if (!Gifs.isPossible) Line(stringResource(R.string.gif_key_get), icon = R.drawable.ic_open, onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://partner.klipy.com"))) } })
     }
 }
 

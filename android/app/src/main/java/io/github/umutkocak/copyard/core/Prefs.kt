@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.umutkocak.copyard.BuildConfig
 import org.json.JSONArray
 
 /** What only concerns the look and the habits on this phone. The rest is in the core. */
@@ -241,6 +242,8 @@ object Prefs {
         corrects = store.getBoolean("corrects", false)
         allowsGifs = store.getBoolean("gifs", false)
         gifKey = store.getString("gif_key", null).orEmpty()
+        // A trial build hands its key over, so that it is still there after the next update.
+        if (gifKey.isEmpty() && BuildConfig.GIF_KEY.isNotEmpty()) changeGifKey(BuildConfig.GIF_KEY)
         tools = store.getString("tools", null).orEmpty().split(' ').filter(String::isNotEmpty)
         glides = store.getBoolean("glides", true)
         sounds = store.getBoolean("sounds", false)

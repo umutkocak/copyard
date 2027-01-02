@@ -268,7 +268,8 @@
     <string name="faces_5">惊讶</string>
     <string name="gif_words">你好;早上好;谢谢;爱;搞笑;生日快乐;晚安;难过;跳舞;猫</string>
     <string name="gif_key">你自己的 KLIPY 密钥</string>
-    <string name="gif_key_help">不需要，Copyard 自带密钥。只有想使用自己的密钥时才在此输入。</string>
+    <string name="gif_key_help">GIF 和贴纸需要你自己的密钥。密钥免费：登录 KLIPY，在“API Keys”中创建密钥并粘贴到此处。</string>
+    <string name="gif_key_get">获取密钥</string>
     <string name="letter_size">字母大小：%1$d%%</string>
     <string name="emoji_key">表情符号键</string>
     <string name="trail">显示手指轨迹</string>

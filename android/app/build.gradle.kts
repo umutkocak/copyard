@@ -30,8 +30,9 @@ android {
         // The lists of words the app unpacks for itself belong to one build of it.
         val lists = projectDir.resolve("src/main/res/raw").listFiles { file -> file.name.startsWith("words_") }.orEmpty()
         buildConfigField("String", "BUILT", "\"${lists.sumOf { it.length() }}\"")
-        // KLIPY gives a key to everyone who asks for GIFs. Without one, the keyboard has none.
-        val gifs = providers.environmentVariable("COPYARD_GIF_KEY").orNull ?: keystore?.getProperty("gifs").orEmpty()
+        // Whoever wants GIFs brings a key of their own, so no build that others get has one. Only a trial build for the
+        // phone of its maker may bring theirs along, with -Pcopyard.trial.
+        val gifs = if (providers.gradleProperty("copyard.trial").isPresent) keystore?.getProperty("gifs").orEmpty() else ""
         buildConfigField("String", "GIF_KEY", "\"$gifs\"")
         // Some libraries bring files for every processor. Without the core for it, the app would be
         // installed there and not start.

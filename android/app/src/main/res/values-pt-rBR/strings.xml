@@ -268,7 +268,8 @@
     <string name="faces_5">Surpresos</string>
     <string name="gif_words">oi;bom dia;obrigado;amor;engraçado;feliz aniversário;boa noite;triste;dança;gato</string>
     <string name="gif_key">Sua chave da KLIPY</string>
-    <string name="gif_key_help">Não é necessário: o Copyard traz a dele. Digite aqui só se quiser usar outra.</string>
+    <string name="gif_key_help">GIFs e figurinhas precisam de uma chave sua. É grátis: entre na KLIPY, crie uma chave em “API Keys” e cole aqui.</string>
+    <string name="gif_key_get">Obter uma chave</string>
     <string name="letter_size">Tamanho das letras: %1$d%%</string>
     <string name="emoji_key">Tecla de emojis</string>
     <string name="trail">Mostrar o traço do dedo</string>

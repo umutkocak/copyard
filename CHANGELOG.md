@@ -27,8 +27,9 @@ This file lists the changes that people who use Copyard will notice. The format 
   - It guesses the word you type and the next one, in two languages at once if you want, learns the words you use, and can
     correct slips. You can also glide over the letters without lifting your finger. All of that stays on the phone.
   - What a password manager has for a field, or the code out of a message, stands over the letters.
-  - Emojis by their names, one that fits the word you have just typed, emoticons, and GIFs and stickers from KLIPY. In
-    messengers that know stickers, such as WhatsApp, a GIF can also go as a sticker that moves.
+  - Emojis by their names, one that fits the word you have just typed, emoticons, and GIFs and stickers from KLIPY,
+    with a free key of your own. In messengers that know stickers, such as WhatsApp, a GIF can also go as a sticker that
+    moves.
   - Themes: the colors of your wallpaper, as long as you choose nothing else, light, dark and black, thirteen colors, nine gradients, or a picture of your own.
   - It translates while you type, into 19 languages and without the internet, and it writes down what you say. Clips can
     be translated, too, in the keyboard and in the app.

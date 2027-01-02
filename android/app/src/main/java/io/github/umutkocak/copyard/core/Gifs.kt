@@ -8,7 +8,6 @@ import android.net.Uri
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.core.content.FileProvider
-import io.github.umutkocak.copyard.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -42,14 +41,13 @@ private const val MOST_BYTES = 6_000_000
 /**
  * GIFs and stickers of KLIPY. It is the only part of the keyboard that asks somebody on the internet, so nothing
  * happens before the user has agreed. KLIPY hears what is searched for and in which language, but nothing about
- * who asks. The key for KLIPY says which app asks, and is the same for everybody, unless somebody brings their own.
- * Without one there are no GIFs.
+ * who asks. The key for KLIPY is the user's own, and without one there are no GIFs.
  */
 object Gifs {
     private const val PLACE = "https://api.klipy.com/api/v1"
     private const val PAGE = 30
 
-    private val key get() = Prefs.gifKey.ifEmpty { BuildConfig.GIF_KEY }
+    private val key get() = Prefs.gifKey
     val isPossible get() = key.isNotEmpty()
 
     /** The pictures that were on the screen last, as they came. */

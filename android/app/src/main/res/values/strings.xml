@@ -270,7 +270,8 @@
     <string name="faces_5">Surprised</string>
     <string name="gif_words">hello;good morning;thank you;love;funny;happy birthday;good night;sad;dance;cat</string>
     <string name="gif_key">Your own KLIPY key</string>
-    <string name="gif_key_help">You don’t need one. Copyard brings its own, and only those who want to keep to themselves enter another here.</string>
+    <string name="gif_key_help">GIFs and stickers need a key of your own. It is free: sign in at KLIPY, create a key under “API Keys” and paste it here.</string>
+    <string name="gif_key_get">Get a key</string>
     <string name="letter_size">Size of the letters: %1$d%%</string>
     <string name="emoji_key">Key for emojis</string>
     <string name="trail">Show the way of the finger</string>

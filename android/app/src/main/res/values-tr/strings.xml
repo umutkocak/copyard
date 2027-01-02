@@ -268,7 +268,8 @@
     <string name="faces_5">Şaşkın</string>
     <string name="gif_words">merhaba;günaydın;teşekkürler;aşk;komik;doğum günün kutlu olsun;iyi geceler;üzgün;dans;kedi</string>
     <string name="gif_key">Kendi KLIPY anahtarınız</string>
-    <string name="gif_key_help">Gerekmez, Copyard’ın kendi anahtarı var. Yalnızca ayrı bir anahtar kullanmak isterseniz buraya yazın.</string>
+    <string name="gif_key_help">GIF ve çıkartmalar için kendi anahtarınız gerekir. Ücretsizdir: KLIPY’de oturum açın, “API Keys” bölümünde bir anahtar oluşturup buraya yapıştırın.</string>
+    <string name="gif_key_get">Anahtar al</string>
     <string name="letter_size">Yazı boyutu: %%%1$d</string>
     <string name="emoji_key">Emoji tuşu</string>
     <string name="trail">Parmağın izini göster</string>
