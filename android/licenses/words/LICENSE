@@ -1,5 +1,5 @@
 The lists of words of the keyboard (words_*.bin) hold words, how often they occur, and how often they
-follow each other. They were counted in:
+follow each other. Some everyday words were added by hand. The others were counted in:
 
 OpenSubtitles 2018, a corpus of OPUS, made from the subtitles of http://www.opensubtitles.org/
 

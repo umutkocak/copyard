@@ -152,8 +152,14 @@ how likely they are, and which words often follow one or two others. `tools/word
 of films and in the sentences of Tatoeba. What the user types is counted on top of that. A list is a few megabytes, and it leaves the
 memory when the keyboard closes.
 
-`glide.rs` reads a word out of the way of a finger over the letters. It compares that way with the ideal one of every word
-that begins and ends near the same keys, and asks `words.rs` how likely the word is at this place.
+Films hardly have words like `kombi` or `WhatsApp`, so `tools/words/more.py` adds those of `tools/words/more/`, which are
+written by hand, with their Turkish endings.
+
+`glide.rs` reads a word out of the way of a finger over the letters. It lays that way on the lines between the letters of
+every word that begins and ends near the same keys, where it costs least, and asks `words.rs` how likely the word is at
+this place. Words with the same beginning share the work, so that it takes a few milliseconds. How much each thing
+counts was measured with the swipes of [swipe.futo.org](https://swipe.futo.org), which are free under the MIT license.
+Nothing of them is in the app.
 
 `translation.rs` runs the models of Firefox with [fxtranslate](https://crates.io/crates/fxtranslate).
 `tools/translation/make.py` writes the list of the models, with their size and their hash.

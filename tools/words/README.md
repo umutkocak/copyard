@@ -12,7 +12,11 @@ run it, put these files into a folder, for each of `tr en de fr es pt`:
 
 ```sh
 python make.py <folder>
+python more.py
 ```
+
+`more.py` adds the words of `more/`, which films hardly have: names, apps, and what one writes about a flat, school or
+a delivery. In Turkish, they get their endings. They are written by hand, so to add a word, put it there and run only this.
 
 `android/licenses/words/LICENSE` names the sources. The lists only hold words and numbers, no sentence of anybody.
 Three words in a row are in them only if they were there at least five times.

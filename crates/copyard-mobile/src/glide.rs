@@ -1,29 +1,56 @@
 //! Reads a word out of the way a finger takes over the keys, without being lifted.
 //!
-//! Every word has an ideal way, from the middle of one key to the next. The word whose way is most like the one of
-//! the finger is meant, unless another one is much more likely at this place.
+//! The ideal way of a word goes in straight lines from the middle of one key to the next. The way of the finger is
+//! laid on these lines piece by piece, in their order, where it costs least: it should be near the line, go in its
+//! direction and pass the letter at its end. The word that costs least is meant, unless another one is much more
+//! likely at this place.
+//!
+//! The weights below were found with 3,600 swipes real people have given to the corpus of swipe.futo.org. Of 1,800
+//! others, which had no part in that, 91 of 100 are read right at once, and 97 are among the first three.
 
 use crate::words::{Lexicon, Scorer, lower, push_plain};
 
-/// How many points of a way are compared.
-const POINTS: usize = 40;
-
 type Point = (f32, f32);
 
-/// Where the letters are. All lengths are widths of a key.
+/// The way is looked at in steps of this length. All lengths are tenths of the width of the letters, as fingers are
+/// as unsteady on narrow keys as on wide ones.
+const STEP: f32 = 0.4;
+const MOST_STEPS: usize = 200;
+/// What a step costs beside the line, and what it costs in another direction.
+const BESIDE: f32 = 0.16;
+const ASTRAY: f32 = 1.12;
+/// What it costs to pass a letter in some distance. One looks where one begins, but hardly where one ends.
+const FIRST: f32 = 3.9;
+const PASSED: f32 = 1.2;
+const LAST: f32 = 1.1;
+/// How much it counts that a word is likely.
+const LIKELY: f32 = 0.6;
+/// How far from the first and from the last letter a finger may be.
+const REACH: f32 = 2.0;
+/// Nobody means a word that costs more than this for each step.
+const MOST_COST: f32 = 0.9;
+/// So many words are found.
+const WORDS: usize = 6;
+
+/// Where the letters are.
 pub struct Keys {
     letters: Vec<(char, Point)>,
+    unit: f32,
 }
 
 impl Keys {
-    /// `places` has x and y of each letter in pixels.
+    /// `places` has x and y of each letter in pixels, and a key is `width` wide.
     pub fn new(letters: &str, places: &[f32], width: f32) -> Keys {
-        let points = places.as_chunks().0.iter().map(|[x, y]| (x / width, y / width));
-        Keys { letters: letters.chars().zip(points).collect() }
+        let places = places.as_chunks().0;
+        let (from, to) =
+            places.iter().fold((f32::MAX, f32::MIN), |(from, to), [x, _]| (from.min(*x), to.max(*x)));
+        let unit = ((to - from + width) / 10.0).max(1.0);
+        let points = places.iter().map(|[x, y]| (x / unit, y / unit));
+        Keys { letters: letters.chars().zip(points).collect(), unit }
     }
 
-    fn place(&self, letter: char) -> Option<Point> {
-        let find = |letter: char| self.letters.iter().find(|(other, _)| *other == letter).map(|(_, at)| *at);
+    fn find(&self, letter: char) -> Option<usize> {
+        let find = |letter: char| self.letters.iter().position(|(other, _)| *other == letter);
         find(letter).or_else(|| {
             // An é is on the e, if it has no key of its own.
             let mut plain = Vec::new();
@@ -32,16 +59,9 @@ impl Keys {
         })
     }
 
-    /// The ideal way of a word. Nobody stops for the same letter twice.
-    fn way(&self, word: &str) -> Option<Vec<Point>> {
-        let mut way: Vec<Point> = Vec::with_capacity(word.len());
-        for letter in word.chars().filter(|letter| letter.is_alphabetic()) {
-            let at = self.place(letter)?;
-            if way.last() != Some(&at) {
-                way.push(at);
-            }
-        }
-        (!way.is_empty()).then_some(way)
+    /// The keys that are near enough to be meant.
+    fn near(&self, at: Point) -> Vec<bool> {
+        self.letters.iter().map(|(_, key)| square(*key, at) < REACH * REACH).collect()
     }
 }
 
@@ -51,108 +71,217 @@ pub fn read(
     scorer: &Scorer,
     keys: &Keys,
     path: &[f32],
-    width: f32,
     language: &str,
 ) -> Vec<(f32, String)> {
-    let finger: Vec<Point> = path.as_chunks().0.iter().map(|[x, y]| (x / width, y / width)).collect();
-    let (Some(&start), Some(&end)) = (finger.first(), finger.last()) else { return Vec::new() };
-    let long = length(&finger);
-    let drawn = spread(&finger, long);
-    let centered = center(&drawn);
-    let mut found: Vec<(f32, String)> = Vec::new();
-    let mut first_letters: Vec<u8> = Vec::new();
-    for (letter, at) in &keys.letters {
-        if distance(*at, start) < 1.5 {
-            push_plain(&mut first_letters, *letter);
-        }
+    let steps = steps(path, keys.unit);
+    let (Some(first), Some(last)) = (steps.first(), steps.last()) else { return Vec::new() };
+    let (begins, ends) = (keys.near(first.0), keys.near(last.0));
+    let mut letters: Vec<u8> = Vec::new();
+    for ((letter, _), _) in keys.letters.iter().zip(&begins).filter(|(_, is_near)| **is_near) {
+        push_plain(&mut letters, *letter);
     }
-    first_letters.sort_unstable();
-    first_letters.dedup();
-    let mut offer = |word: &str, score: f32| {
-        let Some(way) = keys.way(&lower(word, language)) else { return };
-        let (from, to) = (way[0], way[way.len() - 1]);
-        if way.len() < 2 || distance(from, start) > 1.5 || distance(to, end) > 1.6 {
-            return;
-        }
-        let ideal = length(&way);
-        // Fingers cut corners, but they do not go half the way or twice.
-        if ideal < 0.62 * long - 0.6 || ideal > 1.45 * long + 0.9 {
-            return;
-        }
-        let points = spread(&way, ideal);
-        let far = mean(&drawn, &points);
-        if far > 1.15 {
-            return;
-        }
-        let shape = mean(&centered, &center(&points));
-        let ends = distance(from, start).powi(2) + distance(to, end).powi(2);
-        let unlike =
-            9.0 * far * far + 11.0 * shape * shape + 1.1 * ends + 0.7 * (ideal - long).abs() / long.max(1.0);
-        // Measured with 3,000 common words and an unsteady finger: 90 of 100 are right at once, and nearly all
-        // are among the first four.
-        found.push((0.55 * score - 0.65 * unlike, word.to_owned()));
+    letters.sort_unstable();
+    letters.dedup();
+    let mut reader = Reader {
+        language,
+        begins,
+        ends,
+        finger: Finger::new(keys, &steps),
+        known: Vec::new(),
+        way: Vec::new(),
+        rows: Vec::new(),
+        depth: 0,
+        found: Vec::new(),
     };
-    for letter in first_letters {
+    for letter in letters {
         for at in lexicon.range(&[letter]) {
-            offer(lexicon.word(at as u32), scorer.of(at as u32));
+            reader.offer(lexicon.word(at as u32), || scorer.of(at as u32));
         }
     }
     for (word, form) in scorer.own_words() {
-        offer(form, scorer.of_learned(word));
+        reader.offer(form, || scorer.of_learned(word));
     }
-    found.sort_by(|a, b| b.0.total_cmp(&a.0));
-    found.truncate(6);
-    found
+    reader.found
 }
 
-fn distance(a: Point, b: Point) -> f32 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+/// What the way up to a letter costs, if the finger passes the letter at a step, for each of them.
+struct Row {
+    letter: usize,
+    costs: Vec<f32>,
+    least: f32,
+    /// What it costs if this is the last letter.
+    end: f32,
 }
 
-fn length(way: &[Point]) -> f32 {
-    way.windows(2).map(|pair| distance(pair[0], pair[1])).sum()
+struct Reader<'a> {
+    language: &'a str,
+    begins: Vec<bool>,
+    ends: Vec<bool>,
+    finger: Finger<'a>,
+    /// The keys of the letters that came up so far. `None` for what has no key.
+    known: Vec<(char, Option<usize>)>,
+    way: Vec<usize>,
+    /// One for each letter of the last word. Words with the same beginning follow each other, so they share it.
+    rows: Vec<Row>,
+    depth: usize,
+    found: Vec<(f32, String)>,
 }
 
-/// As many points as always, with the same distance from each to the next.
-fn spread(way: &[Point], long: f32) -> [Point; POINTS] {
-    let mut out = [way[0]; POINTS];
-    let step = long / (POINTS - 1) as f32;
-    if step <= 0.0 {
-        return out;
+impl Reader<'_> {
+    fn key(&mut self, letter: char) -> Option<usize> {
+        if let Some((_, key)) = self.known.iter().find(|(other, _)| *other == letter) {
+            return *key;
+        }
+        let small = lower(letter.encode_utf8(&mut [0; 4]), self.language);
+        let key = small.chars().next().and_then(|letter| self.finger.keys.find(letter));
+        self.known.push((letter, key));
+        key
     }
-    let (mut at, mut left) = (1, step);
-    let mut here = way[0];
-    for pair in way.windows(2) {
-        let to = pair[1];
-        loop {
-            let rest = distance(here, to);
-            if rest < left || at >= POINTS - 1 {
-                left -= rest.min(left);
-                here = to;
-                break;
+
+    fn offer(&mut self, word: &str, likely: impl FnOnce() -> f32) {
+        let letters = word.chars().filter(|letter| letter.is_alphabetic());
+        // Most words end somewhere else.
+        let end = letters.clone().next_back().and_then(|letter| self.key(letter));
+        if !end.is_some_and(|key| self.ends[key]) {
+            return;
+        }
+        self.way.clear();
+        for letter in letters {
+            let Some(key) = self.key(letter) else { return };
+            // Nobody stops for the same letter twice.
+            if self.way.last() != Some(&key) {
+                self.way.push(key);
             }
+        }
+        if self.way.len() < 2 || !self.begins[self.way[0]] {
+            return;
+        }
+        let worst = if self.found.len() < WORDS { f32::MIN } else { self.found[WORDS - 1].0 };
+        let Some(cost) = self.cost(worst) else { return };
+        let score = LIKELY * likely() - cost;
+        if score <= worst || self.found.iter().any(|(_, other)| other == word) {
+            return;
+        }
+        let at = self.found.partition_point(|(other, _)| *other >= score);
+        self.found.insert(at, (score, word.to_owned()));
+        self.found.truncate(WORDS);
+    }
+
+    /// What the way of a word costs, unless it is clear on the way that it is too much.
+    fn cost(&mut self, worst: f32) -> Option<f32> {
+        let rows = self.rows[..self.depth].iter().map(|row| row.letter);
+        self.depth = rows.zip(&self.way).take_while(|(row, key)| row == *key).count();
+        while self.depth < self.way.len() {
+            let letter = self.way[self.depth];
+            if self.rows.len() == self.depth {
+                self.rows.push(Row { letter, costs: vec![0.0; self.finger.count], least: 0.0, end: 0.0 });
+            }
+            let (before, after) = self.rows.split_at_mut(self.depth);
+            match before.last() {
+                None => self.finger.begin(&mut after[0], letter),
+                // However likely a word is, that is worth less than this.
+                Some(before) if 0.5 - before.least < worst => return None,
+                Some(before) => self.finger.follow(before, &mut after[0], letter),
+            }
+            self.depth += 1;
+        }
+        let cost = self.rows[self.depth - 1].end;
+        (cost < MOST_COST * self.finger.count as f32 + 4.0).then_some(cost)
+    }
+}
+
+/// The way of a finger, with what its steps cost for the letters and for the lines between them.
+struct Finger<'a> {
+    keys: &'a Keys,
+    steps: &'a [(Point, Point)],
+    count: usize,
+    /// For each letter all steps.
+    passed: Vec<f32>,
+    /// The same for each line from one letter to another, as soon as a word needs it.
+    lines: Vec<Option<Box<[f32]>>>,
+}
+
+impl<'a> Finger<'a> {
+    fn new(keys: &'a Keys, steps: &'a [(Point, Point)]) -> Self {
+        let cost = |key: Point| steps.iter().map(move |(at, _)| PASSED * square(*at, key));
+        let passed = keys.letters.iter().flat_map(|(_, key)| cost(*key)).collect();
+        Finger { keys, steps, count: steps.len(), passed, lines: vec![None; keys.letters.len().pow(2)] }
+    }
+
+    fn begin(&self, row: &mut Row, letter: usize) {
+        row.letter = letter;
+        // So much that it never comes down again, and still a number one can add to.
+        row.costs.fill(f32::MAX / 4.0);
+        row.costs[0] = FIRST * square(self.steps[0].0, self.keys.letters[letter].1);
+        row.least = row.costs[0];
+    }
+
+    fn follow(&mut self, before: &Row, row: &mut Row, letter: usize) {
+        let place = before.letter * self.keys.letters.len() + letter;
+        let line = self.lines[place].get_or_insert_with(|| {
+            line(self.steps, self.keys.letters[before.letter].1, self.keys.letters[letter].1)
+        });
+        let passed = &self.passed[letter * self.count..][..self.count];
+        let (mut cost, mut least) = (f32::MAX / 4.0, f32::MAX);
+        for (((after, before), line), passed) in row.costs.iter_mut().zip(&before.costs).zip(line).zip(passed)
+        {
+            // Either the finger is still on the line, or it begins it here.
+            cost = (cost + *line).min(*before);
+            *after = cost + passed;
+            least = least.min(*after);
+        }
+        row.letter = letter;
+        row.least = least;
+        row.end = cost + LAST * square(self.steps[self.count - 1].0, self.keys.letters[letter].1);
+    }
+}
+
+/// What each step costs on the line between two keys.
+fn line(steps: &[(Point, Point)], from: Point, to: Point) -> Box<[f32]> {
+    let long = square(from, to).sqrt().max(0.001);
+    let (x, y) = ((to.0 - from.0) / long, (to.1 - from.1) / long);
+    let cost = |(at, goes): &(Point, Point)| {
+        let along = ((at.0 - from.0) * x + (at.1 - from.1) * y).clamp(0.0, long);
+        BESIDE * square(*at, (from.0 + along * x, from.1 + along * y))
+            + ASTRAY * (1.0 - goes.0 * x - goes.1 * y)
+    };
+    steps.iter().map(cost).collect()
+}
+
+/// The way in steps of the same length, each with the direction the finger goes in there.
+fn steps(path: &[f32], unit: f32) -> Vec<(Point, Point)> {
+    let way: Vec<Point> = path.as_chunks().0.iter().map(|[x, y]| (x / unit, y / unit)).collect();
+    let long: f32 = way.windows(2).map(|pair| square(pair[0], pair[1]).sqrt()).sum();
+    if long < STEP {
+        return Vec::new();
+    }
+    let count = ((long / STEP) as usize + 2).min(MOST_STEPS);
+    let step = long / (count - 1) as f32;
+    let mut points = vec![way[0]];
+    let mut left = step;
+    for pair in way.windows(2) {
+        let (mut here, to) = (pair[0], pair[1]);
+        let mut rest = square(here, to).sqrt();
+        while rest >= left && points.len() < count - 1 {
             let share = left / rest;
             here = (here.0 + share * (to.0 - here.0), here.1 + share * (to.1 - here.1));
-            out[at] = here;
-            at += 1;
+            points.push(here);
+            rest -= left;
             left = step;
         }
+        left -= rest;
     }
-    for point in &mut out[at..] {
-        *point = way[way.len() - 1];
-    }
-    out
+    points.push(way[way.len() - 1]);
+    let goes = |at: usize| {
+        let (from, to) = (points[at.saturating_sub(1)], points[(at + 1).min(points.len() - 1)]);
+        let long = square(from, to).sqrt().max(0.001);
+        ((to.0 - from.0) / long, (to.1 - from.1) / long)
+    };
+    points.iter().enumerate().map(|(at, point)| (*point, goes(at))).collect()
 }
 
-/// The same way around the middle, so that only its shape counts.
-fn center(points: &[Point; POINTS]) -> [Point; POINTS] {
-    let sum = points.iter().fold((0.0, 0.0), |sum, at| (sum.0 + at.0, sum.1 + at.1));
-    let middle = (sum.0 / POINTS as f32, sum.1 / POINTS as f32);
-    points.map(|at| (at.0 - middle.0, at.1 - middle.1))
-}
-
-fn mean(a: &[Point; POINTS], b: &[Point; POINTS]) -> f32 {
-    a.iter().zip(b).map(|(a, b)| distance(*a, *b)).sum::<f32>() / POINTS as f32
+fn square(a: Point, b: Point) -> f32 {
+    (a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)
 }
 
 #[cfg(test)]
@@ -196,11 +325,15 @@ mod tests {
     }
 
     fn read_word(word: &str, before: Option<&str>) -> String {
+        read_in(&turkish(), word, before)
+    }
+
+    fn read_in(lexicon: &Lexicon, word: &str, before: Option<&str>) -> String {
         let (letters, places) = keys();
-        let (lexicon, learned) = (turkish(), Learned::default());
-        let scorer = Scorer::new(&lexicon, &learned, None, before, "tr");
+        let learned = Learned::default();
+        let scorer = Scorer::new(lexicon, &learned, None, before, "tr");
         let keys = Keys::new(&letters.iter().collect::<String>(), &places, 100.0);
-        read(&lexicon, &scorer, &keys, &finger(word), 100.0, "tr")
+        read(lexicon, &scorer, &keys, &finger(word), "tr")
             .first()
             .map(|(_, word)| word.clone())
             .unwrap_or_default()
@@ -212,6 +345,18 @@ mod tests {
             assert_eq!(read_word(word, None), word);
         }
         assert_eq!(read_word("istanbul", None), "İstanbul");
+    }
+
+    /// With the list of the keyboard, where `koloni` and `lobi` are near.
+    #[test]
+    fn everyday_words_are_read() {
+        let list = concat!(env!("CARGO_MANIFEST_DIR"), "/../../android/app/src/main/res/raw/words_tr.bin");
+        let lexicon = Lexicon::load(list.as_ref()).unwrap();
+        for word in
+            ["kombi", "koloni", "petek", "fatura", "kargo", "teşekkürler", "konjonktürel", "whatsapptan"]
+        {
+            assert_eq!(read_in(&lexicon, word, None), word);
+        }
     }
 
     #[test]

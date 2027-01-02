@@ -442,7 +442,6 @@ pub fn glide(
     text: &str,
     keys: &crate::glide::Keys,
     path: &[f32],
-    width: f32,
     is_large: bool,
 ) -> Vec<String> {
     let Place { before, older, .. } = place(text);
@@ -451,7 +450,7 @@ pub fn glide(
         let before = before.map(|word| lower(word, language));
         let older = older.map(|word| lower(word, language));
         let scorer = Scorer::new(lexicon, learned, older.as_deref(), before.as_deref(), language);
-        for (score, word) in crate::glide::read(lexicon, &scorer, keys, path, width, language) {
+        for (score, word) in crate::glide::read(lexicon, &scorer, keys, path, language) {
             let word = match learned.words.get(&lower(&word, language)) {
                 Some((own, times)) if *times > 1 => own.clone(),
                 _ => word,

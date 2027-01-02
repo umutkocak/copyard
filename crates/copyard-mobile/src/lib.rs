@@ -593,9 +593,10 @@ impl Mobile {
             }),
             Request::Glide { lists, text, letters, places, path, width, large } => {
                 let keys = glide::Keys::new(&letters, &places, width);
-                self.with_words(&lists, |words| {
-                    json!({ "words": words::glide(&tongues(words), &text, &keys, &path, width, large) })
-                })
+                self.with_words(
+                    &lists,
+                    |words| json!({ "words": words::glide(&tongues(words), &text, &keys, &path, large) }),
+                )
             }
             Request::Learn { lists, text } => self.with_words(&lists, |words| {
                 // A word belongs to the language that knows it, and otherwise to the main one.
