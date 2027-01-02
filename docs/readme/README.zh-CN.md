@@ -249,6 +249,7 @@ copyard copy 42
 | | [.deb](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.deb) | Debian、Ubuntu、Mint 等。 |
 | | [.rpm](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.rpm) | Fedora、openSUSE 等。 |
 | | [.tar.gz](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.tar.gz) | 只有文件本身。 |
+| **Android** 10 或更高版本 | [**应用（.apk）**](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk) | 适用于 64 位 ARM 处理器的手机和平板电脑，几乎所有设备都是。 |
 
 每个[发布版本](https://github.com/umutkocak/copyard/releases)都列出了更改内容，并附有文件的校验和。在 Windows 上，安装程序会询问是否允许 Copyard 自动保持最新，以及是否随 Windows 启动。这两项在设置中也有开关。
 

@@ -289,6 +289,7 @@ Chaque commande affiche du texte simple pour vous ou du JSON pour un script. `co
 | | [.deb](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.deb) | Debian, Ubuntu, Mint et d’autres. |
 | | [.rpm](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.rpm) | Fedora, openSUSE et d’autres. |
 | | [.tar.gz](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.tar.gz) | Les fichiers seuls. |
+| **Android** 10 ou plus récent | [**Application (.apk)**](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk) | Pour les téléphones et tablettes à processeur ARM 64 bits, soit presque tous. |
 
 Chaque [version](https://github.com/umutkocak/copyard/releases) présente ses changements et les sommes de contrôle de
 ses fichiers. Sous Windows, le programme d’installation demande si Copyard peut se mettre à jour lui-même et se lancer au

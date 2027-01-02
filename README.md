@@ -281,6 +281,7 @@ Every command prints plain text for you or JSON for a script. `copyard help` exp
 | | [.deb](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.deb) | Debian, Ubuntu, Mint and others. |
 | | [.rpm](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.rpm) | Fedora, openSUSE and others. |
 | | [.tar.gz](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.tar.gz) | The bare files. |
+| **Android** 10 or later | [**App (.apk)**](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk) | For phones and tablets with a 64-bit ARM processor, which nearly all have. |
 
 Every [release](https://github.com/umutkocak/copyard/releases) lists its changes and has the checksums of
 its files. On Windows, the installer asks whether Copyard may keep itself up to date and start with Windows. Both

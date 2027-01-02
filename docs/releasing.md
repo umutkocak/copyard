@@ -26,7 +26,7 @@ it is published.
    The workflow stops if the tag and the version in `Cargo.toml` differ, or if the changelog has no
    section for the version.
 7. **Check the draft** on the [releases page](https://github.com/umutkocak/copyard/releases): the
-   notes, the nine packages and `SHA256SUMS`. Then publish it as the latest release. The links in the
+   notes, the ten packages and `SHA256SUMS`. Then publish it as the latest release. The links in the
    README and on the web page always lead to the files of the latest one.
 
 If something is wrong with the draft, delete it and the tag, fix the problem and tag again. Once a
@@ -68,6 +68,7 @@ Not every change is a release:
 | `Copyard-linux-x64.deb` | For Debian, Ubuntu and related systems. |
 | `Copyard-linux-x64.rpm` | For Fedora, openSUSE and related systems. |
 | `Copyard-linux-x64.tar.gz` | The bare files, with instructions. |
+| `Copyard-android-arm64.apk` | The app for Android 10 and later. |
 | `Copyard.mcpb` | Lets AI assistants find the Copyard that is installed. The same file for all systems. |
 
 The names have no version in them, so that
@@ -162,6 +163,9 @@ code that nobody touched, a new Rust version has probably brought a new lint.
 
 These settings are not in the code. An owner of the repository has to turn them on:
 
+- **Secrets for Android:** `ANDROID_KEYSTORE`, the file with the key in Base64, and `ANDROID_KEYSTORE_PASSWORD`.
+  Without them the release stops. Keep a copy of the key somewhere safe: phones only accept an update that is signed with
+  the same one.
 - **Advanced Security:** private vulnerability reporting, which `SECURITY.md` and the issue forms link
   to, and Dependabot alerts.
 - **Rules for `main`:** changes only through pull requests, with the check "CI passed" required.

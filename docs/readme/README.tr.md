@@ -285,6 +285,7 @@ yapabildiğini gösterir.
 | | [.deb](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.deb) | Debian, Ubuntu, Mint ve diğerleri. |
 | | [.rpm](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.rpm) | Fedora, openSUSE ve diğerleri. |
 | | [.tar.gz](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.tar.gz) | Yalnızca dosyaların kendisi. |
+| **Android** 10 ve sonrası | [**Uygulama (.apk)**](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk) | 64 bit ARM işlemcili telefon ve tabletler için, yani neredeyse hepsi. |
 
 Her [sürümün](https://github.com/umutkocak/copyard/releases) sayfasında değişiklikler ve dosyaların sağlama toplamları
 yer alır. Windows'ta kurulum programı, Copyard'ın kendini güncel tutup tutmayacağını ve Windows ile başlayıp
