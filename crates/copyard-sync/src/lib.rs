@@ -13,7 +13,14 @@ mod pair;
 mod ticket;
 mod wire;
 
-use std::{io, sync::Arc, thread};
+use std::{
+    io,
+    sync::{
+        Arc,
+        atomic::{AtomicIsize, Ordering},
+    },
+    thread,
+};
 
 use copyard_core::{Millis, Store, settings::History};
 use tokio::sync::{mpsc, oneshot};
@@ -155,6 +162,10 @@ enum Command {
     Stop,
 }
 
+/// How many connections of this process were given up and are not over yet. The next one waits
+/// for them to get their port, because that is where the other devices look for it.
+static LEAVING: AtomicIsize = AtomicIsize::new(0);
+
 /// The connection to the other devices. It ends when this is dropped.
 pub struct Devices {
     commands: mpsc::UnboundedSender<Command>,
@@ -168,6 +179,7 @@ impl Devices {
             runtime.block_on(engine::run(me, reach, home, inbox));
             // Nothing that is left is worth waiting for.
             runtime.shutdown_background();
+            LEAVING.fetch_sub(1, Ordering::SeqCst);
         })?;
         Ok(Devices { commands })
     }
@@ -228,6 +240,7 @@ impl Devices {
 
 impl Drop for Devices {
     fn drop(&mut self) {
+        LEAVING.fetch_add(1, Ordering::SeqCst);
         let _ = self.commands.send(Command::Stop);
     }
 }

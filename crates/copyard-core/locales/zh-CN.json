@@ -1153,6 +1153,7 @@
   "Copy on one device, paste on the other": "在一台设备上复制，在另一台上粘贴",
   "Your clips are the same on all devices you connect. They go from one to the other directly and encrypted, without an account.": "你的剪贴内容在所有已连接的设备上保持一致，直接在设备间加密传输，无需账户。",
   "Connected": "已连接",
+  "Connects when Copyard is open on the phone. Last connected {when}": "手机上打开 Copyard 时会连接。上次连接：{when}",
   "Last connected {when}": "上次连接：{when}",
   "Not connected yet": "尚未连接",
   "Remove {device}": "移除 {device}",

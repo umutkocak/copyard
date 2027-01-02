@@ -1276,6 +1276,7 @@
   "Copy on one device, paste on the other": "Copia en un dispositivo, pega en el otro",
   "Your clips are the same on all devices you connect. They go from one to the other directly and encrypted, without an account.": "Tus clips son los mismos en todos los dispositivos que conectes. Van de uno a otro directamente y cifrados, sin cuenta.",
   "Connected": "Conectado",
+  "Connects when Copyard is open on the phone. Last connected {when}": "Se conecta cuando Copyard está abierto en el teléfono. Última conexión: {when}",
   "Last connected {when}": "Última conexión: {when}",
   "Not connected yet": "Aún sin conexión",
   "Remove {device}": "Quitar {device}",

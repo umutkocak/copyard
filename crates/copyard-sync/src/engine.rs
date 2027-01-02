@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeMap, HashMap, hash_map::Entry},
     net::{Ipv4Addr, Ipv6Addr, SocketAddr},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard, atomic::Ordering},
     time::{Duration, Instant},
 };
 
@@ -23,14 +23,17 @@ use tokio::{
 };
 
 use crate::{
-    AddError, Adding, Asking, Command, DeviceStatus, Error, Event, Home, Me, Nearby, Outcome, Reach, Status,
-    Ticket, broken, link, pair,
+    AddError, Adding, Asking, Command, DeviceStatus, Error, Event, Home, LEAVING, Me, Nearby, Outcome, Reach,
+    Status, Ticket, broken, link, pair,
     wire::{PAIR, Reached, SYNC, end},
 };
 
 /// Always the same port, so that a device is found again where it was. Another one is taken if
 /// it is not free.
 const PORT: u16 = 41817;
+
+/// So long it waits for that port when the connection before is not over yet.
+const TIME_TO_LEAVE: Duration = Duration::from_secs(3);
 
 const TIME_TO_CONNECT: Duration = Duration::from_secs(15);
 
@@ -146,6 +149,10 @@ pub(crate) async fn run(
 }
 
 async fn bind(me: &Me, reach: &Reach) -> Outcome<Endpoint> {
+    let start = Instant::now();
+    while LEAVING.load(Ordering::SeqCst) > 0 && start.elapsed() < TIME_TO_LEAVE {
+        sleep(Duration::from_millis(30)).await;
+    }
     let mut problem = None;
     for port in [PORT, 0] {
         let transport = QuicTransportConfig::builder()

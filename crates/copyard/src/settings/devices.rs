@@ -156,6 +156,11 @@ impl DevicesPage {
             (true, coming, _) => {
                 tn!(coming as u32, "{number} clip is on its way", "{number} clips are on their way")
             }
+            // A phone does not stay connected, to save its battery. That is no fault.
+            (false, _, Some(seen)) if matches!(&*device.system, "android" | "ios") => {
+                let when = when::ago(seen, time::now());
+                t!("Connects when Copyard is open on the phone. Last connected {when}", when = when)
+            }
             (false, _, Some(seen)) => t!("Last connected {when}", when = when::ago(seen, time::now())),
             (false, _, None) => t!("Not connected yet").into(),
         };

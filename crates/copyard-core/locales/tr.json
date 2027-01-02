@@ -1153,6 +1153,7 @@
   "Copy on one device, paste on the other": "Bir cihazda kopyalayın, diğerinde yapıştırın",
   "Your clips are the same on all devices you connect. They go from one to the other directly and encrypted, without an account.": "Klipleriniz bağladığınız tüm cihazlarda aynıdır. Birinden diğerine doğrudan ve şifreli gider, hesap gerekmez.",
   "Connected": "Bağlı",
+  "Connects when Copyard is open on the phone. Last connected {when}": "Telefonda Copyard açılınca bağlanır. Son bağlantı: {when}",
   "Last connected {when}": "Son bağlantı: {when}",
   "Not connected yet": "Henüz bağlanmadı",
   "Remove {device}": "{device} cihazını kaldır",
