@@ -53,6 +53,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Clip
 import io.github.umutkocak.copyard.core.Face
+import io.github.umutkocak.copyard.core.Phone
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Stack
 import io.github.umutkocak.copyard.core.labelOf
@@ -128,6 +129,8 @@ private fun BarChip(text: String, modifier: Modifier = Modifier, start: Dp = 11.
  */
 @Composable
 internal fun LettersBar(keyboard: ClipKeyboard) {
+    // Somebody writes the password that unlocks the phone.
+    if (Phone.isBarred) return Bar {}
     val palette = LocalPalette.current
     val tools = Tool.sorted(Prefs.tools).take(Tool.IN_BAR)
     val (copied, undo) = keyboard.copied to keyboard.undo

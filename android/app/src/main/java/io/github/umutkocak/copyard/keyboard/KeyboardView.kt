@@ -34,6 +34,7 @@ import io.github.umutkocak.copyard.core.Found
 import io.github.umutkocak.copyard.core.Lexicon
 import io.github.umutkocak.copyard.core.Lock
 import io.github.umutkocak.copyard.core.Overview
+import io.github.umutkocak.copyard.core.Phone
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Scope
 import io.github.umutkocak.copyard.core.Stack
@@ -138,7 +139,7 @@ private fun Panel(keyboard: ClipKeyboard, row: Dp, keys: Dp) {
                     val hearing = keyboard.hearing
                     when {
                         hearing != null -> HearingBar(keyboard, hearing)
-                        inHand != null && !Lock.isClosed -> StackBar(keyboard, inHand)
+                        inHand != null && !Lock.isClosed && !Phone.isBarred -> StackBar(keyboard, inHand)
                         else -> LettersBar(keyboard)
                     }
                     // Whoever speaks can do without the keys, and sees more of the text.
@@ -193,7 +194,7 @@ private enum class Page { Letters, Signs, MoreSigns, Numbers }
 private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: Layout, isSearch: Boolean, onEnter: (() -> Unit)? = null) {
     // Only the field of the app says what belongs into it.
     val field = if (isSearch || onEnter != null) Field.Text else keyboard.field
-    val hasEmoji = onEnter == null && Prefs.hasEmojiKey
+    val hasEmoji = onEnter == null && Prefs.hasEmojiKey && !Phone.isBarred
     val isNumber = field == Field.Number || field == Field.Phone
     var page by remember(keyboard.opened, field) { mutableStateOf(Page.Letters) }
     val caps = remember(keyboard.opened, field) { Caps() }
@@ -236,7 +237,7 @@ private fun Letters(writer: Writer, keyboard: ClipKeyboard, height: Dp, layout: 
         if (isSearch || onEnter != null) R.drawable.kb_done else keyboard.enterIcon,
         Modifier.padding(horizontal = 2.dp),
         hasPreview = field != Field.Secret,
-        onGlide = if (Prefs.glides && onEnter == null && !isSearch && page == Page.Letters && field == Field.Text && Lexicon.knows(layout.language)) keyboard::glide else null,
+        onGlide = if (Prefs.glides && !Phone.isBarred && onEnter == null && !isSearch && page == Page.Letters && field == Field.Text && Lexicon.knows(layout.language)) keyboard::glide else null,
     ) { act, isHeld ->
         when (act) {
             Act.Signs -> page = Page.Signs
