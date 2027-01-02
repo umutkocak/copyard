@@ -126,6 +126,12 @@ pub(crate) async fn run(
     if let Some(nearby) = nearby {
         tokio::spawn(engine.clone().watch_network(nearby));
     }
+    let key = engine.me.key();
+    match engine.store(move |store| store.forget_other_self(&key)).await {
+        Ok(true) => log::warn!("this device has a new key, so the others have to be connected again"),
+        Ok(false) => {}
+        Err(error) => log::warn!("the devices cannot be read: {error}"),
+    }
     tokio::spawn(engine.clone().accept());
     engine.read_devices().await;
 

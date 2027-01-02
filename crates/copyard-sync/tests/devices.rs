@@ -247,6 +247,22 @@ fn a_device_that_leaves_is_forgotten_by_all() {
 }
 
 #[test]
+fn a_device_with_a_new_key_can_be_connected_again() {
+    let (mut desk, phone) = (Device::new("Desk"), Device::new("Phone"));
+    phone.join(&desk);
+    until("the connection", || desk.connected() == ["Phone"]);
+    desk.turn_off();
+    desk.me.secret = Me::new_secret();
+    desk.turn_on();
+    until("it starts over", || !desk.app.store().is_syncing().unwrap());
+
+    phone.join(&desk);
+    until("the connection", || desk.connected() == ["Phone"] && phone.connected() == ["Desk"]);
+    phone.copy("again");
+    until("its clip", || desk.texts() == ["again"]);
+}
+
+#[test]
 fn many_clips_arrive_quickly() {
     let (desk, phone) = (Device::new("Desk"), Device::new("Phone"));
     {

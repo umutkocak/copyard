@@ -266,6 +266,17 @@ impl Store {
         Ok(())
     }
 
+    /// Starts over if this device had another key before, such as after its clips were copied to
+    /// another computer without it. Nobody knows it by the new one, so what was noted for the
+    /// others is of no use. The clips stay. Says whether that was so.
+    pub fn forget_other_self(&mut self, key: &str) -> Result<bool> {
+        let is_other = self.is_syncing()? && self.my_key()?.is_none_or(|before| before != key);
+        if is_other {
+            self.stop_sync()?;
+        }
+        Ok(is_other)
+    }
+
     /// Like [`Store::clear_history`], but it only concerns this device, such as clearing the
     /// history on quitting. The others never hear of it.
     pub fn clear_quietly(&mut self, now: Millis) -> Result<()> {
