@@ -6,6 +6,19 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-02
+
+### Added
+
+- On Android, the keyboard is there from the start of the phone, before it is unlocked for the first time. So it can be
+  the only one, also with a password that has letters.
+
+### Security
+
+- On an Android phone that is locked with a password of letters, the keyboard on the lock screen led to the clips, and
+  to everything else in its menu. Whoever held the phone could read them. While the phone is locked, there are only the
+  keys now. Please update if you use the keyboard of 0.3.0.
+
 ## [0.3.0] - 2027-01-02
 
 ### Added
@@ -153,7 +166,8 @@ The first version.
   was installed updates itself with one click.
 - Packages for Windows, macOS and Linux.
 
-[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.3.0...main
+[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.3.1...main
+[0.3.1]: https://github.com/umutkocak/copyard/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/umutkocak/copyard/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/umutkocak/copyard/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/umutkocak/copyard/compare/v0.1.0...v0.2.0

@@ -221,8 +221,48 @@ object Prefs {
     var isWelcomed by mutableStateOf(false)
         private set
 
+    /**
+     * How the keys look and feel. There is a copy of these in the place that can be read before the phone is unlocked for
+     * the first time. None of them says anything about what somebody types or copies.
+     */
+    private val early = setOf(
+        "layout", "row", "lift", "side", "float_x", "float_y", "number_row", "vibrates", "sounds", "swipe_erase", "swipe_cursor",
+        "letter_size", "bubble", "auto_caps", "key_borders", "hold_after", "colors",
+    )
+    private lateinit var earlyStore: SharedPreferences
+    private val copier = SharedPreferences.OnSharedPreferenceChangeListener { from, key -> if (key in early) copyEarly(from, setOf(key!!)) }
+
+    private fun copyEarly(from: SharedPreferences, keys: Set<String>) = earlyStore.edit {
+        val all = from.all
+        for (key in keys) when (val value = all[key]) {
+            is Boolean -> putBoolean(key, value)
+            is Int -> putInt(key, value)
+            is Float -> putFloat(key, value)
+            is String -> putString(key, value)
+            else -> remove(key)
+        }
+    }
+
+    private fun earlyStore(context: Context) = context.createDeviceProtectedStorageContext().getSharedPreferences("keys", Context.MODE_PRIVATE)
+
+    /** Before the first unlock. */
+    fun openEarly(context: Context) {
+        read(earlyStore(context))
+        // The picture cannot be read yet.
+        if (theme == "picture") theme = usualTheme
+    }
+
     fun open(context: Context) {
-        store = context.getSharedPreferences("copyard", Context.MODE_PRIVATE)
+        read(context.getSharedPreferences("copyard", Context.MODE_PRIVATE))
+        // A trial build hands its key over, so that it is still there after the next update.
+        if (gifKey.isEmpty() && BuildConfig.GIF_KEY.isNotEmpty()) changeGifKey(BuildConfig.GIF_KEY)
+        earlyStore = earlyStore(context)
+        copyEarly(store, early)
+        store.registerOnSharedPreferenceChangeListener(copier)
+    }
+
+    private fun read(from: SharedPreferences) {
+        store = from
         takesShots = store.getBoolean("takes_shots", false)
         takesIn = store.getBoolean("takes_in", true)
         tapCopies = store.getBoolean("tap_copies", false)
@@ -242,8 +282,6 @@ object Prefs {
         corrects = store.getBoolean("corrects", false)
         allowsGifs = store.getBoolean("gifs", false)
         gifKey = store.getString("gif_key", null).orEmpty()
-        // A trial build hands its key over, so that it is still there after the next update.
-        if (gifKey.isEmpty() && BuildConfig.GIF_KEY.isNotEmpty()) changeGifKey(BuildConfig.GIF_KEY)
         tools = store.getString("tools", null).orEmpty().split(' ').filter(String::isNotEmpty)
         glides = store.getBoolean("glides", true)
         sounds = store.getBoolean("sounds", false)

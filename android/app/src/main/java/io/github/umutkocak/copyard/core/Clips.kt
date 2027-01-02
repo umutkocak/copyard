@@ -41,6 +41,9 @@ object Clips {
     /** Why the clips cannot be opened at all. */
     val problem: StateFlow<String?> = trouble
 
+    /** Before the phone is unlocked for the first time, there is nobody to ask. */
+    private var isOpen = false
+
     fun open(context: Context) {
         val app = context.applicationContext
         val answer = Native.open(app, app.filesDir.resolve("clips").path, nameOf(app)) { what ->
@@ -54,6 +57,7 @@ object Clips {
             }
         }
         trouble.value = answer.takeIf { it.isNotEmpty() }
+        isOpen = true
         follow()
         scope.launch { readDevices() }
     }
@@ -70,6 +74,7 @@ object Clips {
     }
 
     internal suspend fun ask(what: String, fill: JSONObject.() -> Unit = {}): JSONObject = withContext(Dispatchers.IO) {
+        if (!isOpen) return@withContext JSONObject()
         val answer = Native.call(JSONObject().put("do", what).apply(fill).toString())
         if (answer == "null") JSONObject() else JSONObject(answer)
     }

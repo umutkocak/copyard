@@ -167,6 +167,10 @@ Nothing of them is in the app.
 `Frame.kt` decides where the keyboard stands. A floating one has a window as large as the screen, and tells Android that
 only the panel takes touches.
 
+The keyboard also runs on the lock screen, and before the phone is unlocked for the first time. `Phone.kt` says whether
+it is locked. Then only the keys are shown, and `CopyardApp.kt` opens the clips and the settings once Android lets it. How
+the keys look is copied to the storage that can be read before.
+
 What a password manager has for a field comes through `Autofill.kt`. The keyboard says how large and in which colors a
 suggestion should be, and makes room for it. The other app draws it, and Android keeps the text from the keyboard.
 

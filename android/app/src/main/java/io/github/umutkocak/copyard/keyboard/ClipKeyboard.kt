@@ -59,6 +59,7 @@ import io.github.umutkocak.copyard.core.Glide
 import io.github.umutkocak.copyard.core.Guess
 import io.github.umutkocak.copyard.core.Lexicon
 import io.github.umutkocak.copyard.core.Lock
+import io.github.umutkocak.copyard.core.Phone
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Presence
 import io.github.umutkocak.copyard.core.Scope
@@ -115,7 +116,13 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     var field by mutableStateOf(Field.Text)
         private set
 
-    var mode by mutableStateOf(Mode.Letters)
+    private var wanted by mutableStateOf(Mode.Letters)
+    var mode
+        // Everything else has something of the user in it.
+        get() = if (Phone.isBarred) Mode.Letters else wanted
+        set(value) {
+            wanted = value
+        }
 
     var hints by mutableStateOf(Hints())
         private set
@@ -294,6 +301,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
         super.onStartInput(info, restarting)
+        seeWhetherLocked()
         if (!restarting) fills = emptyList()
         if (restarting) forgetSent() else if (mode == Mode.Translate) interpreter.forget()
     }
@@ -317,15 +325,28 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         lookAtSentence()
     }
 
+    /** What was on offer goes before anybody else can see it. */
+    private fun seeWhetherLocked() {
+        Phone.look(this)
+        if (!Phone.isBarred) return
+        goOnWriting()
+        hints = Hints()
+        fills = emptyList()
+        wanted = Mode.Letters
+    }
+
     override fun onWindowShown() {
         super.onWindowShown()
+        seeWhetherLocked()
         if (isShown) return
         isShown = true
         states.currentState = Lifecycle.State.RESUMED
         message = null
         mode = if (Prefs.opensClips) Mode.Clips else Mode.Letters
-        hasVoice = Ear.isPossible(this) || voice() != null
         opened++
+        // There are no clips before the first unlock, and no other devices.
+        if (!Phone.isOpened) return
+        hasVoice = Ear.isPossible(this) || voice() != null
         Clips.scope.launch { if (Shots.take(this@ClipKeyboard)) offerNewest() }
         Lock.look()
         Presence.begin(this)
@@ -400,7 +421,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         // The other words for the same way of the finger stay on offer.
         if (glided != null && currentInputConnection?.getTextBeforeCursor(glided!!.length, 0)?.toString() == glided) return
         glided = null
-        if (!Prefs.offersWords || hearing != null || mode != Mode.Letters || field == Field.Secret || field == Field.Number || field == Field.Phone) {
+        if (Phone.isBarred || !Prefs.offersWords || hearing != null || mode != Mode.Letters || field == Field.Secret || field == Field.Number || field == Field.Phone) {
             hints = Hints()
             return
         }
@@ -452,19 +473,20 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         val isPrivate = (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
         // Where every word is large, nobody shows how they write it otherwise.
         val isTitled = (currentInputEditorInfo?.inputType ?: 0) and (InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0
-        if (!Prefs.learns || isPrivate || isTitled || !isForWords) return
+        if (Phone.isBarred || !Prefs.learns || isPrivate || isTitled || !isForWords) return
         Clips.scope.launch { Lexicon.learn(this@ClipKeyboard, languages, text) }
     }
 
     private fun source() = Source.of(this, currentInputEditorInfo?.packageName)
 
     private fun take() {
+        if (!Phone.isOpened) return
         Clips.scope.launch {
             val before = Clips.find("", Scope.All, 1).clips.firstOrNull()
             val isNew = Board.take(this@ClipKeyboard, source()) == Board.Taken.Saved
             if (!isNew) return@launch
             // The app is closed, so the other devices only hear of it if somebody tells them.
-            if (isShown) Board.last?.let { offerCopy(it, before) } else Presence.visit(this@ClipKeyboard)
+            if (isShown && !Phone.isBarred) Board.last?.let { offerCopy(it, before) } else Presence.visit(this@ClipKeyboard)
         }
     }
 
@@ -491,6 +513,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
 
     /** A clip that is only a moment old is most likely the one the user opens the keyboard for. */
     private suspend fun offerNewest() {
+        if (Phone.isBarred) return
         val clip = Clips.find("", Scope.All, 4).clips.maxByOrNull { it.copiedAt } ?: return
         if (clip.id to clip.copiedAt == offered || System.currentTimeMillis() - clip.copiedAt > NEW_FOR || Lock.isClosed || field == Field.Secret) return
         offered = clip.id to clip.copiedAt

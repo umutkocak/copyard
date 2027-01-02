@@ -133,6 +133,9 @@ what its app marks as private. What else it does with your words:
   themselves. Copyard does not get to know what it is.
 - **Translation** is done on the phone, with the models Mozilla made for Firefox. Only when you ask for a language, its
   models are loaded from the page of Copyard at GitHub, which sees your internet address like every website.
+- **A locked phone.** The keyboard is also there for the password on the lock screen. Then it has nothing but the keys: no
+  clips, no words it has learned, and no way into its menu. Before the phone is unlocked for the first time after a start,
+  it only knows how you want the keys to look.
 - **Speaking.** The speech recognition of the phone listens, in most cases the one of Google. Copyard takes the one that
   works without the internet if the phone has it for your language. Otherwise, what you say can go to the maker of the
   speech recognition, as with any other keyboard. Copyard stores no sound.
