@@ -23,5 +23,8 @@ You can check that a file was built by this repository and was not changed on th
 gh attestation verify <file> --repo umutkocak/copyard
 ```
 
+The Android app is signed on the computer of its maker instead. `apksigner verify --print-certs` shows the SHA-256 digest
+`1ad5a270e9a2ad8882e2bd7c809476fb28160f9f8b4feaf49a8c5ba13467fac1`.
+
 That needs the [GitHub CLI](https://cli.github.com). `SHA256SUMS` has the checksums of all
 files.

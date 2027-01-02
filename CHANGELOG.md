@@ -6,6 +6,8 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - The same clips on all your devices. Connect computers and phones in the settings under “Devices”, by scanning a code
@@ -151,7 +153,8 @@ The first version.
   was installed updates itself with one click.
 - Packages for Windows, macOS and Linux.
 
-[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.2.1...main
+[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.3.0...main
+[0.3.0]: https://github.com/umutkocak/copyard/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/umutkocak/copyard/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/umutkocak/copyard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/umutkocak/copyard/releases/tag/v0.1.0

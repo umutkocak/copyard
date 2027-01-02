@@ -25,7 +25,10 @@ it is published.
 
    The workflow stops if the tag and the version in `Cargo.toml` differ, or if the changelog has no
    section for the version.
-7. **Check the draft** on the [releases page](https://github.com/umutkocak/copyard/releases): the
+7. **Sign the Android app.** The workflow builds it without a signature, because the key that signs it is not on GitHub.
+   `packaging/android/sign.sh <run> <folder> 0.2.0` signs it on your computer and puts it into the draft. `<run>` is the
+   number of the workflow run, as `gh run list --workflow release.yml` shows it.
+8. **Check the draft** on the [releases page](https://github.com/umutkocak/copyard/releases): the
    notes, the ten packages and `SHA256SUMS`. Then publish it as the latest release. The links in the
    README and on the web page always lead to the files of the latest one.
 
@@ -115,6 +118,12 @@ Ways to change it:
   `packaging/macos/package.sh`. After that, take the line about "Open Anyway" out of the picture in
   `packaging/macos/images`.
 
+## The key of the Android app
+
+Phones only install an update that is signed with the same key as the version they have. If the key is lost, everybody has
+to remove the app and its clips to get a new version. So keep a copy of the file and its password away from the computer
+you work on.
+
 ## The list of words
 
 The file with which search finds by meaning has a release of its own with the tag `words-1`. Its address
@@ -132,6 +141,10 @@ check it with the [GitHub CLI](https://cli.github.com):
 ```sh
 gh attestation verify Copyard-linux-x64.AppImage --repo umutkocak/copyard
 ```
+
+The Android app is signed after the workflow, so it has no attestation. Its signature says who made it: `apksigner verify
+--print-certs Copyard-android-arm64.apk` has to show the SHA-256 digest
+`1ad5a270e9a2ad8882e2bd7c809476fb28160f9f8b4feaf49a8c5ba13467fac1`.
 
 To check only that the download is complete, compare it with `SHA256SUMS`:
 
@@ -163,9 +176,6 @@ code that nobody touched, a new Rust version has probably brought a new lint.
 
 These settings are not in the code. An owner of the repository has to turn them on:
 
-- **Secrets for Android:** `ANDROID_KEYSTORE`, the file with the key in Base64, and `ANDROID_KEYSTORE_PASSWORD`.
-  Without them the release stops. Keep a copy of the key somewhere safe: phones only accept an update that is signed with
-  the same one.
 - **Advanced Security:** private vulnerability reporting, which `SECURITY.md` and the issue forms link
   to, and Dependabot alerts.
 - **Rules for `main`:** changes only through pull requests, with the check "CI passed" required.
