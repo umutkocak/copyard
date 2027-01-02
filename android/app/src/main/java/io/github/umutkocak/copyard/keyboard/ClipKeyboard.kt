@@ -295,6 +295,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
     override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
         super.onStartInput(info, restarting)
         if (!restarting) fills = emptyList()
+        if (restarting) forgetSent() else if (mode == Mode.Translate) interpreter.forget()
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -363,9 +364,17 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
         super.onUpdateSelection(oldStart, oldEnd, newStart, newEnd, composingStart, composingEnd)
         cursor = newStart to newEnd
         hasSelection = newStart != newEnd
+        if (newEnd == 0) forgetSent()
         if (hasSelection && newEnd - newStart < MOST_TO_KEEP) selected = currentInputConnection?.getSelectedText(0)?.toString().orEmpty()
         lookAtSentence()
         lookForHints()
+    }
+
+    /** A messenger empties the field once something is sent, and then what was translated is done with. */
+    private fun forgetSent() {
+        if (mode != Mode.Translate || !interpreter.isShown) return
+        val connection = currentInputConnection ?: return
+        if (connection.getTextBeforeCursor(1, 0)?.isEmpty() == true && connection.getTextAfterCursor(1, 0)?.isEmpty() == true) interpreter.forget()
     }
 
     private fun lookAtSentence() {

@@ -14,7 +14,9 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 copyard-core.workspace = true
 copyard-sync.workspace = true
-fxtranslate = "0.5"
+# Without its faster kernel, `gemmology`. That one is made for processors with matrix instructions, which phones have had
+# since about 2022, and does not ask whether they are there. On an older phone, a translation would end the app.
+fxtranslate = { version = "0.5", default-features = false, features = ["lean-embed", "mmap"] }
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -26,6 +26,9 @@ class Interpreter(private val keyboard: ClipKeyboard) : Writer {
         private set
     private var work: Job? = null
 
+    /** The words whose translation stands in the field. */
+    private var shown = ""
+
     override val beginsSentence get() = text.isBlank() || text.trimEnd().last() in ".!?\n"
 
     /** `words` is what there is to translate already, such as a clip or what is selected. */
@@ -61,16 +64,28 @@ class Interpreter(private val keyboard: ClipKeyboard) : Writer {
         val (words, languages) = text to (from to to)
         if (missing.isNotEmpty()) return
         val result = if (words.isBlank()) "" else Translation.translate(keyboard, from, to, words) ?: return
-        if (words == text && languages == from to to) keyboard.compose(result)
+        if (words != text || languages != from to to) return
+        keyboard.compose(result)
+        shown = if (result.isEmpty()) "" else words
     }
+
+    /** The app has taken the text out of the field, as a messenger does with what is sent, or it is another field. */
+    fun forget() {
+        work?.cancel()
+        text = ""
+        shown = ""
+    }
+
+    val isShown get() = shown.isNotEmpty()
 
     /** The translation is part of the text of the field from now on. */
     fun finish(onDone: () -> Unit = {}) {
         work?.cancel()
         work = Clips.scope.launch {
-            if (text.isNotBlank()) translate()
+            if (text.isNotBlank() && text != shown) translate()
             keyboard.settle()
             text = ""
+            shown = ""
             onDone()
         }
     }
