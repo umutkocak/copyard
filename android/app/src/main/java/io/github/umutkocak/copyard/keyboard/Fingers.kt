@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
 import io.github.umutkocak.copyard.core.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -90,8 +89,14 @@ internal data class Popup(val spot: Spot, val options: List<String>, val chosen:
     }
 }
 
+/** How many milliseconds one sees where a finger has glided. */
+internal const val TRACE_LASTS = 900
+
 /** Lengths in pixels of this screen. */
 internal class Lengths(val cell: Float, val slip: Float, val swipe: Float, val step: Float, val word: Float, val glide: Float)
+
+/** Where a finger that glides was, and when. The first one of a word has no line to the one before. */
+internal class Trace(val x: Float, val y: Float, val at: Long, val isFirst: Boolean)
 
 /**
  * Turns fingers into what they mean: a tap, a hold for the accents, a swipe over the space bar for the cursor,
@@ -138,8 +143,10 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
     private var path = ArrayList<Float>()
     private var askedAt = 0L
 
-    /** What of the way is still to be seen. */
-    val trail = mutableStateListOf<Offset>()
+    /** What of the way is still to be seen, the newest last. It goes out by itself, also when the finger is gone. */
+    val trail = ArrayDeque<Trace>()
+    var isTraced by mutableStateOf(false)
+        private set
 
     fun shown(text: String): String = if (caps.isLarge(writer)) large(text, locale) else text
 
@@ -216,14 +223,14 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
         onTap(true)
     }
 
-    fun move(id: Long, x: Float, y: Float) {
+    fun move(id: Long, x: Float, y: Float, now: Long) {
         val finger = fingers[id] ?: return
         if (finger === held) {
             if (abs(x - finger.x) > lengths.slip || abs(y - finger.y) > lengths.slip) popup = popup?.at(x, ((finger.y - y) / lengths.cell).roundToInt().coerceAtLeast(0))
             return
         }
         if (finger === glider) {
-            follow(x, y)
+            follow(x, y, now)
             return
         }
         if (finger.isSpent) return
@@ -233,8 +240,8 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
             Act.Type -> {
                 val isLetter = finger.spot.key.text.singleOrNull()?.isLetter() == true
                 if (onGlide != null && isLetter && fingers.size == 1 && finger.first.distance(x, y) > lengths.glide * lengths.glide) {
-                    begin(finger)
-                    follow(x, y)
+                    begin(finger, now)
+                    follow(x, y, now)
                     return
                 }
                 val other = spots.nearest(x, y) ?: return
@@ -255,27 +262,35 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
         }
     }
 
-    private fun begin(finger: Finger) {
+    private fun begin(finger: Finger, now: Long) {
         finger.wait?.cancel()
         glider = finger
         preview = null
         down.clear()
         path = arrayListOf(finger.x, finger.y)
-        trail.clear()
-        trail += Offset(finger.x, finger.y)
+        askedAt = now
+        trail += Trace(finger.x, finger.y, now, isFirst = true)
+        isTraced = true
     }
 
-    private fun follow(x: Float, y: Float) {
+    private fun follow(x: Float, y: Float, now: Long) {
+        // Screens say more often where a finger is than anybody can see or read.
+        if (abs(x - path[path.size - 2]) + abs(y - path[path.size - 1]) < lengths.slip / 4) return
         path += x
         path += y
-        trail += Offset(x, y)
-        if (trail.size > 26) trail.removeAt(0)
+        trail += Trace(x, y, now, isFirst = false)
         // One sees what the word becomes while the finger is still on its way.
-        val now = System.nanoTime() / 1_000_000
-        if (now - askedAt > 180 && path.size > 12) {
+        if (now - askedAt > 140) {
             askedAt = now
             onGlide?.invoke(path.toList(), false)
         }
+    }
+
+    /** Takes away what has gone out by now. `false` when there is nothing left that could. */
+    fun fade(now: Long): Boolean {
+        while (trail.isNotEmpty() && now - trail.first().at > TRACE_LASTS) trail.removeFirst()
+        isTraced = trail.isNotEmpty() || glider != null
+        return isTraced
     }
 
     private fun swipe(finger: Finger, steps: Int, act: (Around, Int) -> Unit) {
@@ -300,8 +315,9 @@ internal class Fingers(private val scope: CoroutineScope, private val lengths: L
         val act = finger.spot.key.act
         if (finger === glider) {
             glider = null
-            trail.clear()
             down.clear()
+            path += x
+            path += y
             if (!isLost) onGlide?.invoke(path, true)
             caps.typed(isHeld = false)
         } else if (finger === held) {

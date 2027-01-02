@@ -2,6 +2,7 @@ package io.github.umutkocak.copyard.core
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,10 @@ object Prefs {
 
     /** A tap on a card copies it instead of opening it. */
     var tapCopies by mutableStateOf(false)
+        private set
+
+    /** The clips stand below each other, each in one row, instead of on cards. */
+    var showsRows by mutableStateOf(false)
         private set
 
     var look by mutableStateOf(Look.System)
@@ -196,8 +201,11 @@ object Prefs {
     var secondLanguage by mutableStateOf<String?>(null)
         private set
 
+    /** The colors of the phone, where it has some. */
+    val usualTheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "dynamic" else "auto"
+
     /** The colors of the keyboard, by the name in `Themes.kt`. */
-    var theme by mutableStateOf("auto")
+    var theme by mutableStateOf(usualTheme)
         private set
 
     /** How much of a picture behind the keys is covered, from 0 to 100. */
@@ -217,6 +225,7 @@ object Prefs {
         takesShots = store.getBoolean("takes_shots", false)
         takesIn = store.getBoolean("takes_in", true)
         tapCopies = store.getBoolean("tap_copies", false)
+        showsRows = store.getBoolean("rows", false)
         opensClips = store.getBoolean("opens_clips", false)
         goesBack = store.getBoolean("goes_back", true)
         hasLock = store.getBoolean("lock", false)
@@ -247,7 +256,7 @@ object Prefs {
         offersEmojis = store.getBoolean("offers_emojis", true)
         holdAfter = store.getInt("hold_after", 330)
         secondLanguage = store.getString("second_language", null)
-        theme = store.getString("colors", null) ?: "auto"
+        theme = store.getString("colors", null) ?: usualTheme
         cover = store.getInt("cover", 35)
         offersWords = store.getBoolean("offers_words", true)
         tone = store.getInt("tone", 0)
@@ -263,6 +272,11 @@ object Prefs {
     fun changeTakesShots(on: Boolean) {
         takesShots = on
         store.edit { putBoolean("takes_shots", on) }
+    }
+
+    fun changeShowsRows(on: Boolean) {
+        showsRows = on
+        store.edit { putBoolean("rows", on) }
     }
 
     fun changeTapCopies(on: Boolean) {

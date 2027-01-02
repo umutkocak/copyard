@@ -856,7 +856,7 @@ class ClipKeyboard : InputMethodService(), LifecycleOwner, SavedStateRegistryOwn
             val word = words.firstOrNull() ?: return@launch
             looking?.cancel()
             if (!isOver) {
-                hints = Hints(Guess(words = words))
+                hints = Hints(Guess(words = words.take(1)))
                 return@launch
             }
             if (glided != null) learn(before)

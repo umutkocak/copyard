@@ -19,10 +19,15 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,9 +35,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
@@ -71,6 +79,9 @@ private val GAP_X = 4.8.dp
 private val GAP_Y = 8.dp
 private val CORNER = 6.4.dp
 private val BUBBLE = 53.dp
+
+/** How wide the trail is under the finger. */
+private val TRACE = 12.8.dp
 
 /** How far what comes up over a key stays away from it. */
 private val ABOVE = 6.dp
@@ -137,7 +148,11 @@ internal fun Pad(
                             when {
                                 change.changedToDown() -> fingers.press(change.id.value, x, y, change.uptimeMillis)
                                 change.changedToUpIgnoreConsumed() -> fingers.lift(change.id.value, x, y, isLost = !change.changedToUp())
-                                change.positionChanged() -> fingers.move(change.id.value, x, y)
+                                change.positionChanged() -> {
+                                    // Where the finger was since the last picture, so that a fast one cuts no corners.
+                                    change.historical.forEach { fingers.move(change.id.value, it.position.x, it.position.y, it.uptimeMillis) }
+                                    fingers.move(change.id.value, x, y, change.uptimeMillis)
+                                }
                             }
                             change.consume()
                         }
@@ -161,21 +176,27 @@ internal fun Pad(
                 placed.forEachIndexed { at, cap -> cap.place((spots[at].left + gaps.first / 2).roundToInt(), (spots[at].top + gaps.second / 2).roundToInt()) }
             }
         }
-        if (Prefs.showsTrail) Trail(fingers)
+        if (Prefs.showsTrail && fingers.isTraced) Trail(fingers)
         if (hasPreview && Prefs.hasBubble) Preview(fingers)
         Options(fingers)
     }
 }
 
-/** The way of a finger that writes without being lifted. It is thinner where the finger was first. */
+/** The way of a finger that writes without being lifted. The longer ago, the thinner and the paler it is. */
 @Composable
 private fun Trail(fingers: Fingers) {
     val color = LocalPalette.current.accentInk
-    Canvas(Modifier.fillMaxSize()) {
-        val trail = fingers.trail
+    var now by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(fingers) {
+        do withFrameMillis { now = it } while (fingers.fade(now))
+    }
+    // On a layer of its own, so that a piece takes the place of an older one instead of shining through.
+    Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+        val (seen, trail) = now to fingers.trail
         for (at in 1 until trail.size) {
-            val share = at / trail.size.toFloat()
-            drawLine(color.copy(alpha = 0.15f + 0.6f * share), trail[at - 1], trail[at], (2 + 7 * share).dp.toPx(), StrokeCap.Round)
+            val (from, to) = trail[at - 1] to trail[at]
+            val share = (1 - (seen - to.at) / TRACE_LASTS.toFloat()).coerceIn(0f, 1f)
+            if (!to.isFirst) drawLine(color.copy(alpha = share), Offset(from.x, from.y), Offset(to.x, to.y), TRACE.toPx() * share, StrokeCap.Round, blendMode = BlendMode.Src)
         }
     }
 }

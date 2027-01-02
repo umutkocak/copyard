@@ -186,7 +186,7 @@ private fun RowScope.Hints(keyboard: ClipKeyboard, words: List<String>) {
     shown.forEachIndexed { at, word ->
         if (at > 0) Box(line)
         // The one in the middle is the likeliest, and has the most room.
-        Hint(word, if (at == 1) 1.13f else 1f, isSure = Prefs.corrects && word == hints.guess.fix, onHold = { keyboard.forget(word) }) { keyboard.complete(word) }
+        Hint(word, if (at == 1) 1.13f else 1f, isAlone = shown.size == 1 && emoji == null, isSure = Prefs.corrects && word == hints.guess.fix, onHold = { keyboard.forget(word) }) { keyboard.complete(word) }
     }
     if (emoji != null) {
         Box(line)
@@ -196,9 +196,9 @@ private fun RowScope.Hints(keyboard: ClipKeyboard, words: List<String>) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RowScope.Hint(word: String, share: Float, isSure: Boolean, onHold: () -> Unit, onPick: () -> Unit) {
+private fun RowScope.Hint(word: String, share: Float, isAlone: Boolean, isSure: Boolean, onHold: () -> Unit, onPick: () -> Unit) {
     // A long word becomes smaller before it is cut.
-    val size = if (word.length < 10) 17.5.sp else if (word.length < 12) 15.5.sp else if (word.length < 15) 13.sp else 11.5.sp
+    val size = if (isAlone && word.length < 18) 19.5.sp else if (word.length < 10) 17.5.sp else if (word.length < 12) 15.5.sp else if (word.length < 15) 13.sp else 11.5.sp
     val style = Type.body.copy(fontSize = size, lineHeight = 23.sp, letterSpacing = 0.sp, fontWeight = if (isSure) FontWeight.Medium else FontWeight.Normal)
     Box(Modifier.weight(share).height(43.dp).clip(CircleShape).combinedClickable(onLongClick = onHold, onClick = onPick).padding(horizontal = 4.dp), Alignment.Center) { Words(word, style = style, lines = 1) }
 }

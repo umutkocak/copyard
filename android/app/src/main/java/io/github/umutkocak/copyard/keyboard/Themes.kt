@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -90,7 +91,7 @@ internal val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /** The looks the keyboard can have, by the names in the preferences. */
 internal object Themes {
-    val basic = listOf("auto", "light", "dark", "black") + if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf("dynamic") else emptyList()
+    val basic = listOf(Prefs.usualTheme, "auto", "light", "dark", "black").distinct()
 
     /** One color each, as hue and how strong it is. They follow the light and the dark look. */
     private val colors = linkedMapOf(
@@ -202,27 +203,33 @@ internal object Themes {
         )
     }
 
-    /** The colors Android takes from the wallpaper. */
+    /** The colors Android takes from the wallpaper, each as light as in [KeyDark] and [KeyLight]. */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
     private fun ofPhone(isDark: Boolean, context: Context): Palette {
         val scheme = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        // Android has no such color, but the one above and the one below.
+        val quiet = if (isDark) lerp(Color(context.getColor(android.R.color.system_accent2_800)), Color(context.getColor(android.R.color.system_accent2_700)), 0.5f) else scheme.secondaryContainer
+        val quietInk = if (isDark) scheme.secondary else Color(context.getColor(android.R.color.system_accent2_700))
         return (if (isDark) KeyDark else KeyLight).copy(
             ground = if (isDark) scheme.surfaceContainerLow else scheme.surfaceContainer,
             sheet = scheme.surfaceContainerHigh,
             raised = scheme.surfaceContainerHigh,
-            key = if (isDark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest,
-            quietKey = scheme.secondaryContainer,
-            quietInk = scheme.onSecondaryContainer,
+            key = if (isDark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest,
+            quietKey = quiet,
+            quietInk = quietInk,
             line = scheme.outlineVariant,
             ink = scheme.onSurface,
             accent = scheme.primary,
             onAccent = scheme.onPrimary,
             accentInk = scheme.primary,
             tonal = scheme.primaryContainer,
-            enter = scheme.secondaryContainer,
-            onEnter = scheme.onSecondaryContainer,
+            enter = quiet,
+            onEnter = quietInk,
         )
     }
+
+    /** Says whether the colors of the phone are still the same. */
+    fun colorOfPhone(context: Context) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) context.getColor(android.R.color.system_accent1_200) else 0
 }
 
 /** The own picture behind the keys. It is made small when it is chosen, and stays in the memory while it is used. */
@@ -257,7 +264,7 @@ internal fun KeyboardTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val isDark = isDarkNow()
     val name = Prefs.theme
-    val look = remember(name, isDark) { Themes.look(name, isDark, context) }
+    val look = remember(name, isDark, Themes.colorOfPhone(context)) { Themes.look(name, isDark, context) }
     CopyardTheme(look.palette) { CompositionLocalProvider(LocalBackdrop provides look.backdrop, LocalLetters provides GoogleSans, content = content) }
 }
 

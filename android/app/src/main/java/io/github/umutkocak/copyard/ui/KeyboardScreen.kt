@@ -43,8 +43,6 @@ import io.github.umutkocak.copyard.core.Lexicon
 import io.github.umutkocak.copyard.core.Prefs
 import io.github.umutkocak.copyard.core.Translation
 import io.github.umutkocak.copyard.keyboard.GetLanguages
-import io.github.umutkocak.copyard.keyboard.KeyDark
-import io.github.umutkocak.copyard.keyboard.KeyLight
 import io.github.umutkocak.copyard.keyboard.KeyboardPicture
 import io.github.umutkocak.copyard.keyboard.Layout
 import io.github.umutkocak.copyard.keyboard.Sample
@@ -70,7 +68,7 @@ private fun keyboardState(context: Context): KeyboardState {
 
 /** The settings of the keyboard look like the keyboard. */
 @Composable
-fun KeyboardScreen(onBack: () -> Unit) = CopyardTheme(if (isDarkNow()) KeyDark else KeyLight) {
+fun KeyboardScreen(onBack: () -> Unit) = CopyardTheme(Themes.look(Prefs.usualTheme, isDarkNow(), LocalContext.current).palette) {
     CompositionLocalProvider(LocalLetters provides GoogleSans) { KeyboardPages(onBack) }
 }
 
@@ -217,7 +215,7 @@ private fun ThemePage() {
             if (KeyboardPicture.choose(context, uri)) {
                 hasPicture = true
                 // The same name would not be a change.
-                Prefs.changeTheme("auto")
+                Prefs.changeTheme(Prefs.usualTheme)
                 Prefs.changeTheme(Themes.PICTURE)
             }
         }
