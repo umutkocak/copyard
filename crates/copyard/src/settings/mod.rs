@@ -9,6 +9,7 @@ mod arrival;
 mod assistants;
 #[cfg(feature = "snapshots")]
 mod demo;
+mod devices;
 mod drawings;
 mod exchange;
 mod folders;
@@ -97,6 +98,7 @@ const PAGES: &[Page] = &[
     page::<folders::Folders>(SettingsPage::Folders, mark!("Folders"), Icon::Folder),
     page::<screenshots::Screenshots>(SettingsPage::Screenshots, mark!("Screenshots"), Icon::Screenshot),
     page::<exchange::ExchangePage>(SettingsPage::Import, mark!("Import and export"), Icon::ArrowSwap),
+    page::<devices::DevicesPage>(SettingsPage::Devices, mark!("Devices"), Icon::Devices),
     page::<assistants::Assistants>(SettingsPage::Assistants, mark!("Assistants"), Icon::Bot),
     page::<about::About>(SettingsPage::About, mark!("About"), Icon::Info),
 ];

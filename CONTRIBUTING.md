@@ -64,13 +64,30 @@ cargo run --package copyard
 
 On a Mac, `COPYARD_PASTEBOARD` gives it a clipboard of its own as well. Any name will do.
 
+### The Android app
+
+You need the Android SDK with its NDK, a JDK (17 or newer), and two more targets for Rust:
+
+```sh
+rustup target add aarch64-linux-android x86_64-linux-android
+android/build-core.sh --debug arm64-v8a   # or x86_64 for the emulator of a PC
+cd android && ./gradlew installDebug
+```
+
+`android/build-core.sh` has to run again after a change in Rust. To try the phone with a second device, run
+`cargo run --package copyard-mobile --example peer -- target/peer`: it prints a code to connect with and copies every line
+you type.
+
 ## Where things are
 
 | Folder | What is in it |
 | --- | --- |
 | `crates/copyard-core` | What a clip is, how clips are stored, searched, recognized and changed, how folders are suggested, and the settings. No interface, no calls to the operating system. |
 | `crates/copyard-platform` | Everything Copyard asks of the operating system: clipboard, shortcuts, pasting, tray, text recognition. The code for each system is in `windows/`, `macos/` and `linux/`. |
-| `crates/copyard` | The app itself: its windows and what happens in them. |
+| `crates/copyard-sync` | The connection between the devices of one user. |
+| `crates/copyard` | The app for computers: its windows and what happens in them. |
+| `crates/copyard-mobile` | What the Android app needs of the crates above. |
+| `android` | The Android app, in Kotlin. |
 | `third_party` | Two crates of GPUI for Windows with small changes. The README in each folder lists them. |
 | `tools/word-vectors` | Makes the optional file that helps to suggest folders. It is not part of the app and is built on its own. |
 | `packaging` | The scripts that make the installer and the other packages. |

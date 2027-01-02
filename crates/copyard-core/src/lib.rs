@@ -7,6 +7,7 @@
 pub mod assistants;
 pub mod classify;
 pub mod exchange;
+pub mod face;
 pub mod lang;
 pub mod meaning;
 pub mod message;

@@ -12,15 +12,15 @@ page=https://umutkocak.github.io/copyard/
 # GitHub takes 350 characters. The page has this text as its title, so it begins with the words that
 # say what Copyard is.
 description="Clipboard manager and screenshot tool with local AI, an MCP server for Claude, Codex and \
-Cursor, and a terminal (CLI). Clipboard history with folders that learn, search by meaning, OCR and \
-form filling. Native Rust, fast, offline, no account. Open-source alternative to Ditto, Maccy and \
-Flameshot for Windows, macOS and Linux."
+Cursor, and a terminal (CLI). Folders that learn, search by meaning, OCR, and the same clips on your Android phone, \
+with a keyboard. Native Rust, fast, no account. Open-source alternative to Ditto, Maccy and Flameshot for Windows, \
+macOS, Linux and Android."
 
 # GitHub takes 20. Many people look at the large ones, and a new project is easy to find in the small.
 topics=(
-  clipboard-manager clipboard-history clipboard screenshot-tool screenshot ocr
+  clipboard-manager clipboard-history clipboard screenshot-tool ocr
   ai local-ai mcp mcp-server claude-code cli terminal
-  rust gpui windows macos linux
+  rust gpui windows macos linux android
   ditto-alternative flameshot-alternative
 )
 

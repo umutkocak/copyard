@@ -99,6 +99,7 @@ pub fn scenes() -> Vec<Scene<SettingsWindow>> {
     ];
     scenes.extend(states());
     scenes.extend(assistants());
+    scenes.extend(devices());
     scenes.extend(from_the_internet());
     scenes
 }
@@ -290,6 +291,43 @@ fn states() -> Vec<Scene<SettingsWindow>> {
         scene("settings-keyboard", |settings, window, cx| {
             settings.demo_page(SettingsPage::General, window, cx);
             settings.demo_keys("tab tab", window, cx);
+        }),
+    ]
+}
+
+fn devices() -> Vec<Scene<SettingsWindow>> {
+    use copyard_sync::{Adding, Asking, Nearby};
+
+    let scene =
+        |name, settings: fn(&mut Settings), prepare: Prepare| Scene { name, size: NORMAL, settings, prepare };
+    let on = |settings: &mut Settings| settings.devices.on = true;
+    vec![
+        scene(
+            "settings-devices",
+            |_| {},
+            |settings, window, cx| {
+                settings.demo_page(SettingsPage::Devices, window, cx);
+            },
+        ),
+        scene("settings-devices-connected", on, |settings, window, cx| {
+            settings.demo_page(SettingsPage::Devices, window, cx);
+            settings.demo_devices(None, cx);
+        }),
+        scene("settings-devices-adding", on, |settings, window, cx| {
+            settings.demo_page(SettingsPage::Devices, window, cx);
+            let ticket = format!("copyard://connect/{}", "AbCdEf0123456789".repeat(6));
+            let laptop = Nearby { key: "key".into(), name: "Laptop".into(), system: "windows".into() };
+            settings.demo_devices(Some(Adding { ticket, nearby: vec![laptop], ..Adding::default() }), cx);
+        }),
+        scene("settings-devices-question", on, |settings, window, cx| {
+            settings.demo_page(SettingsPage::Devices, window, cx);
+            let asking = Asking {
+                name: "Laptop".into(),
+                system: "windows".into(),
+                code: "482913".into(),
+                is_confirmed: false,
+            };
+            settings.demo_devices(Some(Adding { asking: Some(asking), ..Adding::default() }), cx);
         }),
     ]
 }

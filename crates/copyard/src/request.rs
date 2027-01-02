@@ -77,6 +77,7 @@ pub enum SettingsPage {
     Folders,
     Screenshots,
     Import,
+    Devices,
     Assistants,
     About,
     /// What Copyard can do. It is no page, but takes the place of all of them.

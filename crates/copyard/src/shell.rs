@@ -1628,7 +1628,7 @@ impl Shell {
             return cx.quit();
         }
         let cleared = self.model.read(cx).worker().run(|store| {
-            store.clear_history(time::now())?;
+            store.clear_quietly(time::now())?;
             store.purge_deleted(time::now() + 1)
         });
         cx.spawn(async move |_, cx: &mut AsyncApp| {

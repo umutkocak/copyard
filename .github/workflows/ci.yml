@@ -80,6 +80,30 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum cargo test --workspace --features copyard/snapshots --locked
 
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the core
+        run: bash android/build-core.sh --debug arm64-v8a
+      - name: Build the app and look it over
+        working-directory: android
+        # The runner brings Java and the Android SDK.
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+
   dependencies:
     name: Licenses and sources
     runs-on: ubuntu-latest
@@ -111,7 +135,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [format, clippy, test, dependencies]
+    needs: [format, clippy, test, android, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

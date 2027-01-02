@@ -66,14 +66,29 @@ pub fn window_with_keys(cx: &mut App) -> Option<AnyWindowHandle> {
     windows.find(|window| window.update(cx, |_, window, _| window.is_window_active()).unwrap_or(false))
 }
 
-/// The interface font. The system's own on every platform.
-pub const FONT: &str = if cfg!(windows) {
-    "Segoe UI Variable Text"
-} else if cfg!(target_os = "macos") {
-    ".AppleSystemUIFont"
-} else {
-    "Inter"
-};
+/// The interface font. On a Mac it is the one of the system. Elsewhere it is Inter, which looks much like
+/// it and comes with Copyard, so that Copyard looks the same on all devices of somebody.
+pub const FONT: &str = if cfg!(target_os = "macos") { ".AppleSystemUIFont" } else { "Inter" };
+
+/// Makes [`FONT`] known. `tools/fonts` cuts these files out of the whole font.
+pub fn load_fonts(cx: &App) {
+    #[cfg(not(target_os = "macos"))]
+    {
+        use std::borrow::Cow;
+
+        let fonts: [&[u8]; 4] = [
+            include_bytes!("../../assets/fonts/Inter-Regular.ttf"),
+            include_bytes!("../../assets/fonts/Inter-Medium.ttf"),
+            include_bytes!("../../assets/fonts/Inter-SemiBold.ttf"),
+            include_bytes!("../../assets/fonts/Inter-Bold.ttf"),
+        ];
+        if let Err(error) = cx.text_system().add_fonts(fonts.map(Cow::Borrowed).into()) {
+            log::warn!("the font was not loaded: {error}");
+        }
+    }
+    #[cfg(target_os = "macos")]
+    let _ = cx;
+}
 
 /// For code and anything where every character counts.
 pub const MONO: &str = if cfg!(windows) {

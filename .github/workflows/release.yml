@@ -67,6 +67,8 @@ jobs:
           cargo fetch --locked
           bash packaging/licenses/collect.sh "$RUNNER_TEMP/cargo-about/cargo-about" \
             release/THIRD-PARTY-LICENSES.txt
+          bash packaging/licenses/collect.sh "$RUNNER_TEMP/cargo-about/cargo-about" \
+            release/THIRD-PARTY-LICENSES-android.txt copyard-mobile
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -209,12 +211,48 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  android:
+    name: Android
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-linux-android
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Build the core
+        run: bash android/build-core.sh arm64-v8a
+      # The key that signs the app is not on GitHub, so this one cannot be installed yet. Whoever makes the release signs
+      # it on their computer with packaging/android/sign.sh, which also puts it into the draft.
+      - name: Pack without a signature
+        working-directory: android
+        run: |
+          mkdir -p app/src/main/assets ../dist
+          cp ../release/THIRD-PARTY-LICENSES-android.txt app/src/main/assets/licenses.txt
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../dist/Copyard-android-arm64-unsigned.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-unsigned
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
   # Only this job can write to the repository, and it runs no code from other projects except
   # GitHub's own actions.
   publish:
     name: Draft release
     if: github.ref_type == 'tag'
-    needs: [prepare, windows, macos, linux]
+    needs: [prepare, windows, macos, linux, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

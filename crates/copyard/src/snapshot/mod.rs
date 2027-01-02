@@ -82,6 +82,10 @@ async fn remove_scratch(cx: &mut AsyncApp) {
 
 async fn draw_all(dir: &std::path::Path, only: Option<&str>, cx: &mut AsyncApp) -> Result<(), Error> {
     std::fs::create_dir_all(dir)?;
+    if only == Some("clips") {
+        // Not a picture, but the clips in them, for pictures of the phone.
+        return Ok(demo::fill(&mut Store::open(&dir.join("clips"))?)?);
+    }
     if only.is_some_and(|only| only.starts_with("film")) {
         return film::draw_all(dir, only, cx).await;
     }

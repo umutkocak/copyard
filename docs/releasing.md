@@ -25,8 +25,11 @@ it is published.
 
    The workflow stops if the tag and the version in `Cargo.toml` differ, or if the changelog has no
    section for the version.
-7. **Check the draft** on the [releases page](https://github.com/umutkocak/copyard/releases): the
-   notes, the nine packages and `SHA256SUMS`. Then publish it as the latest release. The links in the
+7. **Sign the Android app.** The workflow builds it without a signature, because the key that signs it is not on GitHub.
+   `packaging/android/sign.sh <run> <folder> 0.2.0` signs it on your computer and puts it into the draft. `<run>` is the
+   number of the workflow run, as `gh run list --workflow release.yml` shows it.
+8. **Check the draft** on the [releases page](https://github.com/umutkocak/copyard/releases): the
+   notes, the ten packages and `SHA256SUMS`. Then publish it as the latest release. The links in the
    README and on the web page always lead to the files of the latest one.
 
 If something is wrong with the draft, delete it and the tag, fix the problem and tag again. Once a
@@ -68,6 +71,7 @@ Not every change is a release:
 | `Copyard-linux-x64.deb` | For Debian, Ubuntu and related systems. |
 | `Copyard-linux-x64.rpm` | For Fedora, openSUSE and related systems. |
 | `Copyard-linux-x64.tar.gz` | The bare files, with instructions. |
+| `Copyard-android-arm64.apk` | The app for Android 10 and later. |
 | `Copyard.mcpb` | Lets AI assistants find the Copyard that is installed. The same file for all systems. |
 
 The names have no version in them, so that
@@ -114,6 +118,12 @@ Ways to change it:
   `packaging/macos/package.sh`. After that, take the line about "Open Anyway" out of the picture in
   `packaging/macos/images`.
 
+## The key of the Android app
+
+Phones only install an update that is signed with the same key as the version they have. If the key is lost, everybody has
+to remove the app and its clips to get a new version. So keep a copy of the file and its password away from the computer
+you work on.
+
 ## The list of words
 
 The file with which search finds by meaning has a release of its own with the tag `words-1`. Its address
@@ -131,6 +141,10 @@ check it with the [GitHub CLI](https://cli.github.com):
 ```sh
 gh attestation verify Copyard-linux-x64.AppImage --repo umutkocak/copyard
 ```
+
+The Android app is signed after the workflow, so it has no attestation. Its signature says who made it: `apksigner verify
+--print-certs Copyard-android-arm64.apk` has to show the SHA-256 digest
+`1ad5a270e9a2ad8882e2bd7c809476fb28160f9f8b4feaf49a8c5ba13467fac1`.
 
 To check only that the download is complete, compare it with `SHA256SUMS`:
 

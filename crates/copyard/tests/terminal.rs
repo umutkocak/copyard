@@ -98,8 +98,20 @@ fn a_history_of_an_older_copyard_is_brought_up_to_date() {
     let database = folder.path().join("clips/clips.db");
     let conn = rusqlite::Connection::open(database).unwrap();
     // Everything the steps after version 2 added.
+    for trigger in conn
+        .prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger' AND name LIKE 'sync_%'")
+        .unwrap()
+        .query_map([], |row| row.get::<_, String>(0))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap()
+    {
+        conn.execute_batch(&format!("DROP TRIGGER {trigger}")).unwrap();
+    }
     conn.execute_batch(
-        "DROP INDEX clips_by_topic; DROP INDEX clips_without_topic; ALTER TABLE clips DROP COLUMN topic;
+        "DROP VIEW sync_now; DROP TABLE sync_state; DROP TABLE sync_devices;
+         DROP TABLE sync_clips; DROP TABLE sync_groups;
+         DROP INDEX clips_by_topic; DROP INDEX clips_without_topic; ALTER TABLE clips DROP COLUMN topic;
          DROP TRIGGER clips_loosened; DROP INDEX clips_loose; ALTER TABLE clips DROP COLUMN loose_since;
          DROP TABLE import_additions; DROP INDEX clips_imported;
          ALTER TABLE clips DROP COLUMN import; ALTER TABLE groups DROP COLUMN import;

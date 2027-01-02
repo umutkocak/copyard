@@ -6,6 +6,44 @@ This file lists the changes that people who use Copyard will notice. The format 
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
+### Added
+
+- The same clips on all your devices. Connect computers and phones in the settings under “Devices”, by scanning a code
+  or comparing a number. What you copy on one is on the others a moment later, with its folder, pin, title and note.
+  The devices talk to each other directly and encrypted, without an account. Passwords, keys and copied files stay
+  where they are.
+- Copyard for Android. Your clips as cards that show at a glance what they are, a keyboard that puts them into any
+  app, and “Save to Copyard” in the menu of every selected text and in every share sheet. Whoever prefers a list to the
+  cards switches with the button at the top.
+  - Paste several clips one after the other, or the lines of one, for example into a form.
+  - Copy only the code, the address or the phone number out of a text, or the whole of it in another form.
+  - The keyboard types as well: accents and numbers on a held letter, emojis, words and clips that fit, a swipe over
+    the space bar for the cursor. Whoever only came for a clip gets the usual keyboard back.
+    It looks and works like the keyboard most phones have: a number row, a height and a place of your choice, one
+    hand, floating, and a panel to move the cursor and select. Shift changes the letters of a selected text. Which
+    tools are in the bar over the letters and which in the menu is up to you.
+  - What you have just copied stands in the middle of that bar, one tap away from the field. For a moment you can take
+    the copy back, and also what you pasted, cut or deleted as a whole.
+  - It guesses the word you type and the next one, in two languages at once if you want, learns the words you use, and can
+    correct slips. You can also glide over the letters without lifting your finger. All of that stays on the phone.
+  - What a password manager has for a field, or the code out of a message, stands over the letters.
+  - Emojis by their names, one that fits the word you have just typed, emoticons, and GIFs and stickers from KLIPY,
+    with a free key of your own. In messengers that know stickers, such as WhatsApp, a GIF can also go as a sticker that
+    moves.
+  - Themes: the colors of your wallpaper, as long as you choose nothing else, light, dark and black, thirteen colors, nine gradients, or a picture of your own.
+  - It translates while you type, into 19 languages and without the internet, and it writes down what you say. Clips can
+    be translated, too, in the keyboard and in the app.
+  - Screenshots become clips by themselves, if you turn that on.
+  - “Paste from Copyard” in the menu of a selected text, a tile that opens the clips over any app, and a widget.
+  - A lock that asks for your finger, your face or the code of the phone.
+- Clips from another device say so, on the card and in the details.
+
+### Changed
+
+- On Windows and Linux, Copyard is set in Inter, so that it looks the same on all your devices.
+
 ## [0.2.1] - 2026-12-29
 
 ### Changed
@@ -115,7 +153,8 @@ The first version.
   was installed updates itself with one click.
 - Packages for Windows, macOS and Linux.
 
-[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.2.1...main
+[Unreleased]: https://github.com/umutkocak/copyard/compare/v0.3.0...main
+[0.3.0]: https://github.com/umutkocak/copyard/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/umutkocak/copyard/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/umutkocak/copyard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/umutkocak/copyard/releases/tag/v0.1.0

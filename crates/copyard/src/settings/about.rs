@@ -65,10 +65,12 @@ impl Part {
 const EITHER: &str = mark!("MIT or Apache-2.0");
 
 /// What is built in on every system.
-const EVERYWHERE: [Part; 17] = [
+const EVERYWHERE: [Part; 22] = [
     part(mark!("GPUI, the interface"), "Apache-2.0", &["gpui", "gpui_platform"]),
     part(mark!("gpui-base, text fields and scroll bars"), "Apache-2.0", &["gpui-base"]),
     part("Fluent UI System Icons", "MIT", &[]),
+    part(mark!("Inter, the typeface"), "OFL-1.1", &[]),
+    part(mark!("iroh, the connection between devices"), EITHER, &["iroh", "iroh-mdns-address-lookup"]),
     part(mark!("blink-multilingual by Minish, in the list of words"), "MIT", &[]),
     part(mark!("SQLite, the database"), mark!("Public domain"), &[]),
     part("rusqlite", "MIT", &["rusqlite"]),
@@ -76,7 +78,10 @@ const EVERYWHERE: [Part; 17] = [
     part("image", EITHER, &["image"]),
     part("blake3", mark!("CC0-1.0 or Apache-2.0"), &["blake3"]),
     part(mark!("serde and serde_json"), EITHER, &["serde", "serde_json"]),
-    part("futures", EITHER, &["futures"]),
+    part("futures", EITHER, &["futures", "futures-core"]),
+    part("tokio", "MIT", &["tokio"]),
+    part("data-encoding", "MIT", &["data-encoding"]),
+    part("qrcodegen", "MIT", &["qrcodegen"]),
     part("smallvec", EITHER, &["smallvec"]),
     part("raw-window-handle", mark!("MIT, Apache-2.0 or Zlib"), &["raw-window-handle"]),
     part("anyhow", EITHER, &["anyhow"]),
@@ -251,6 +256,7 @@ mod tests {
             include_str!("../../Cargo.toml"),
             include_str!("../../../copyard-core/Cargo.toml"),
             include_str!("../../../copyard-platform/Cargo.toml"),
+            include_str!("../../../copyard-sync/Cargo.toml"),
         ];
         let parts: Vec<&str> = [&EVERYWHERE[..], WINDOWS, MACOS, LINUX]
             .into_iter()

@@ -4,8 +4,8 @@
 
 # Copyard
 
-**Gestionnaire de presse-papiers et outil de capture d’écran, avec une IA locale, un serveur MCP et un terminal.**<br>
-Gratuit et open source, pour Windows, macOS et Linux.
+**Gestionnaire de presse-papiers pour votre ordinateur et votre téléphone, avec une IA locale, un serveur MCP et des captures d’écran.**<br>
+Gratuit et open source, pour Windows, macOS, Linux et Android.
 
 <!-- badges -->
 [![Version](https://img.shields.io/github/v/release/umutkocak/copyard?style=for-the-badge&logo=github&label=version&color=2B5FD4)](https://github.com/umutkocak/copyard/releases/latest)
@@ -22,11 +22,13 @@ Gratuit et open source, pour Windows, macOS et Linux.
 ![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC40djEwLjRIMXpNMTIuNiAxSDIzdjEwLjRIMTIuNnpNMSAxMi42aDEwLjRWMjNIMXpNMTIuNiAxMi42SDIzVjIzSDEyLjZ6Ii8%2BPC9zdmc%2B)
 ![macOS](https://img.shields.io/badge/macOS-555555?logo=apple&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-F0B000?logo=linux&logoColor=black)
+![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=black)
 <!-- /badges -->
 
 [<img src="../../docs/images/get-windows.svg" height="48" alt="Télécharger pour Windows">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64-setup.exe)
 [<img src="../../docs/images/get-macos.svg" height="48" alt="Télécharger pour macOS">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-macos-universal.dmg)
 [<img src="../../docs/images/get-linux.svg" height="48" alt="Télécharger pour Linux">](#download)
+[<img src="../../docs/images/get-android.svg" height="48" alt="Télécharger pour Android">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk)
 
 🌐 [Site web](https://umutkocak.github.io/copyard/) · 📦 [Tous les téléchargements](#download) · ✨ [Nouveautés](../../CHANGELOG.md) · 🔒 [Confidentialité](../../docs/privacy.md)
 
@@ -44,15 +46,76 @@ Gratuit et open source, pour Windows, macOS et Linux.
 </div>
 
 Copyard est un gestionnaire de presse-papiers et un outil de capture d’écran, gratuit et open source, pour Windows,
-macOS et Linux. Il garde tout ce que vous copiez et le retrouve quand vous le décrivez. Une petite IA, sur votre
+macOS, Linux et Android. Il garde tout ce que vous copiez et le retrouve quand vous le décrivez. Une petite IA, sur votre
 propre ordinateur, suggère des dossiers pour les nouveaux clips. Claude, Codex et Cursor peuvent chercher dans vos
-clips par MCP, si vous le permettez. Il n’y a ni compte ni cloud.
+clips par MCP, si vous le permettez. Il n’y a ni compte ni cloud. Ce que vous copiez sur un appareil est sur les autres un instant plus tard.
 
 Copiez comme vous l’avez toujours fait. Appuyez sur <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>V</kbd>, ou
 <kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>V</kbd> sur un Mac, choisissez un clip, et Copyard le colle dans l’app d’où vous
 venez. Le panneau est là environ 12 millisecondes après le raccourci, même avec 100 000 clips
 ([comment cela a été mesuré](#speed)). Copyard est écrit en Rust et dessine ses fenêtres sur la carte graphique,
 sans vue web.
+
+## Les mêmes clips sur tous vos appareils
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/devices-dark.webp">
+    <img src="../../docs/images/devices-light.webp" width="900" alt="Les clips d’un ordinateur et d’un téléphone côte à côte. Ce sont les mêmes : un lien, du code, une couleur verte, l’image d’un coucher de soleil et un message.">
+  </picture>
+</p>
+
+- **Copiez sur l’un, collez sur l’autre.** Connectez une fois vos ordinateurs et votre téléphone Android, avec un code à
+  scanner ou un nombre à comparer. Ce que vous copiez sur l’un est sur les autres un instant plus tard, avec son dossier,
+  son épingle et son nom.
+- **Directement et chiffré.** Les appareils se parlent sans compte, et personne entre eux ne peut lire un clip. Ils se
+  trouvent sur votre réseau. Avec « Partout », des serveurs du projet [iroh](https://www.iroh.computer) les aident quand
+  vous êtes ailleurs ; eux non plus ne voient pas les clips.
+- Les mots de passe, les clés et les fichiers copiés restent où ils sont. Ce que vous supprimez l’est partout.
+
+## Une application et un clavier pour Android
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/cards-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark.webp">
+    <img src="../../docs/images/cards-light.webp" width="410" alt="Les clips sur le téléphone, d’abord en cartes, puis en liste avec un clip par ligne.">
+  </picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/swipe-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark.webp">
+    <img src="../../docs/images/swipe-light.webp" width="410" alt="Quelqu’un écrit « Sounds great see you at eight » en glissant le doigt sur les lettres du clavier.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/translate-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark.webp">
+    <img src="../../docs/images/translate-light.webp" width="410" alt="Quelqu’un écrit « We are at the station » en anglais, et la discussion le reçoit en espagnol.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/looks-dark.webp">
+    <img src="../../docs/images/looks-light.webp" width="410" alt="Le clavier sous quatre aspects, chacun avec d’autres couleurs.">
+  </picture>
+</p>
+
+- **Vos clips en un coup d’œil,** en cartes ou en liste. Enregistrez depuis partout avec Partager ou en sélectionnant
+  du texte. Les captures d’écran deviennent des clips d’elles-mêmes, si vous l’activez.
+- **Un clavier avec vos clips dedans.** Un appui place un clip dans n’importe quelle application, et plusieurs
+  remplissent un formulaire un par un. Ce que vous venez de copier attend au-dessus des touches.
+- **Il écrit aussi.** Glissez sur les lettres, laissez-le finir vos mots, ou parlez. Il connaît six langues, dont deux
+  à la fois, et apprend les mots que vous utilisez.
+- **Il traduit pendant que vous écrivez,** dans 19 langues et sans internet.
+- **Il a l’aspect que vous voulez :** les couleurs de votre fond d’écran, une couleur, un dégradé ou une image à vous.
+  La hauteur, la rangée de chiffres et la place, c’est vous qui décidez.
+- **Les GIF et les stickers** viennent de [KLIPY](https://klipy.com), avec une clé personnelle gratuite.
+- **Ce que vous tapez reste sur le téléphone.** Il y a aussi un widget, et un verrou avec votre doigt ou votre visage.
+- Android ne montre le presse-papiers qu’à l’application au premier plan et au clavier choisi. Les autres copies
+  arrivent donc quand vous ouvrez Copyard ou son clavier.
 
 ## Retrouver un clip en le décrivant
 
@@ -249,8 +312,8 @@ Chaque commande affiche du texte simple pour vous ou du JSON pour un script. `co
   </picture>
 </p>
 
-- Copyard n’a ni compte ni télémétrie. Il ne va en ligne que pour les nouvelles versions, si vous les voulez, et pour
-  télécharger la liste de mots quand vous la demandez.
+- Copyard n’a ni compte ni télémétrie. Il va en ligne pour les nouvelles versions, si vous les voulez, pour télécharger
+  des listes de mots et des langues quand vous les demandez, et pour joindre vos autres appareils une fois connectés.
 - Ce qu’un gestionnaire de mots de passe signale comme privé n’est pas gardé. Le texte qui ressemble à un mot de passe
   est masqué dans la liste et, si vous l’activez, effacé un jour après la dernière utilisation.
 - Un interrupteur cache le panneau aux autres quand vous partagez votre écran (Windows).
@@ -272,6 +335,7 @@ Chaque commande affiche du texte simple pour vous ou du JSON pour un script. `co
 | | [.deb](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.deb) | Debian, Ubuntu, Mint et d’autres. |
 | | [.rpm](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.rpm) | Fedora, openSUSE et d’autres. |
 | | [.tar.gz](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-linux-x64.tar.gz) | Les fichiers seuls. |
+| **Android** 10 ou plus récent | [**Application (.apk)**](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk) | Pour les téléphones et tablettes à processeur ARM 64 bits, soit presque tous. |
 
 Chaque [version](https://github.com/umutkocak/copyard/releases) présente ses changements et les sommes de contrôle de
 ses fichiers. Sous Windows, le programme d’installation demande si Copyard peut se mettre à jour lui-même et se lancer au
@@ -293,6 +357,8 @@ donc qu’ils ne savent pas qui l’a créé.
 - **macOS :** ouvrez Copyard une fois et cliquez sur **Terminé** dans l’avertissement. Ouvrez ensuite **Réglages
   Système**, **Confidentialité et sécurité**, faites défiler vers le bas et choisissez **Ouvrir quand même**.
 - **Linux :** rendez l’AppImage exécutable, dans ses propriétés ou avec `chmod +x`.
+- **Android :** autorisez votre navigateur ou votre gestionnaire de fichiers à installer des applications quand le téléphone le demande.
+  Si Play Protect ne connaît pas Copyard, choisissez **Installer quand même**.
 
 Pour être sûr qu’un fichier vient de ce dépôt et n’a pas été modifié en chemin, exécutez
 `gh attestation verify <file> --repo umutkocak/copyard` avec la [GitHub CLI](https://cli.github.com).
@@ -305,9 +371,9 @@ systèmes : [ce tableau](../../docs/architecture.md#what-differs-between-system
 
 ## Comparaison avec d’autres gestionnaires de presse-papiers
 
-| | Copyard 0.2 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
+| | Copyard 0.3 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Systèmes | Windows, macOS, Linux | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
+| Systèmes | Windows, macOS, Linux, Android | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
 | Apprend dans quel dossier va un clip | **Oui** | Non | Non | Non | Non | Non |
 | Dossiers dans des dossiers | **Oui** | **Oui** | **Oui** | Non | Non | Non |
 | Recherche par le sens, hors ligne | **Oui**, en option | Non | Non | Non | Non | Non |
@@ -322,7 +388,7 @@ systèmes : [ce tableau](../../docs/architecture.md#what-differs-between-system
 | Serveur MCP pour les assistants IA | **Oui** | Non | Non | Non | Non | Non |
 | Rechercher et ajouter des clips dans un terminal | **Oui** | Seulement en coller un | **Oui** | Non | Non | Non |
 | Vos propres scripts ou extensions | Non | **Oui** | **Oui** | Raccourcis d’Apple | Non | Non |
-| Synchronisation entre ordinateurs | Non | Réseau local | Dossier partagé | Non | Non | **Oui** |
+| Synchronisation entre ordinateurs | **Oui**, directe | Réseau local | Dossier partagé | Non | Non | **Oui** |
 | Langues de l’app | 7 | 29 | 35 | 33 | 2 | 2 |
 | Programmes d’installation signés pour le système | Non | **Oui** | Non | **Oui** | Non | Non |
 
@@ -330,8 +396,8 @@ Vérifié le 26 décembre 2026 dans le code source et la documentation de ces ve
 ne le propose pas. Si quelque chose est faux ou dépassé,
 [ouvrez un ticket](https://github.com/umutkocak/copyard/issues/new/choose), s’il vous plaît.
 
-Copyard est nouveau, alors que beaucoup de gens comptent sur Ditto, CopyQ et Maccy depuis des années. Si vous avez besoin
-de synchronisation ou de vos propres scripts, l’un des autres est le meilleur choix aujourd’hui.
+Copyard est nouveau, alors que beaucoup de gens comptent sur Ditto, CopyQ et Maccy depuis des années. Si vous avez besoin de
+vos propres scripts, l’un des autres est le meilleur choix aujourd’hui.
 
 ## Venir d’une autre app
 
@@ -381,7 +447,7 @@ avec tout son contenu.
 
 Quelques secondes après la fermeture du panneau, Copyard rend de la mémoire ; la première ouverture après une pause prend
 donc un peu plus de temps. Pendant qu’il attend, il occupe environ 2 Mo de RAM, en réserve environ 50 et utilise au plus 16 ms de temps processeur
-en dix secondes. Les paramètres montrent les chiffres de votre propre ordinateur sous « À propos ».
+en dix secondes, ou environ 40 ms s’il est connecté à d’autres appareils. Les paramètres montrent les chiffres de votre propre ordinateur sous « À propos ».
 
 ## Questions
 
@@ -395,8 +461,13 @@ connectez vous-même sort des clips de Copyard.
 en sept langues, et forme les groupes. Une autre apprend des clips que vous rangez, comme un filtre antispam apprend de
 vos e-mails. La troisième est une liste qui sait quels mots sont proches les uns des autres, en anglais et en turc.
 
-**Peut-il synchroniser mes clips entre plusieurs ordinateurs ?** Non. Vous pouvez exporter tous les clips dans un fichier
-ZIP et les importer sur un autre ordinateur.
+**Peut-il synchroniser mes clips entre plusieurs ordinateurs ?** Oui, et avec un téléphone Android. Connectez-les dans les
+réglages, sous « Appareils ». Sans cela, rien n’est envoyé nulle part.
+
+**Le clavier envoie-t-il ce que je tape ?** Non. Il devine, apprend et traduit sur le téléphone. Seul ce que vous cherchez parmi
+les GIF va à KLIPY, et ce que vous dites va à la reconnaissance vocale de votre téléphone.
+
+**Y a-t-il une application pour l’iPhone ?** Pas encore.
 
 **Fonctionne-t-il avec Wayland ?** En grande partie. Copyard y montre son historique, mais Wayland ne permet pas aux apps
 d’appuyer sur des touches à votre place : vous collez donc le clip choisi avec <kbd>Ctrl</kbd>+<kbd>V</kbd>.

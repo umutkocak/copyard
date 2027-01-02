@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#FFF1F4FA</color>
+    <color name="sheet">#FFFFFFFF</color>
+    <color name="ink">#FF15191B</color>
+    <color name="ink2">#9E15191B</color>
+    <color name="accent">#FF2B5FD4</color>
+    <bool name="is_light">true</bool>
+</resources>

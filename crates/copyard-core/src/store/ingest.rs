@@ -317,11 +317,11 @@ fn replace_payloads(
     payloads::unnamed(conn, old)
 }
 
-fn chars(text: &str) -> u32 {
+pub(super) fn chars(text: &str) -> u32 {
     u32::try_from(text.chars().count()).unwrap_or(u32::MAX)
 }
 
-fn lines(text: &str) -> u32 {
+pub(super) fn lines(text: &str) -> u32 {
     u32::try_from(text.lines().count()).unwrap_or(u32::MAX)
 }
 

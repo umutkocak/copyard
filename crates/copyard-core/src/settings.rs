@@ -26,6 +26,7 @@ pub struct Settings {
     pub smart: Smart,
     pub screenshots: Screenshots,
     pub assistants: Assistants,
+    pub devices: Devices,
 }
 
 #[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
@@ -278,6 +279,21 @@ pub struct Assistants {
     pub folders: Option<Vec<GroupId>>,
     /// They may also add clips.
     pub can_save: bool,
+}
+
+/// Whether the clips are the same on all devices of the user.
+#[derive(Clone, Debug, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Devices {
+    /// On from the moment the first one is connected.
+    pub on: bool,
+    /// How the other devices call this one. Empty for the name the computer has.
+    pub name: String,
+    /// The devices also find each other when they are not in the same network. Servers on the
+    /// internet help with that; they see no clips.
+    pub anywhere: bool,
+    /// The address of a server of one's own for that, instead of the ones of the iroh project.
+    pub relay: String,
 }
 
 impl Default for Shortcuts {

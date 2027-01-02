@@ -1,0 +1,155 @@
+# Everyday Turkish that subtitles hardly have. See more.py.
+#
+# A word with what it sounds like at the end, as in `iPhone/on`, takes the endings of that sound. `*` stands for endings
+# with e, i, ö and ü after a last a, ı, o or u, `~` for a last consonant that becomes soft although the word is short or ends in t or g, and `!` for
+# one that does not. A `compound` ends like `buzdolabı`.
+
+= 112 noun
+mesaj fotoğraf video telefon numara adres toplantı randevu sınav ödev fatura kargo sipariş market ekmek kahve çay
+yemek kahvaltı araba otobüs metro tatil bilet hastane doktor eczane ilaç öğretmen hoca öğrenci üniversite okul ders
+proje dosya uygulama şifre hesap kart banka maaş kira ev oda mutfak banyo balkon bahçe anahtar çanta ayakkabı elbise
+haber akşam sabah hafta
+
+= 122 noun
+kombi petek klima doğalgaz aidat bulaşık çamaşır deterjan süpürge ütü fırın ocak dolap koltuk kanepe masa
+sandalye halı perde yorgan yastık çarşaf battaniye havlu lamba ampul priz musluk lavabo duş kapı pencere asansör
+apartman site daire kiracı komşu kapıcı yönetici emlakçı tapu belediye muhtar muhtarlık nüfus vergi sigorta emekli
+emeklilik avans ikramiye tazminat istifa staj stajyer mülakat özgeçmiş ofis sunum rapor teslim teklif sözleşme müşteri
+stok teslimat iade sepet indirim kupon taksit kredi bakiye faiz döviz altın borsa hisse kripto cüzdan parola kullanıcı
+güncelleme ekran görüntü klavye pano bildirim ayar internet modem şarj batarya kulaklık tablet bilgisayar yazıcı
+fare işlemci oyun konsol yayın yayıncı abone beğeni takipçi takip paylaşım gönderi hikaye yorum grup~ çıkartma link
+mail dosya klasör belge tablo grafik robot otopark dolmuş minibüs vapur tramvay durak trafik navigasyon konum harita
+rota benzin mazot ehliyet ruhsat muayene lastik akü filtre tamirci servis usta tesisatçı elektrikçi boyacı badana
+bakkal manav kasap fırıncı simit~ börek menemen zeytin peynir kaşar sucuk pastırma yumurta reçel bal tahin pekmez
+döner iskender lahmacun pide köfte mantı çorba pilav makarna dolma sarma baklava künefe sütlaç dondurma çikolata
+bisküvi cips kola ayran gazoz şalgam yoğurt~ domates biber patlıcan kabak soğan sarımsak patates havuç ıspanak brokoli
+karnabahar marul maydanoz limon portakal mandalina muz elma armut~ çilek kiraz vişne kayısı şeftali erik incir
+karpuz kavun üzüm nar ayva diş dişçi reçete antibiyotik vitamin tahlil röntgen aşı ateş öksürük grip~ nezle alerji
+tansiyon diyet diyetisyen kalori antrenman protein koşu yürüyüş futbol basketbol voleybol maç hakem penaltı gol*
+şampiyon lig soru cevap not etüt~ dershane kurs vize final* yurt burs lise kreş düğün nişan kına davetiye gelinlik
+kuaför berber tıraş parfüm şampuan krem bebek mama biberon hamile doğum otel pansiyon kamp çadır karavan uçak
+pasaport valiz bavul plaj deniz tişört gömlek pantolon etek elbise kazak mont kaban bot çizme terlik çorap eşofman
+kolye küpe yüzük bileklik gözlük şemsiye yağmur deprem yangın bayram oruç iftar sahur ramazan namaz ezan cami kurban
+kuzen yeğen torun teyze hala dayı amca enişte yenge
+
+= 134 noun
+kombin kombine koli gardırop sehpa kilim nevresim çekyat puf avize abajur aplik şofben termosifon radyatör vana
+kazan boyler klozet rezervuar fayans seramik parke laminat alçı alçıpan sıva mantolama yalıtım cephe çatı teras
+bodrum kiler antre salon koridor merdiven korkuluk panjur stor jaluzi güneşlik aspiratör davlumbaz mikrodalga
+blender tost* kettle/ıl airfryer/ır mikser rondo tencere tava çaydanlık demlik cezve termos matara sünger fırça paspas mop
+poşet streç folyo peçete yumuşatıcı çamaşırlık askı mandal kadastro ikametgah bordro kıdem ihbar mesai vardiya izin
+şartname ihale tedarikçi kurye irsaliye fiş makbuz dekont havale mevduat vade komisyon ekstre limit bütçe
+tasarruf yatırım yatırımcı portföy endeks temettü kaldıraç varant fon hotspot powerbank/enk adaptör soket
+kablo uzatma drone/on kamera tripod lens projektör hoparlör mikrofon monitör anakart sürüm eklenti tarayıcı sekme
+bağlantı indirme yükleme yedek yedekleme senkronizasyon eşitleme kısayol arşiv sunucu yazılım yazılımcı
+donanım arayüz tasarım tasarımcı kod geliştirici test hata çökme performans pil kılıf koruyucu cam sticker emoji
+gif etiket hashtag/eg akış keşfet izleyici içerik içerikçi kanal abonelik üyelik reklam sponsor influencer/ır
+metrobüs marmaray banliyö peron turnike aktarma servisçi taksici kaportacı sanayi egzoz debriyaj vites balata buji
+triger antifriz silecek kaporta kasko ekspertiz hasar çekici yolcu bagaj rötar biniş gümrük konsolosluk
+büyükelçilik tercüman tercüme noter vekalet vekaletname dilekçe başvuru itiraz harç~ ceza müvekkil
+poğaça börekçi kahvaltılık kaymak margarin sıvıyağ salça turşu sirke nohut mercimek fasulye bulgur pirinç
+irmik nişasta maya vanilya kakao tarçın kimyon pulbiber karabiber nane kekik sumak isot acı mıhlama kuymak
+gözleme katmer çiğköfte kokoreç midye kumpir waffle/ıl profiterol* trileçe kazandibi muhallebi keşkül aşure lokum pişmaniye
+helva cezerye kestane leblebi çekirdek fındık fıstık ceviz badem kaju soda limonata şerbet boza salep smoothie/i
+greyfurt ananas mango avokado kivi böğürtlen ahududu dut kızılcık enginar kereviz pırasa lahana kuşkonmaz
+roka tere fesleğen rezene bamya barbunya börülce kinoa yulaf granola müsli tomografi ultrason emar tetkik
+kolesterol* insülin tiroit migren reflü gastrit fıtık kireçlenme fizyoterapist fizyoterapi psikolog~ psikiyatrist
+dermatolog~ ortodontist implant dolgu kanal köprü zirkonyum merhem damla şurup hap sprey antidepresan kreatin
+kardiyo squat plank pilates yoga şınav mekik barfiks dambıl bisiklet paten kaykay ofsayt korner faul* forvet stoper kaleci
+transfer derbi deplasman tribün taraftar fikstür puan averaj kupa devre uzatma büt bütünleme ortalama kredi
+ders transkript diploma mezuniyet cübbe kep kampüs yemekhane kütüphane laboratuvar tez slayt müfredat
+etkinlik deneme net tercih taban puanlama okuma velayet veli karne teneffüs kantin nöbet
+damatlık nikah söz takı kuyumcu davetli organizasyon manikür pedikür oje ruj rimel fondöten allık far kapatıcı
+maskara serum tonik nemlendirici peeling/ing epilasyon ağda fön maşa düzleştirici röfle perma kahkül bebe emzik bez
+puset beşik bungalov glamping/ing iskele şezlong şnorkel dalış bikini mayo şort kot tulum hırka
+süveter sweatshirt/ört kapüşon kapüşonlu yelek trençkot yağmurluk polar tayt sütyen külot pijama sabahlık
+babet topuklu sneaker/ır sandalet espadril kemer kravat papyon broş toka fular atkı bere eldiven zekat fitre sadaka
+teravih imsak mevlit~ kandil hutbe müezzin imam cemaat* tespih seccade abdest umre afet artçı sarsıntı sığınak heyelan
+fırtına dolu sis nem sıcaklık derece görümce elti kayınvalide kayınpeder kaynana kaynata baldız bacanak kayınço
+babaanne anneanne dede nine gelin damat nişanlı sevgili kanka bahçıvan çiçekçi saksı gübre
+fidan tohum mangal kömür piknik hamak salıncak kaydırak
+
+= 134 compound
+buzdolabı tereyağı dereotu semizotu doğumgünü ayçiçekyağı zeytinyağı
+
+= 126 noun
+whatsapp/ap instagram youtube/üp google/ıl facebook/uk iphone/on bluetooth/ut wifi netflix/iks spotify/ay chrome/om tiktok!
+twitter/ır telegram discord/ort steam/im excel laptop! airpods/ot
+
+= 136 noun
+ekonomi enflasyon konjonktür devalüasyon resesyon büyüme istihdam ihracat ithalat sanayileşme üretim tüketim
+tüketici üretici girişim girişimci girişimcilik strateji vizyon misyon kurum kuruluş dernek vakıf! sendika kooperatif!
+yönetmelik mevzuat kanun tüzük genelge anayasa yargı yasama yürütme milletvekili bakanlık valilik kaymakamlık müdürlük
+başkanlık seçim seçmen sandık muhalefet iktidar koalisyon referandum gündem basın gazeteci röportaj manşet analiz sentez
+yöntem araştırma araştırmacı akademisyen makale bildiri kaynakça dipnot hipotez kuram varsayım değişken
+örneklem anket istatistik olasılık türev integral* denklem fonksiyon matris vektör geometri fizik kimya biyoloji coğrafya
+tarih felsefe psikoloji sosyoloji antropoloji edebiyat dilbilim mühendis mühendislik mimarlık hukukçu
+inovasyon teknoloji sürdürülebilirlik verimlilik etkileşim iletişim algoritma veritabanı arayüz altyapı otomasyon
+simülasyon prototip! patent lisans sertifika eğitim eğitmen seminer konferans çalıştay atölye farkındalık
+motivasyon özgüven kaygı stres terapi terapist meditasyon alışkanlık ilişki evlilik boşanma nafaka velayet miras
+
+= 146 word
+konjonktürel ekonomik finansal kurumsal toplumsal bireysel kültürel sosyal siyasal bölgesel yerel küresel ulusal
+uluslararası evrensel geleneksel dijital analog sanal fiziksel zihinsel ruhsal duygusal bilişsel işlevsel yapısal
+kavramsal kuramsal deneysel gözlemsel istatistiksel matematiksel geometrik kimyasal biyolojik psikolojik sosyolojik
+tarihsel coğrafi hukuki idari mali ticari sınai tarımsal endüstriyel teknolojik sürdürülebilir yenilenebilir
+erişilebilir güvenilir taşınabilir kullanılabilir uygulanabilir ölçülebilir öngörülebilir kapsamlı ayrıntılı
+detaylı önemsiz gereksiz yetersiz verimli verimsiz etkili etkisiz nitelikli niteliksiz dolayısıyla nitekim
+halbuki oysaki bilhassa özellikle genellikle çoğunlukla neredeyse yaklaşık takriben itibarıyla itibariyle bağlamında
+açısından bakımından doğrultusunda kapsamında çerçevesinde nezdinde tarafından aracılığıyla vasıtasıyla
+
+= 126 verb
+güncelle yükle indir kopyala yapıştır paylaş beğen engelle mesajlaş sil kaydet ekle çıkar gönder ara aç kapat
+bekle izle dinle oku yaz çalış konuş görüş buluş anlat sor öğren unut hatırla dene hallet çek
+ısıt soğut temizle yıka kurut ütüle süpür pişir kızart haşla doğra karıştır hazırla taşı taşın kirala
+
+
+= 140 verb
+yedekle tıkla kaydır etiketle arşivle yönlendir ilet sessizle sustur eşitle bağla eşleştir sıfırla
+biçimlendir derle yayınla test kodla tasarla düzenle kırp döndür filtrele sırala listele işaretle onayla
+doğrula ertele planla faturala taksitle demle paketle kargola
+canlandır güncellen yüklen paylaşıl kilitle şifrele tara yazdır seslendir çevir altyazıla
+
+= 120 word
+slm mrb nbr naber napıyorsun napıyosun napıyon napcan napalım napıcaz nasılsın nasılsınız iyiyim iyidir eyvallah
+tamamdır tmm tşk tşkler teşekkürler sağol sağolun rica kib aeo bye kanka kankam kanki knk abi abim ablam abicim
+canım cnm aşkım hocam müsait müsaitsen müsaitim müsaitseniz arıcam yazıcam gelicem gidicem yapıcam bakıcam geliyom
+gidiyom yapıyom biliyon biliyom diyom istiyom bişey bişeyler bişi birşey birşeyler herşey hiçbişey hiçbirşey heralde
+herhalde inş inşallah maşallah valla vallaha vallahi yaa yav yahu aynen kesinlikle günaydın tünaydın
+hayırlı hayırlısı bayramınız bayramın kutlu mübarek afiyet estağfurullah başsağlığı geçmiş hoşgeldin
+hoşgeldiniz hoşbulduk görüşürüz konuşuruz bakarız hallederiz haha ahaha hahaha yok yoo hayırr
+
+= 134 word
+napıyonuz napıyorsunuz nabıyon nabıyorsun nabersin nasıl gelcem gidcem yapcam alıcam vericem dicem
+olcak olucak gelcek gidicek yapcak yapıcak geliyo gidiyo yapıyo oluyo diyo istiyo biliyo bakıyo çalışıyo arıyo
+geliyosun gidiyosun yapıyosun diyosun istiyosun biliyosun noldu nolur nolcak noluyo noluyor nerdesin nerdesiniz
+nerdeyim nerde nereye niye neyse nedense bknz örn vb vs yks tyt ayt kpss ales dgs yds lgs sgk tc iban eft fast ptt thy
+tcdd iett afad akut mhrs edevlet avm tv pc cv ceo çeyrek lpg abs abd ab kdv ötv mtv tüfe üfe
+
+= 122 name
+Galatasaray Fenerbahçe Beşiktaş Trabzonspor Umut Elif Zeynep Mehmet Mustafa Ahmet Ayşe Fatma Emine Hüseyin Hasan
+İbrahim İsmail Osman Murat Ömer Yusuf Emre Burak Can Cem Ece Merve Büşra Kübra Esra Selin İrem Yağmur Deniz Ebru Özlem
+Serkan Volkan Hakan Gökhan Erkan Serdar Onur Oğuz Kerem Mert Berk Berkay Furkan Enes Eren Arda Kaan Efe Yiğit Emir
+Berat Kadir Ramazan Bayram Halil Recep Salih Fatih Yasin Yunus Hamza Bilal Ali Veli Hatice Zehra Meryem Sultan Hanife
+Sevgi Songül Gül Gülşen Nur Aylin Aslı Aslıhan Pınar Sinem Gizem Didem Derya Dilara Melis Melisa Ceren Ceyda Cansu
+Beyza Beren Defne Ela Azra Asya Nehir Duru Miray Hiranur Ecrin Tuğba Tuğçe Tuba Tülay Nurcan Nuray Nurten Aysel Aynur
+Filiz Sibel Serap Seda Sevda Sevil Sema Selma Semra Sena Şeyma Şule Şerife
+
+= 134 name
+Gençlerbirliği Başakşehir Kasımpaşa Konyaspor Sivasspor Kayserispor Antalyaspor Alanyaspor Gaziantepspor Samsunspor
+Göztepe Karşıyaka Altay Bursaspor Eskişehirspor Kocaelispor Adana Adıyaman Afyon Afyonkarahisar Ağrı Aksaray Amasya
+Ankara Antalya Ardahan Artvin Aydın Balıkesir Bartın Batman Bayburt Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale
+Çankırı Çorum Denizli Diyarbakır Düzce Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkari
+Hatay Iğdır Isparta İzmir Kahramanmaraş Karabük Karaman Kars Kastamonu Kayseri Kilis Kırıkkale Kırklareli Kırşehir
+Kocaeli Konya Kütahya Malatya Manisa Mardin Mersin Muğla Muş Nevşehir Niğde Ordu Osmaniye Rize Sakarya Samsun Siirt
+Sinop Sivas Şanlıurfa Urfa Maraş Antep Şırnak Tekirdağ Tokat Trabzon Tunceli Uşak Van Yalova Yozgat Zonguldak İzmit
+Adapazarı Kadıköy Üsküdar Beykoz Ümraniye Ataşehir Maltepe Kartal Pendik Tuzla Sancaktepe Sultanbeyli Çekmeköy Şile
+Bakırköy Bahçelievler Bağcılar Güngören Esenler Esenyurt Avcılar Beylikdüzü Büyükçekmece Küçükçekmece Zeytinburnu
+Fatih Eminönü Taksim Beyoğlu Karaköy Şişli Mecidiyeköy Levent Maslak Sarıyer Kağıthane Eyüp Eyüpsultan Gaziosmanpaşa
+Sultangazi Arnavutköy Silivri Çatalca Ortaköy Bebek Nişantaşı Kızılay Çankaya Keçiören Yenimahalle Mamak Etimesgut
+Sincan Gölbaşı Batıkent Bornova Buca Konak Alsancak Çiğli Çeşme Alaçatı Foça Urla Seferihisar Kuşadası Didim Bodrum
+Marmaris Fethiye Datça Kaş Kalkan Kemer Side Alanya Manavgat Belek Kapadokya Göreme Ürgüp Uludağ Kartalkaya Abant
+Sapanca Ağva Bozcaada Gökçeada Ayvalık Cunda Assos Trendyol Hepsiburada Yemeksepeti Getir Migros Carrefour Şok Bim
+Turkcell Vodafone Türksat Garanti Akbank Ziraat Halkbank Vakıfbank İşbank Yapıkredi Denizbank Papara Enpara Sahibinden
+Letgo Dolap Biletix Obilet Pegasus Arçelik Beko Vestel Bosch Siemens Koton Mavi Defacto Waikiki Watsons Gratis Rossmann
+Teknosa Mediamarkt Vatan Nusret Kızılay Yeşilay Togg Anadolu Karadeniz Akdeniz Ege Marmara

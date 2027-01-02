@@ -1,13 +1,15 @@
 # How Copyard works inside
 
-Copyard is one program. Its code is split into three crates, so that most of it can be tested
-without a window and without a real clipboard.
+Copyard is a program for computers and an app for Android. The code is split into five crates, so that most of it can
+be tested without a window and without a real clipboard.
 
 | Crate | What it does | What it must not do |
 | --- | --- | --- |
 | `copyard-core` | Knows what a clip is. Stores, searches, recognizes and changes clips, and suggests folders for them. | Draw anything or call the operating system. |
 | `copyard-platform` | Talks to the operating system: clipboard, shortcuts, pasting, tray, text recognition, starting at login. | Decide what happens with a clip. |
-| `copyard` | The app: windows, and the code that connects the other two. | Contain code for one system that belongs in `copyard-platform`. |
+| `copyard-sync` | Finds the other devices of the user, connects them, and carries what they tell each other. | Decide which change wins. The core does that. |
+| `copyard` | The app for computers: windows, and the code that connects the others. | Contain code for one system that belongs in `copyard-platform`. |
+| `copyard-mobile` | The core and the connection behind a few functions, for the Android app in `android`. | Draw anything. |
 
 `copyard-platform` has the same functions on every system. The modules in `src/` say what can be
 done, and `windows/`, `macos/` and `linux/` do it.
@@ -103,6 +105,84 @@ less far.
 Searching takes one or two milliseconds and happens on a background task. What it finds is a guess, so
 the panel shows it under a heading that says so, and only when no clip has the words themselves.
 
+## The same clips on several devices
+
+Every device has all clips, and no device is the main one. `store/sync.rs` in the core decides what that means, and
+knows nothing about networks:
+
+- A clip is known by the hash of its content. What was copied on two devices is one clip.
+- Triggers in the database note every change, whatever part of the app made it. Each change gets the next number of
+  this device. Another device asks for everything after the last number it knows.
+- Life, pin, words and folder of a clip each have the time of their last change, and the later change wins. The time
+  is never earlier than any time the device has heard of, so a wrong clock does no lasting harm. That is why all
+  devices end up with the same, in whatever order they hear of things and whoever told them.
+- What the user deletes is deleted everywhere. What the limits of the history erase is only gone on that device.
+- Folders with the same name at the same place are the same folder when devices meet for the first time.
+
+While no device is connected, the triggers do nothing and the tables are empty.
+
+`copyard-sync` carries the messages. It uses [iroh](https://www.iroh.computer), which connects devices by their
+public keys over QUIC. One thread does everything, and it exists only while there is another device or one is being
+added. The devices tell each other the number of their last change; whoever is behind asks for the changes, and then for
+the contents it does not have, the newest first. Nothing is asked for twice.
+
+A new device gets in with a ticket, which has the key, the addresses and a secret that is good once. Or both show a
+number: it is made from both keys and a random part of each side, and the side that asks is bound to its part before it
+sees the other one, so nobody in between can try until the numbers match.
+
+## The Android app
+
+`android` has the app in Kotlin with Jetpack Compose. It asks `copyard-mobile` for everything in JSON, through one
+function, so a new request needs no new function on both sides. What a card shows is decided by `face.rs` in the
+core.
+
+Android shows the clipboard only to the app in front and to the chosen keyboard. So clips come in when Copyard opens,
+through Share, from the menu of a selected text, from a tile in the quick settings, and all the time while the keyboard
+of Copyard is the chosen one. The phone talks to the other devices while somebody looks at the clips, and for a moment
+after something was saved. Nothing runs in the background otherwise.
+
+The keyboard is in the folder `keyboard`. `Layouts.kt` says which keys there are and where, `Fingers.kt` turns touches
+into what they mean, and `Pad.kt` draws the keys. One place looks after all fingers, because whoever types fast has the
+next one down before the last one is up. Android gives a keyboard no say in who comes next, so Copyard remembers which
+one was chosen before it. It goes back there after a clip, unless somebody has typed with it, because then it is the
+keyboard of the user.
+
+The guesses over the letters come from `words.rs` in `copyard-mobile`. It has a list for each language with the words,
+how likely they are, and which words often follow one or two others. `tools/words/make.py` counts them in the subtitles
+of films and in the sentences of Tatoeba. What the user types is counted on top of that. A list is a few megabytes, and it leaves the
+memory when the keyboard closes.
+
+Turkish has more forms than that text, so `tools/words/counted.py` adds words that OPUS has counted in the web and in more
+films. `tools/words/more.py` adds those of `tools/words/more/`, which are written by hand, with their Turkish endings.
+
+`glide.rs` reads a word out of the way of a finger over the letters. It lays that way on the lines between the letters of
+every word that begins and ends near the same keys, where it costs least, and asks `words.rs` how likely the word is at
+this place. Words with the same beginning share the work, so that it takes a few milliseconds. How much each thing
+counts was measured with the swipes of [swipe.futo.org](https://swipe.futo.org), which are free under the MIT license.
+Nothing of them is in the app.
+
+`translation.rs` runs the models of Firefox with [fxtranslate](https://crates.io/crates/fxtranslate).
+`tools/translation/make.py` writes the list of the models, with their size and their hash.
+
+`Frame.kt` decides where the keyboard stands. A floating one has a window as large as the screen, and tells Android that
+only the panel takes touches.
+
+What a password manager has for a field comes through `Autofill.kt`. The keyboard says how large and in which colors a
+suggestion should be, and makes room for it. The other app draws it, and Android keeps the text from the keyboard.
+
+Screenshots come in through `Shots.kt`. Android starts a job when there is a new picture, even while Copyard is closed, so
+nothing has to run or wait for it.
+
+`Tools.kt` lists what the keyboard can do besides typing, and the user decides what of it is in the bar. Emojis,
+stickers, GIFs and emoticons are pages of one panel, `Picker.kt`. A sticker for a messenger is a moving WebP of 512 by
+512 points. Android cannot write one, so `Stickers.kt` leaves the pictures as they are and only changes the lines of the
+file that say where they stand.
+
+`Themes.kt` has the looks of the keyboard. A color theme is made from one hue, for the light and the dark look.
+
+The emojis are in `res/raw/emoji.txt`, and their names in `emoji_<language>.txt`. `tools/emoji/make.py` makes both from
+the lists of Unicode.
+
 ## Liquid Glass
 
 What is behind the panel comes from the system: the compositor of Windows and the views of macOS blur it. Since
@@ -148,7 +228,7 @@ Every text of the interface is written in English in the code, inside of `t!`. F
 with the code. The terminal, the MCP server, the log and exported files stay English, because programs read them.
 
 All downloads go through the `curl` of the system. It brings the certificates and the proxy settings of
-the computer with it, and Copyard needs no network code of its own.
+the computer with it. Only `copyard-sync` has network code of its own.
 
 ## The terminal and assistants
 

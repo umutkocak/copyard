@@ -105,12 +105,17 @@ impl General {
                 let counts = self.model.read(cx).counts();
                 // Only when every clip may be a pinned one, it takes a look into the store.
                 let empty = counts.ungrouped <= counts.pinned && loose_clips(&self.model, cx) == 0;
-                Setting::new(t!("Clear history")).help(t!("Pinned clips and clips in folders stay.")).control(
-                    Button::new("clear", t!("Clear", in "a button"))
-                        .tab()
-                        .disabled(empty)
-                        .on_click(cx.listener(|page, _, _, cx| page.ask(cx))),
-                )
+                Setting::new(t!("Clear history"))
+                    .help(match self.model.read(cx).settings().devices.on {
+                        true => t!("On all connected devices. Pinned clips and clips in folders stay."),
+                        false => t!("Pinned clips and clips in folders stay."),
+                    })
+                    .control(
+                        Button::new("clear", t!("Clear", in "a button"))
+                            .tab()
+                            .disabled(empty)
+                            .on_click(cx.listener(|page, _, _, cx| page.ask(cx))),
+                    )
             }
             &Clearing::Asked(clips) => Setting::new(t!("Clear {clips}?", clips = count(clips, "clip")))
                 .help(t!("Pinned clips and clips in folders stay. You can undo this for ten minutes."))

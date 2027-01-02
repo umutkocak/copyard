@@ -152,6 +152,7 @@ fn application() -> Application {
 /// of the text fields.
 fn start_interface(cx: &mut App) {
     gpui_base::init(cx);
+    ui::load_fonts(cx);
     ui::menu::bind_keys(cx);
     ui::form::bind_keys(cx);
     panel::keys::bind_keys(cx);

@@ -13,6 +13,9 @@ system will say that it does not know who made them.
   marked as executable first, in its properties or with `chmod +x`. On Wayland, apps
   cannot press keys for you, so you paste a chosen clip with Ctrl+V. If the shortcut does not
   work on your desktop, add one in its settings that runs `copyard`.
+- **Android** (10 or later): the phone asks whether your browser or file manager may install apps.
+  Allow that, and if Play Protect does not know Copyard, choose **Install anyway**. To update, install
+  the new file over the old one. Your clips stay.
 
 You can check that a file was built by this repository and was not changed on the way:
 
@@ -22,3 +25,6 @@ gh attestation verify <file> --repo umutkocak/copyard
 
 That needs the [GitHub CLI](https://cli.github.com). `SHA256SUMS` has the checksums of all
 files.
+
+The Android app is signed on the computer of its maker instead. `apksigner verify --print-certs` shows the SHA-256 digest
+`1ad5a270e9a2ad8882e2bd7c809476fb28160f9f8b4feaf49a8c5ba13467fac1`.

@@ -245,6 +245,8 @@ pub struct ClipRow {
     pub has_note: bool,
     /// The host of the page it was copied from, without `www.`.
     pub site: Option<Arc<str>>,
+    /// The name of the other device it was copied on.
+    pub device: Option<Arc<str>>,
 }
 
 /// Characters kept in [`ClipRow::preview`].

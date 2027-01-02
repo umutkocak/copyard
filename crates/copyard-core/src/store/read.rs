@@ -12,7 +12,9 @@ impl Store {
         let mut statement = self.conn.prepare_cached(
             "SELECT id, kind, title, preview, app, group_id, pinned, copied_at, used_at, uses,
                  size, chars, lines, width, height, files, language, rich, sensitive,
-                 note IS NOT NULL, source_url
+                 note IS NOT NULL, source_url,
+                 (SELECT name FROM sync_clips JOIN sync_devices ON sync_devices.id = device
+                     WHERE sync_clips.hash = clips.hash)
              FROM clips WHERE id = ? AND deleted_at IS NULL",
         )?;
         statement.query_row([id.0], read_row).optional()?.ok_or(StoreError::Missing)
@@ -117,5 +119,6 @@ fn read_row(row: &Row<'_>) -> rusqlite::Result<ClipRow> {
         sensitive: row.get(18)?,
         has_note: row.get(19)?,
         site: page.and_then(link_host).map(Arc::from),
+        device: row.get(21)?,
     })
 }

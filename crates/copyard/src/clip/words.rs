@@ -1,7 +1,11 @@
 //! The words around a clip: its headline, its body, and the line below them.
 
 pub use copyard_core::words::{capitalized, count, thousands};
-use copyard_core::{ClipRow, Kind, classify, lang, t, time};
+use copyard_core::{
+    ClipRow, Kind, classify,
+    face::{Face, Link},
+    lang, t, time,
+};
 
 /// The two parts of a card's text.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -23,9 +27,7 @@ pub fn words(row: &ClipRow) -> Words {
         return Words { head: title.to_string(), body: body.to_owned() };
     }
     match row.kind {
-        Kind::Link if !text.contains('\n') => {
-            Words { head: without_scheme(text).into(), body: String::new() }
-        }
+        Kind::Link if !text.contains('\n') => link(text),
         Kind::Files => files(text),
         Kind::Image => Words::default(),
         Kind::Code => first_line(&dedent(text)),
@@ -35,6 +37,20 @@ pub fn words(row: &ClipRow) -> Words {
 }
 
 pub const HIDDEN: &str = "••••••••••••";
+
+/// A link to a site Copyard knows says where it leads, with its address below: a repository and the
+/// number of the pull request, or the title of a page in an encyclopedia.
+fn link(text: &str) -> Words {
+    let address = without_scheme(text).to_owned();
+    match Face::of(Kind::Link, None, false, text) {
+        Face::Link(Link { service: Some(_), context, title, badge, .. }) => {
+            let place = context.map(|context| format!("{context} / ")).unwrap_or_default();
+            let badge = badge.map(|badge| format!(" · {badge}")).unwrap_or_default();
+            Words { head: format!("{place}{title}{badge}"), body: address }
+        }
+        _ => Words { head: address, body: String::new() },
+    }
+}
 
 pub fn without_scheme(link: &str) -> &str {
     let link = link.split_once("://").map_or(link, |(_, rest)| rest);
@@ -172,6 +188,7 @@ mod tests {
             sensitive: false,
             has_note: false,
             site: None,
+            device: None,
         }
     }
 

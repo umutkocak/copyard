@@ -377,3 +377,53 @@ fn undo_brings_back_a_folder_with_its_clips() {
     });
     assert_eq!(stage.groups(), before);
 }
+
+/// The texts of the newest clips.
+fn newest(model: &Model) -> Vec<String> {
+    let rows = model.reader.page(&Query::default(), 0, 9).unwrap().rows;
+    rows.iter().map(|row| row.preview.to_string()).collect()
+}
+
+#[test]
+fn what_is_copied_here_is_on_the_other_computer() {
+    let (mut desk, [clip]) = Stage::new(["from the desk"]);
+    let (mut laptop, _) = Stage::new(["from the laptop"]);
+    assert!(!desk.model.read_with(&desk.cx, |model, _| model.settings().devices.on));
+
+    for stage in [&mut desk, &mut laptop] {
+        stage.change(|model, cx| model.add_device(true, cx));
+    }
+    let ticket = desk.wait(|model| {
+        model
+            .devices()
+            .status
+            .adding
+            .as_ref()
+            .map(|adding| adding.ticket.clone())
+            .filter(|text| !text.is_empty())
+    });
+    laptop.change(|model, _| model.with_devices(|devices| devices.use_ticket(ticket)));
+    for stage in [&mut desk, &mut laptop] {
+        stage.wait(|model| (newest(model).len() == 2).then_some(()));
+        stage.change(|model, cx| model.add_device(false, cx));
+        assert!(stage.model.read_with(&stage.cx, |model, _| model.settings().devices.on));
+    }
+
+    // A change of the interface goes over by itself, and so does a copy.
+    desk.change(|model, cx| model.set_pinned(vec![clip], true, cx));
+    laptop.wait(|model| (model.counts().pinned == 1).then_some(()));
+    laptop.change(|model, _| model.worker().capture(Capture::text("a new copy", time::now())));
+    desk.wait(|model| newest(model).contains(&"a new copy".to_owned()).then_some(()));
+    let device = desk.wait(|model| {
+        let rows = model.reader.page(&Query::default(), 0, 9).unwrap().rows;
+        rows.into_iter().find(|row| &*row.preview == "a new copy").and_then(|row| row.device)
+    });
+    assert!(!device.is_empty());
+
+    // The laptop goes its own way again, and both keep what they have.
+    laptop.change(|model, cx| model.leave_devices(cx));
+    laptop.wait(|model| (!model.settings().devices.on).then_some(()));
+    desk.wait(|model| model.devices().status.devices.is_empty().then_some(()));
+    assert_eq!(laptop.model.read_with(&laptop.cx, |model, _| newest(model).len()), 3);
+    assert!(!laptop.folder.0.join("device.key").exists());
+}
