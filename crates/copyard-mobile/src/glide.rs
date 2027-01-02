@@ -106,18 +106,22 @@ pub fn read(
         depth: 0,
         found: Vec::new(),
     };
-    // With good words at hand from the beginning, most of the others are soon out.
+    // What the user has typed before and what is likely here comes first, and then what is common everywhere. With good
+    // words at hand from the beginning, most of the others are soon out.
+    for (word, form) in scorer.own_words() {
+        reader.offer(form, || scorer.of_learned(word));
+    }
+    for at in scorer.known_here() {
+        reader.offer(lexicon.word(at), || scorer.of(at));
+    }
     for is_common in [true, false] {
         for &letter in &first_letters {
             for at in lexicon.range(&[letter]).map(|at| at as u32) {
                 if lexicon.is_common(at) == is_common && last_letters.contains(&lexicon.last_letter(at)) {
-                    reader.offer(lexicon.word(at), || scorer.of(at));
+                    reader.offer(lexicon.word(at), || scorer.alone(lexicon.rare(at)));
                 }
             }
         }
-    }
-    for (word, form) in scorer.own_words() {
-        reader.offer(form, || scorer.of_learned(word));
     }
     reader.found
 }

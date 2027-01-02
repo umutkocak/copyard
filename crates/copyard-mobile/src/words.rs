@@ -103,9 +103,13 @@ impl Lexicon {
         &self.plain[entry.plain as usize..][..entry.plain_len as usize]
     }
 
+    pub fn rare(&self, at: u32) -> u8 {
+        self.entries[at as usize].rare
+    }
+
     /// Whether a word is among the few thousand one writes all the time.
     pub fn is_common(&self, at: u32) -> bool {
-        self.entries[at as usize].rare < 125
+        self.rare(at) < 125
     }
 
     /// The last letter of a word, without its marks.
@@ -354,6 +358,107 @@ pub fn guess(tongues: &[Tongue], text: &str) -> Guess {
     }
 }
 
+/// So many words of one language are looked for.
+const MOST_GUESSES: usize = 6;
+/// A slip costs at least this.
+const LEAST_SLIP: f32 = 2.8;
+/// How rare a word may be that takes the place of another by itself.
+const SURE: u8 = 130;
+
+/// Looks for the words somebody may be typing.
+struct Search<'a> {
+    /// What is typed, in small letters, and the same without its marks.
+    typed: &'a str,
+    start: &'a [u8],
+    language: &'a str,
+    is_known: bool,
+    is_begun: bool,
+    /// The best so far, with their scores, their small letters and how they are written.
+    best: Vec<(f32, String, String)>,
+    fix: Option<Scored>,
+}
+
+impl Search<'_> {
+    /// Whether a word with this score would be among the best.
+    fn admits(&self, score: f32) -> bool {
+        self.best.len() < MOST_GUESSES || score >= self.best[MOST_GUESSES - 1].0
+    }
+
+    fn is_better_fix(&self, score: f32) -> bool {
+        self.fix.as_ref().is_none_or(|best| score > best.0)
+    }
+
+    /// Whether these letters can be what is typed, or what was meant.
+    fn is_near(&self, letters: &[u8]) -> bool {
+        letters.starts_with(self.start) || (self.start.len() > 2 && may_begin(self.start, letters))
+    }
+
+    /// Whether a word can still be something, without a look at its letters. It is about those of the list, and there
+    /// are many.
+    fn is_worth_it(&self, entry: &Entry, likely: f32) -> bool {
+        let can_be_fix = !self.is_known
+            && (entry.plain_len as usize == self.start.len() || (!self.is_begun && entry.rare < SURE));
+        entry.plain_len > 0 && (self.admits(likely) || (can_be_fix && self.is_better_fix(likely)))
+    }
+
+    /// `rare` is only there for a word of the list. Only such a one can take the place of what is typed by itself.
+    fn weigh(&mut self, letters: &[u8], form: &str, rare: Option<u8>, likely: impl FnOnce() -> f32) {
+        if letters.starts_with(self.start) {
+            let cost = marks(self.typed, form, self.language);
+            let score = likely() - cost;
+            let is_same = rare.is_some() && letters.len() == self.start.len() && cost < 3.0;
+            if is_same && !self.is_known && self.is_better_fix(score) {
+                self.fix = Some((score, form.to_owned()));
+            }
+            self.offer(form, score);
+            return;
+        }
+        // A word only this user has may be a slip itself, so nothing is taken for it.
+        let Some(rare) = rare else { return };
+        if self.start.len() < 3 || letters.len() + 1 < self.start.len() || !may_begin(self.start, letters) {
+            return;
+        }
+        let most = if self.start.len() < 6 { 5.5 } else { 9.0 };
+        // Each letter that is not in the word is a slip, which is seen sooner than where it belongs.
+        let there = set(&letters[..letters.len().min(self.start.len() + 2)]);
+        if (set(self.start) & !there).count_ones() as f32 * LEAST_SLIP > most {
+            return;
+        }
+        let likely = likely();
+        let can_be_fix = !self.is_known && !self.is_begun && rare < SURE;
+        let least = likely - LEAST_SLIP;
+        if !self.admits(least) && !(can_be_fix && self.is_better_fix(least)) {
+            return;
+        }
+        let Some((slips, used)) = slips(self.start, letters, most) else { return };
+        let is_longer = letters.len() > used;
+        let score = likely - slips - if is_longer { 1.5 } else { 0.0 };
+        if can_be_fix && !is_longer && slips < 5.0 && self.is_better_fix(score) {
+            self.fix = Some((score, form.to_owned()));
+        }
+        self.offer(form, score);
+    }
+
+    fn offer(&mut self, form: &str, score: f32) {
+        if !self.admits(score) {
+            return;
+        }
+        let word = lower(form, self.language);
+        if word == self.typed {
+            return;
+        }
+        if let Some(at) = self.best.iter().position(|(_, other, _)| *other == word) {
+            if score <= self.best[at].0 {
+                return;
+            }
+            self.best.remove(at);
+        }
+        let at = self.best.partition_point(|(other, _, name)| (*other, form) > (score, name.as_str()));
+        self.best.insert(at, (score, word, form.to_owned()));
+        self.best.truncate(MOST_GUESSES);
+    }
+}
+
 /// The likeliest words of one language with their scores, and what `typed` should surely be.
 fn guess_in(tongue: &Tongue, here: &Place) -> (Vec<Scored>, Option<Scored>) {
     let &Place { typed, before, older } = here;
@@ -362,87 +467,76 @@ fn guess_in(tongue: &Tongue, here: &Place) -> (Vec<Scored>, Option<Scored>) {
     let before = before.map(|word| lower(word, language));
     let older = older.map(|word| lower(word, language));
     let scorer = Scorer::new(lexicon, learned, older.as_deref(), before.as_deref(), language);
-    let mut found: HashMap<String, (f32, String)> = HashMap::new();
-    let mut offer = |form: &str, score: f32| {
-        let word = lower(form, language);
-        if word == small {
-            return;
-        }
-        let entry = found.entry(word).or_insert((f32::MIN, String::new()));
-        if score > entry.0 {
-            *entry = (score, form.to_owned());
-        }
+    let start = plain(&small);
+    let mut search = Search {
+        typed: &small,
+        start: &start,
+        language,
+        is_known: lexicon.find(&small, language).is_some()
+            || learned.words.get(&small).is_some_and(|entry| entry.1 > 2),
+        // The beginning of a word is no slip, even if the word never comes.
+        is_begun: !lexicon.range(&start).is_empty(),
+        best: Vec::new(),
+        fix: None,
     };
-    let mut fix: Option<(f32, String)> = None;
     if typed.is_empty() {
-        for (at, _) in scorer.before.map(|at| lexicon.after(at)).into_iter().flatten() {
-            offer(lexicon.word(at), scorer.of(at));
-        }
-        for &at in scorer.after_two.keys() {
-            offer(lexicon.word(at), scorer.of(at));
-        }
-        for at in &lexicon.common {
-            offer(lexicon.word(*at), scorer.of(*at));
+        for at in scorer.known_here().chain(lexicon.common.iter().copied()) {
+            search.offer(lexicon.word(at), scorer.of(at));
         }
         for (word, form) in scorer.learned_after() {
-            offer(form, scorer.of_learned(word));
+            search.offer(form, scorer.of_learned(word));
         }
     } else {
-        let start = plain(&small);
-        let is_known = lexicon.find(&small, language).is_some()
-            || learned.words.get(&small).is_some_and(|entry| entry.1 > 2);
-        // The beginning of a word is no slip, even if the word never comes.
-        let is_begun = !lexicon.range(&start).is_empty();
-        for at in lexicon.range(&start) {
-            let word = lexicon.word(at as u32);
-            let cost = marks(&small, word, language);
-            let score = scorer.of(at as u32) - cost;
-            offer(word, score);
-            if !is_known
-                && lexicon.entries[at].plain_len as usize == start.len()
-                && cost < 3.0
-                && fix.as_ref().is_none_or(|best| score > best.0)
-            {
-                fix = Some((score, word.to_owned()));
-            }
+        // First what is likely here and what the user has typed before. With these at hand, a look at how rare a word
+        // is rules out most of the list.
+        for at in scorer.known_here() {
+            let entry = &lexicon.entries[at as usize];
+            search.weigh(lexicon.plain(entry), lexicon.word(at), Some(entry.rare), || scorer.of(at));
         }
         for (word, (form, times)) in &learned.words {
             // Once can be a slip of the finger.
-            if *times > 1 && plain(word).starts_with(&start) {
-                offer(form, scorer.of_learned(word) - marks(&small, word, language));
+            if *times > 1 {
+                let rare = || lexicon.find(word, language).map(|at| lexicon.entries[at as usize].rare);
+                let letters = plain(word);
+                if search.is_near(&letters) {
+                    search.weigh(&letters, form, rare(), || scorer.of_learned(word));
+                }
             }
         }
-        if start.len() > 2 {
-            let most = if start.len() < 6 { 5.5 } else { 9.0 };
-            for (at, entry) in lexicon.entries.iter().enumerate().skip(1) {
-                let word = lexicon.plain(entry);
-                if !may_begin(&start, word) || word.len() + 1 < start.len() {
-                    continue;
+        let mut look = |range: std::ops::Range<usize>| {
+            for (at, entry) in range.clone().zip(&lexicon.entries[range]) {
+                let likely = scorer.alone(entry.rare);
+                if search.is_worth_it(entry, likely) {
+                    search.weigh(lexicon.plain(entry), lexicon.word(at as u32), Some(entry.rare), || likely);
                 }
-                let Some((slips, used)) = slips(&start, word, most) else { continue };
-                if slips == 0.0 {
-                    continue;
-                }
-                let longer = word.len() - used;
-                let score = scorer.of(at as u32) - slips - if longer > 0 { 1.5 } else { 0.0 };
-                offer(lexicon.word(at as u32), score);
-                let is_sure = !is_known && !is_begun && longer == 0 && entry.rare < 130 && slips < 5.0;
-                if is_sure && fix.as_ref().is_none_or(|best| score > best.0) {
-                    fix = Some((score, lexicon.word(at as u32).to_owned()));
+            }
+        };
+        look(lexicon.range(&start));
+        if let [first, second, _, ..] = start[..] {
+            // These are the words for which `may_begin` is true, but without a look at all others.
+            look(lexicon.range(&[first]));
+            if second != first {
+                look(lexicon.range(&[second]));
+            }
+            for letter in (b'a'..=b'z').filter(|letter| *letter != first && *letter != second) {
+                look(lexicon.range(&[letter, first]));
+                if second != first && is_near(first, letter) {
+                    look(lexicon.range(&[letter, second]));
                 }
             }
         }
     }
+    let Search { best, fix, .. } = search;
     // The user knows best how a word is written: for most, `umut` is hope, but for some it is a friend.
     let written = |word: String, form: String| match learned.words.get(&word) {
         Some((own, times)) if *times > 1 => own.clone(),
         _ => form,
     };
     let mut words: Vec<_> =
-        found.into_iter().map(|(word, (score, form))| (score, written(word, form))).collect();
+        best.into_iter().map(|(score, word, form)| (score, written(word, form))).collect();
     words.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
     let shape = |word: &str| shaped(word, typed, before.as_deref(), language);
-    let words = words.iter().take(6).map(|(score, word)| (*score, shape(word))).collect();
+    let words = words.iter().map(|(score, word)| (*score, shape(word))).collect();
     (words, fix.map(|(score, word)| (score, shape(&word))))
 }
 
@@ -499,16 +593,21 @@ pub fn knows_last(lexicon: &Lexicon, text: &str, language: &str) -> bool {
     !typed.is_empty() && lexicon.find(&lower(typed, language), language).is_some()
 }
 
+/// How much a word counts by itself, and where two words before it are known.
+const ALONE: f32 = 0.3;
+const ALONE_OF_THREE: f32 = 0.2;
+
 /// How likely a word is at this place.
 pub struct Scorer<'a> {
     lexicon: &'a Lexicon,
     learned: &'a Learned,
     language: &'a str,
-    before: Option<u32>,
     pairs: HashMap<u32, u8>,
     after_two: HashMap<u32, u8>,
     own_pairs: Option<&'a HashMap<String, u32>>,
     own_total: f32,
+    /// What the share of a word alone counts for here, as a logarithm.
+    alone: f32,
 }
 
 impl<'a> Scorer<'a> {
@@ -524,16 +623,28 @@ impl<'a> Scorer<'a> {
         let at = before.and_then(find);
         let both = older.and_then(find).zip(at);
         let own_pairs = before.and_then(|word| learned.pairs.get(word));
+        let after_two: HashMap<_, _> =
+            both.map(|(older, last)| lexicon.after_two(older, last).collect()).unwrap_or_default();
         Scorer {
+            alone: if after_two.is_empty() { ALONE } else { ALONE_OF_THREE }.ln(),
             lexicon,
             learned,
             language,
-            before: at,
             pairs: at.map(|at| lexicon.after(at).collect()).unwrap_or_default(),
-            after_two: both.map(|(older, last)| lexicon.after_two(older, last).collect()).unwrap_or_default(),
+            after_two,
             own_pairs,
             own_total: own_pairs.map_or(0, |follow| follow.values().sum()) as f32,
         }
+    }
+
+    /// The words that are known to come after the ones before this place.
+    pub fn known_here(&self) -> impl Iterator<Item = u32> + '_ {
+        self.pairs.keys().chain(self.after_two.keys()).copied()
+    }
+
+    /// How likely a word is that only its own number says something about.
+    pub fn alone(&self, rare: u8) -> f32 {
+        self.alone - f32::from(rare) / SCALE
     }
 
     fn learned_after(&self) -> impl Iterator<Item = (&'a str, &'a str)> + use<'a> {
@@ -555,10 +666,10 @@ impl<'a> Scorer<'a> {
         };
         // Two words say more than one, where something is known about them.
         if self.after_two.is_empty() {
-            return (0.3 * alone + 0.7 * after + own).ln();
+            return (ALONE * alone + 0.7 * after + own).ln();
         }
         let after_two = self.after_two.get(&at).map_or(0.0, |rare| likely(*rare));
-        (0.2 * alone + 0.35 * after + 0.45 * after_two + own).ln()
+        (ALONE_OF_THREE * alone + 0.35 * after + 0.45 * after_two + own).ln()
     }
 
     /// What the user has typed more than once, with how it is written.
@@ -649,6 +760,11 @@ fn marks(typed: &str, word: &str, language: &str) -> f32 {
             _ => 4.0,
         })
         .sum()
+}
+
+/// Which letters there are, one bit for each.
+fn set(letters: &[u8]) -> u32 {
+    letters.iter().fold(0, |set, letter| set | 1 << (letter & 31))
 }
 
 /// The keys around a letter, where a finger lands by mistake. The same for all layouts of ours, or nearly.
