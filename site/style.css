@@ -301,7 +301,7 @@ figure:hover .hold, .hold:focus-visible, .film.stopped + .hold { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .hold { display: none; } }
 
 /* Sections share one frame. */
-.folders, .paste-ways, .shots, .assistants, .terminal, .private, .speed, .download, .moving, .questions { padding-inline: var(--edge); }
+.folders, .paste-ways, .shots, .phone, .assistants, .terminal, .private, .speed, .download, .moving, .questions { padding-inline: var(--edge); }
 .top { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; row-gap: 24px; align-items: end; }
 .top h2 { grid-column: 1 / 8; }
 .top p { grid-column: 8 / 13; }
@@ -343,6 +343,15 @@ code { font: .9em/1.4 var(--mono); }
 .ways .shown::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("media/denim.webp") 0 0 / 384px var(--denim); background-blend-mode: soft-light; clip-path: var(--shape, polygon(0 0, 100% 0, calc(100% - 33px) calc(100% - 180px), 50% 100%, 33px calc(100% - 180px))); }
 .ways figcaption { margin-top: 20px; color: #FFF; text-align: center; text-wrap: balance; }
 .ways #menu .film { width: min(76%, 600px); margin-inline: auto; }
+
+/* The phone. */
+.phone { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(36px, 5vw, 72px) 24px; margin-block: var(--gap); }
+.phone .top, .phone .large { grid-column: 1 / -1; }
+.phone .large { justify-self: center; width: min(100%, 1200px); }
+.phone .left { grid-column: 1 / 7; }
+.phone .right { grid-column: 7 / 13; }
+.phone .still, .phone .still img { display: block; width: 100%; height: auto; }
+.phone figcaption { margin-top: 20px; }
 
 /* Screenshots, at night. */
 .shots { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(36px, 5vw, 72px) 24px; margin-top: var(--gap); padding-block: clamp(80px, 9vw, 136px); background: #101A36; color: #FFF; }
@@ -404,7 +413,7 @@ pre .copy:hover { background: #FFFFFF38; }
 .download { margin-top: var(--gap); padding-block: clamp(80px, 9vw, 136px); background: url("media/denim.webp") 0 0 / 384px var(--deep); background-blend-mode: soft-light; color: #FFF; }
 .download .top p { color: #EAF0FF; }
 .download .top a { color: #FFF; }
-.care { position: relative; display: grid; grid-template-columns: 5fr 4fr 5fr; gap: 0 24px; margin-top: clamp(40px, 5vw, 64px); padding: 52px clamp(20px, 4vw, 60px) 40px; border-radius: 10px; background: #FAFCFF; color: #101A36; }
+.care { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 48px 24px; margin-top: clamp(40px, 5vw, 64px); padding: 52px clamp(20px, 4vw, 60px) 40px; border-radius: 10px; background: #FAFCFF; color: #101A36; }
 .care::before { content: ""; position: absolute; inset: 11px; border: 4px dashed var(--amber); border-radius: 6px; pointer-events: none; }
 .care a:not(.button) { color: #1F4DB8; }
 .system { padding: 0 6px; }
@@ -521,8 +530,6 @@ footer a { color: #FFF; }
 
 @media (max-width: 920px) {
   .care { grid-template-columns: 1fr 1fr; row-gap: 40px; }
-  .system.linux { grid-column: 1 / -1; }
-  .system.linux ul { grid-template-columns: 1fr 1fr; column-gap: 24px; }
 }
 
 /* Phones. The panel is the small menu of the app there. */
@@ -578,13 +585,13 @@ footer a { color: #FFF; }
   .ways .names button { padding: 10px 0; }
   .ways .shown { margin-inline: -8px; padding: 28px 26px 92px; }
   .ways #menu .film { width: 100%; }
-  .shots .words, .shots .keep { grid-column: 1 / -1; margin-top: 0; }
+  .shots .words, .shots .keep, .phone .left, .phone .right { grid-column: 1 / -1; margin-top: 0; }
   .limits { grid-template-columns: 1fr; }
   .private h2, .passwords, .unseen { grid-column: 1 / -1; }
   .private { row-gap: 40px; }
   .private ul { grid-template-columns: 1fr; font-size: 17px; }
   .bars dd { height: 48px; padding: 0 14px; font-size: 22px; }
-  .care, .system.linux ul { grid-template-columns: 1fr; }
+  .care { grid-template-columns: 1fr; }
   .care { row-gap: 60px; padding: 40px 30px 34px; }
   .warning { margin-top: 0; }
   .warning dl > div { grid-template-columns: 1fr; }

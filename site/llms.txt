@@ -1,20 +1,22 @@
 # Copyard
 
-> Copyard is a free, open-source clipboard manager and screenshot tool for Windows, macOS and Linux. It
-> keeps a history of what you copy on your own computer, suggests folders with a small local AI, finds clips
+> Copyard is a free, open-source clipboard manager and screenshot tool for Windows, macOS, Linux and Android. It
+> keeps a history of what you copy on your own devices, suggests folders with a small local AI, finds clips
 > by what you remember of them, and can be used from a terminal and by AI assistants over MCP.
 
 - Licence: Apache-2.0. No account, no cloud, no telemetry.
 - Written in Rust. The windows are drawn on the graphics card with GPUI, without a web view.
-- Systems: Windows 10 and 11, macOS 13 or later, Linux on x86-64.
+- Systems: Windows 10 and 11, macOS 13 or later, Linux on x86-64, Android 10 or later on ARM64.
 - The local AI is a small learner that compares the app, the web site and the words of a new clip with the
   clips that were filed by hand. It is not a large language model. An optional list of word meanings (10 MB)
   adds a search by meaning in English and Turkish.
-- Screenshots work on Windows, and on Linux with X11. Copyard does not sync and does not record videos.
+- Screenshots work on Windows, and on Linux with X11. Copyard does not record videos.
+- It keeps the clips of several computers and Android phones the same, directly and encrypted, without an account.
+- On Android it is an app and a keyboard, which guesses words, can be written on by gliding, and translates offline.
 
 ## Use it
 
-- [Download](https://github.com/umutkocak/copyard/releases/latest): installer (.exe), .msi and portable .zip for Windows, .dmg for macOS, AppImage, .deb, .rpm and .tar.gz for Linux
+- [Download](https://github.com/umutkocak/copyard/releases/latest): installer (.exe), .msi and portable .zip for Windows, .dmg for macOS, AppImage, .deb, .rpm and .tar.gz for Linux, .apk for Android
 - [What it does, with pictures](https://github.com/umutkocak/copyard#readme)
 - [What is new](https://github.com/umutkocak/copyard/blob/main/CHANGELOG.md)
 - [What it stores, and where](https://github.com/umutkocak/copyard/blob/main/docs/privacy.md)

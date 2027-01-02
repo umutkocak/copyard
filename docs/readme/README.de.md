@@ -4,8 +4,8 @@
 
 # Copyard
 
-**Zwischenablage-Manager und Screenshot-Werkzeug mit lokaler KI, MCP-Server und Terminal.**<br>
-Kostenlos und Open Source, für Windows, macOS und Linux.
+**Zwischenablage-Manager für Computer und Handy, mit lokaler KI, MCP-Server und Screenshots.**<br>
+Kostenlos und Open Source, für Windows, macOS, Linux und Android.
 
 <!-- badges -->
 [![Version](https://img.shields.io/github/v/release/umutkocak/copyard?style=for-the-badge&logo=github&label=version&color=2B5FD4)](https://github.com/umutkocak/copyard/releases/latest)
@@ -22,11 +22,13 @@ Kostenlos und Open Source, für Windows, macOS und Linux.
 ![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC40djEwLjRIMXpNMTIuNiAxSDIzdjEwLjRIMTIuNnpNMSAxMi42aDEwLjRWMjNIMXpNMTIuNiAxMi42SDIzVjIzSDEyLjZ6Ii8%2BPC9zdmc%2B)
 ![macOS](https://img.shields.io/badge/macOS-555555?logo=apple&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-F0B000?logo=linux&logoColor=black)
+![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=black)
 <!-- /badges -->
 
 [<img src="../../docs/images/get-windows.svg" height="48" alt="Für Windows herunterladen">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64-setup.exe)
 [<img src="../../docs/images/get-macos.svg" height="48" alt="Für macOS herunterladen">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-macos-universal.dmg)
 [<img src="../../docs/images/get-linux.svg" height="48" alt="Für Linux herunterladen">](#download)
+[<img src="../../docs/images/get-android.svg" height="48" alt="Für Android herunterladen">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk)
 
 🌐 [Website](https://umutkocak.github.io/copyard/) · 📦 [Alle Downloads](#download) · ✨ [Das ist neu](../../CHANGELOG.md) · 🔒 [Datenschutz](../../docs/privacy.md)
 
@@ -43,16 +45,77 @@ Kostenlos und Open Source, für Windows, macOS und Linux.
 
 </div>
 
-Copyard ist ein kostenloser Zwischenablage-Manager und ein Screenshot-Werkzeug für Windows, macOS und Linux,
+Copyard ist ein kostenloser Zwischenablage-Manager und ein Screenshot-Werkzeug für Windows, macOS, Linux und Android,
 Open Source. Es behält alles, was du kopierst, und findet es wieder, wenn du es beschreibst. Eine kleine KI auf
 deinem eigenen Computer schlägt Ordner für neue Clips vor, und Claude, Codex und Cursor können deine Clips über
-MCP durchsuchen, wenn du sie lässt. Es gibt kein Konto und keine Cloud.
+MCP durchsuchen, wenn du sie lässt. Es gibt kein Konto und keine Cloud. Was du auf einem Gerät kopierst, ist gleich darauf auf den anderen.
 
 Kopiere, wie du es immer tust. Drücke <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>V</kbd>, auf einem Mac
 <kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>V</kbd>, wähle einen Clip, und Copyard fügt ihn in die App ein, aus der du kommst.
 Das Panel ist etwa 12 Millisekunden nach dem Tastenkürzel da, auch mit 100.000 Clips
 ([so wurde das gemessen](#speed)). Copyard ist in Rust geschrieben und zeichnet seine Fenster auf der
 Grafikkarte, ohne Web-Ansicht.
+
+## Dieselben Clips auf allen Geräten
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/devices-dark.webp">
+    <img src="../../docs/images/devices-light.webp" width="900" alt="Die Clips eines Computers und eines Handys nebeneinander. Es sind dieselben: ein Link, etwas Code, ein Grün, ein Bild von einem Sonnenuntergang und eine Nachricht.">
+  </picture>
+</p>
+
+- **Auf einem kopieren, auf dem anderen einfügen.** Verbinde deine Computer und dein Android-Telefon einmal, mit einem
+  Code zum Scannen oder einer Zahl zum Vergleichen. Was du auf einem kopierst, ist gleich darauf auf den anderen, mit
+  Ordner, Pin und Name.
+- **Direkt und verschlüsselt.** Die Geräte sprechen ohne Konto miteinander, und niemand dazwischen kann einen Clip
+  lesen. Sie finden sich in deinem Netz. Mit „Überall“ helfen Server des Projekts [iroh](https://www.iroh.computer),
+  wenn du unterwegs bist; auch sie sehen keine Clips.
+- Passwörter, Schlüssel und kopierte Dateien bleiben, wo sie sind. Was du löschst, wird überall gelöscht.
+
+## Eine App und eine Tastatur für Android
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/cards-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark.webp">
+    <img src="../../docs/images/cards-light.webp" width="410" alt="Die Clips auf dem Handy, erst als Karten, dann als Liste mit einem Clip in jeder Zeile.">
+  </picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/swipe-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark.webp">
+    <img src="../../docs/images/swipe-light.webp" width="410" alt="Jemand schreibt „Sounds great see you at eight“, indem der Finger über die Buchstaben der Tastatur gleitet.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/translate-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark.webp">
+    <img src="../../docs/images/translate-light.webp" width="410" alt="Jemand schreibt „We are at the station“ auf Englisch, und im Chat steht es auf Spanisch.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/looks-dark.webp">
+    <img src="../../docs/images/looks-light.webp" width="410" alt="Die Tastatur in vier verschiedenen Farben.">
+  </picture>
+</p>
+
+- **Deine Clips auf einen Blick,** als Karten oder als Liste. Sichere von überall mit Teilen oder indem du Text
+  markierst. Screenshots werden von selbst zu Clips, wenn du das einschaltest.
+- **Eine Tastatur mit deinen Clips darin.** Ein Tipp setzt einen Clip in jede App ein, und mehrere gehen nacheinander
+  in ein Formular. Was du gerade kopiert hast, wartet über den Tasten.
+- **Sie schreibt auch.** Gleite über die Buchstaben, lass sie deine Wörter beenden, oder sprich. Sie kennt sechs
+  Sprachen, zwei davon gleichzeitig, und lernt die Wörter, die du benutzt.
+- **Sie übersetzt beim Tippen,** in 19 Sprachen und ohne Internet.
+- **Sie sieht aus, wie du willst:** in den Farben deines Hintergrundbilds, in einer Farbe, einem Verlauf oder mit
+  einem eigenen Bild. Höhe, Zahlenreihe und Platz bestimmst du.
+- **GIFs und Sticker** kommen von [KLIPY](https://klipy.com), mit einem kostenlosen eigenen Schlüssel.
+- **Was du tippst, bleibt auf dem Handy.** Dazu gibt es ein Widget und eine Sperre mit Finger oder Gesicht.
+- Android zeigt die Zwischenablage nur der App im Vordergrund und der gewählten Tastatur. Andere Kopien kommen deshalb
+  an, wenn du Copyard oder seine Tastatur öffnest.
 
 ## Einen Clip finden, indem du ihn beschreibst
 
@@ -232,23 +295,6 @@ Jeder Befehl gibt einfachen Text für dich aus oder JSON für ein Skript. `copya
 - **Liquid Glass.** Ab macOS 26 ist es das Glas des Systems. Unter Windows bricht Copyard das Licht an den Rändern des
   Fensters selbst, sobald du das in den Einstellungen einschaltest.
 
-## Dieselben Clips auf allen Geräten
-
-- **Auf einem kopieren, auf dem anderen einfügen.** Verbinde deine Computer und dein Android-Telefon einmal, mit einem
-  Code zum Scannen oder einer Zahl zum Vergleichen. Was du auf einem kopierst, ist gleich darauf auf den anderen, mit
-  Ordner, Pin und Name.
-- **Direkt und verschlüsselt.** Die Geräte sprechen ohne Konto miteinander, und niemand dazwischen kann einen Clip
-  lesen. Sie finden sich in deinem Netz. Mit „Überall“ helfen Server des Projekts [iroh](https://www.iroh.computer),
-  wenn du unterwegs bist; auch sie sehen keine Clips.
-- **Auf dem Telefon** sind deine Clips Karten, und eine Tastatur setzt sie in jede App ein. Sichere von überall mit
-  Teilen oder indem du Text markierst. Android zeigt die Zwischenablage nur der App im Vordergrund und der gewählten
-  Tastatur, daher kommen andere Kopien an, wenn du Copyard oder seine Tastatur öffnest.
-- **Die Tastatur auf dem Telefon** errät dein nächstes Wort, übersetzt beim Tippen und schreibt auf, was du sagst. Deine
-  Clips sind einen Tipp entfernt, und mehrere gehen nacheinander in ein Formular. Was sie lernt, bleibt auf dem Telefon.
-  Dazu gibt es ein Widget und eine Sperre mit Finger oder Gesicht.
-- **Screenshots** vom Telefon werden von selbst zu Clips, wenn du das einschaltest.
-- Passwörter, Schlüssel und kopierte Dateien bleiben, wo sie sind. Was du löschst, wird überall gelöscht.
-
 ## Von Anfang an privat
 
 <p align="center">
@@ -266,8 +312,8 @@ Jeder Befehl gibt einfachen Text für dich aus oder JSON für ein Skript. `copya
   </picture>
 </p>
 
-- Copyard hat kein Konto und keine Telemetrie. Es geht nur für neue Versionen ins Internet, wenn du sie willst, und um
-  die Wortliste zu holen, wenn du danach fragst.
+- Copyard hat kein Konto und keine Telemetrie. Es geht ins Internet für neue Versionen, wenn du sie willst, für Wortlisten
+  und Sprachen, wenn du danach fragst, und zu deinen anderen Geräten, sobald du sie verbunden hast.
 - Was ein Passwortmanager als privat markiert, wird nicht aufgezeichnet. Text, der wie ein Passwort aussieht, ist in
   der Liste verborgen und wird, wenn du das einschaltest, einen Tag nach der letzten Nutzung gelöscht.
 - Ein Schalter verbirgt das Panel vor den anderen, wenn du deinen Bildschirm teilst (Windows).
@@ -311,6 +357,8 @@ Systeme, dass sie nicht wissen, wer es gemacht hat.
 - **macOS:** Öffne Copyard einmal und klicke in der Warnung auf **Fertig**. Öffne dann **Systemeinstellungen**,
   **Datenschutz & Sicherheit**, scrolle nach unten und wähle **Dennoch öffnen**.
 - **Linux:** Markiere das AppImage als ausführbar, in seinen Eigenschaften oder mit `chmod +x`.
+- **Android:** Erlaube deinem Browser oder Dateimanager, Apps zu installieren, wenn das Handy fragt. Kennt Play Protect Copyard
+  nicht, wähle **Trotzdem installieren**.
 
 Um sicherzugehen, dass eine Datei aus diesem Repository kommt und unterwegs nicht verändert wurde, führe
 `gh attestation verify <file> --repo umutkocak/copyard` mit der [GitHub CLI](https://cli.github.com) aus.
@@ -323,9 +371,9 @@ System: [Diese Tabelle](../../docs/architecture.md#what-differs-between-systems)
 
 ## Vergleich mit anderen Zwischenablage-Managern
 
-| | Copyard 0.2 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
+| | Copyard 0.3 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Systeme | Windows, macOS, Linux | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
+| Systeme | Windows, macOS, Linux, Android | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
 | Lernt, in welchen Ordner ein Clip gehört | **Ja** | Nein | Nein | Nein | Nein | Nein |
 | Ordner in Ordnern | **Ja** | **Ja** | **Ja** | Nein | Nein | Nein |
 | Suche nach Bedeutung, offline | **Ja**, als Option | Nein | Nein | Nein | Nein | Nein |
@@ -398,7 +446,7 @@ darin zu sehen ist.
 
 Ein paar Sekunden, nachdem du das Panel geschlossen hast, gibt Copyard Speicher zurück. Deshalb dauert das erste Öffnen
 nach einer Pause etwas länger. Während es wartet, liegen etwa 2 MB davon im RAM, reserviert sind etwa 50 MB, und es braucht höchstens 16 ms
-Prozessorzeit in zehn Sekunden. Die Einstellungen zeigen unter „Info“ die Zahlen deines eigenen Computers.
+Prozessorzeit in zehn Sekunden, mit verbundenen Geräten etwa 40 ms. Die Einstellungen zeigen unter „Info“ die Zahlen deines eigenen Computers.
 
 ## Fragen
 
@@ -414,6 +462,11 @@ lernt. Das dritte ist eine Liste, die weiß, welche Wörter einander nahe sind, 
 
 **Kann es meine Clips zwischen Computern abgleichen?** Ja, auch mit einem Android-Telefon. Verbinde sie in den
 Einstellungen unter „Geräte“. Ohne das wird nichts irgendwohin gesendet.
+
+**Verschickt die Tastatur, was ich tippe?** Nein. Sie errät, lernt und übersetzt auf dem Handy. Nur was du bei den GIFs
+suchst, geht an KLIPY, und was du sprichst, an die Spracherkennung deines Handys.
+
+**Gibt es eine App für das iPhone?** Noch nicht.
 
 **Funktioniert es mit Wayland?** Größtenteils. Copyard zeigt dort seinen Verlauf, aber Wayland lässt Apps keine Tasten für
 dich drücken, deshalb fügst du einen gewählten Clip mit <kbd>Strg</kbd>+<kbd>V</kbd> ein.

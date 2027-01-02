@@ -4,12 +4,13 @@
   const all = (selector, inside = document) => [...inside.querySelectorAll(selector)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // The download for this computer.
+  // The download for this computer or phone.
 
   const FILES = 'https://github.com/umutkocak/copyard/releases/latest/download/Copyard-';
   const system = (() => {
     const says = `${navigator.userAgentData?.platform || navigator.platform} ${navigator.userAgent}`;
-    if (/android|iphone|ipad|cros/i.test(says) || (/mac/i.test(says) && navigator.maxTouchPoints > 1)) return null;
+    if (/android/i.test(says)) return { key: 'android', name: 'Android', file: 'android-arm64.apk' };
+    if (/iphone|ipad|cros/i.test(says) || (/mac/i.test(says) && navigator.maxTouchPoints > 1)) return null;
     if (/win/i.test(says)) return { key: 'windows', name: 'Windows', file: 'windows-x64-setup.exe' };
     if (/mac/i.test(says)) return { key: 'macos', name: 'macOS', file: 'macos-universal.dmg' };
     if (/linux|x11/i.test(says)) return { key: 'linux', name: 'Linux', file: 'linux-x64.AppImage' };

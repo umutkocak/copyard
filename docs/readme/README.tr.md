@@ -4,8 +4,8 @@
 
 # Copyard
 
-**Yerel yapay zekâsı, MCP sunucusu ve terminal komutları olan pano yöneticisi ve ekran görüntüsü aracı.**<br>
-Ücretsiz ve açık kaynak. Windows, macOS ve Linux için.
+**Bilgisayarınız ve telefonunuz için yerel yapay zekâlı pano yöneticisi; MCP sunucusu ve ekran görüntüsü aracıyla birlikte.**<br>
+Ücretsiz ve açık kaynak. Windows, macOS, Linux ve Android için.
 
 <!-- badges -->
 [![Version](https://img.shields.io/github/v/release/umutkocak/copyard?style=for-the-badge&logo=github&label=version&color=2B5FD4)](https://github.com/umutkocak/copyard/releases/latest)
@@ -22,11 +22,13 @@
 ![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC40djEwLjRIMXpNMTIuNiAxSDIzdjEwLjRIMTIuNnpNMSAxMi42aDEwLjRWMjNIMXpNMTIuNiAxMi42SDIzVjIzSDEyLjZ6Ii8%2BPC9zdmc%2B)
 ![macOS](https://img.shields.io/badge/macOS-555555?logo=apple&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-F0B000?logo=linux&logoColor=black)
+![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=black)
 <!-- /badges -->
 
 [<img src="../../docs/images/get-windows.svg" height="48" alt="Windows için indir">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64-setup.exe)
 [<img src="../../docs/images/get-macos.svg" height="48" alt="macOS için indir">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-macos-universal.dmg)
 [<img src="../../docs/images/get-linux.svg" height="48" alt="Linux için indir">](#download)
+[<img src="../../docs/images/get-android.svg" height="48" alt="Android için indir">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk)
 
 🌐 [Web sitesi](https://umutkocak.github.io/copyard/) · 📦 [Tüm indirmeler](#download) · ✨ [Yenilikler](../../CHANGELOG.md) · 🔒 [Gizlilik](../../docs/privacy.md)
 
@@ -43,15 +45,75 @@
 
 </div>
 
-Copyard; Windows, macOS ve Linux için ücretsiz ve açık kaynak bir pano yöneticisi ve ekran görüntüsü aracıdır.
+Copyard; Windows, macOS, Linux ve Android için ücretsiz ve açık kaynak bir pano yöneticisi ve ekran görüntüsü aracıdır.
 Kopyaladığınız her şeyi saklar, tarif ettiğinizde de bulup getirir. Kendi bilgisayarınızda çalışan küçük bir
 yapay zekâ yeni kliplere klasör önerir. İzin verirseniz Claude, Codex ve Cursor da MCP üzerinden kliplerinizde
-arama yapabilir. Hesap yok, bulut yok.
+arama yapabilir. Hesap yok, bulut yok. Bir cihazda kopyaladığınız şey, bir an sonra diğerlerinde de olur.
 
 Her zamanki gibi kopyalayın. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> tuşlarına (Mac'te
 <kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>V</kbd>) basıp bir klip seçin; Copyard onu geldiğiniz uygulamaya yapıştırır.
 Panel, kısayoldan yaklaşık 12 milisaniye sonra karşınızdadır, 100.000 kliple bile
 ([nasıl ölçüldü](#speed)). Copyard Rust ile yazıldı; pencerelerini web görünümü kullanmadan ekran kartında çizer.
+
+## Tüm cihazlarınızda aynı klipler
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/devices-dark.webp">
+    <img src="../../docs/images/devices-light.webp" width="900" alt="Bir bilgisayarın ve bir telefonun klipleri yan yana. İkisi de aynı: bir bağlantı, biraz kod, yeşil bir renk, gün batımı resmi ve bir mesaj.">
+  </picture>
+</p>
+
+- **Birinde kopyalayın, diğerinde yapıştırın.** Bilgisayarlarınızı ve Android telefonunuzu bir kez bağlayın: kodu tarayın
+  ya da iki ekrandaki sayıyı karşılaştırın. Birinde kopyaladığınız, klasörü, sabitlemesi ve adıyla az sonra diğerlerindedir.
+- **Doğrudan ve şifreli.** Cihazlar hesap olmadan birbirleriyle konuşur, aradaki hiç kimse klipleri okuyamaz. Birbirlerini
+  ağınızda bulurlar. “Her yerde”yi açarsanız, dışarıdayken [iroh](https://www.iroh.computer) projesinin sunucuları
+  buluşmalarına yardım eder; onlar da klipleri görmez.
+- Şifreler, anahtarlar ve kopyalanan dosyalar oldukları yerde kalır. Sildikleriniz her yerden silinir.
+
+## Android için uygulama ve klavye
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/cards-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark.webp">
+    <img src="../../docs/images/cards-light.webp" width="410" alt="Telefondaki klipler, önce kart olarak, sonra her satırda bir klip olan liste olarak.">
+  </picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/swipe-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark.webp">
+    <img src="../../docs/images/swipe-light.webp" width="410" alt="Birisi parmağını klavyenin harfleri üzerinde kaydırarak “Sounds great see you at eight” yazıyor.">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/translate-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark.webp">
+    <img src="../../docs/images/translate-light.webp" width="410" alt="Birisi İngilizce “We are at the station” yazıyor, sohbete İspanyolcası gidiyor.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/looks-dark.webp">
+    <img src="../../docs/images/looks-light.webp" width="410" alt="Klavyenin farklı renklerde dört görünümü.">
+  </picture>
+</p>
+
+- **Klipleriniz bir bakışta,** ister kart ister liste olarak. Her yerden Paylaş ile ya da metin seçerek kaydedin.
+  Açarsanız ekran görüntüleri de kendiliğinden klip olur.
+- **İçinde klipleriniz olan bir klavye.** Bir dokunuş, klibi istediğiniz uygulamaya koyar; birkaç klip bir formu
+  sırayla doldurur. Az önce kopyaladığınız şey tuşların üstünde bekler.
+- **Yazı da yazar.** Harflerin üzerinde kaydırın, kelimelerinizi tamamlamasına izin verin ya da konuşun. Altı dil
+  bilir, ikisini aynı anda kullanabilir ve sizin kelimelerinizi öğrenir.
+- **Siz yazarken çevirir,** 19 dile ve internetsiz.
+- **İstediğiniz gibi görünür:** duvar kâğıdınızın renkleriyle, tek renkle, renk geçişiyle ya da kendi resminizle.
+  Yükseklik, sayı satırı ve yeri size kalmış.
+- **GIF’ler ve çıkartmalar** [KLIPY](https://klipy.com)’den gelir, kendi ücretsiz anahtarınızla.
+- **Yazdıklarınız telefonda kalır.** Ayrıca bir widget ve parmağınızla ya da yüzünüzle açılan bir kilit var.
+- Android panoyu yalnızca öndeki uygulamaya ve seçili klavyeye gösterir. Bu yüzden diğer kopyalar, Copyard’ı ya da
+  klavyesini açtığınızda gelir.
 
 ## Klipleri tarif ederek bulun
 
@@ -229,22 +291,6 @@ yapabildiğini gösterir.
 - **Liquid Glass.** macOS 26 ve sonrasında sistemin kendi camıdır. Windows'ta ise ayarlardan açtığınızda panelin
   kenarlarında ışığı Copyard kendisi büker.
 
-## Tüm cihazlarınızda aynı klipler
-
-- **Birinde kopyalayın, diğerinde yapıştırın.** Bilgisayarlarınızı ve Android telefonunuzu bir kez bağlayın: kodu tarayın
-  ya da iki ekrandaki sayıyı karşılaştırın. Birinde kopyaladığınız, klasörü, sabitlemesi ve adıyla az sonra diğerlerindedir.
-- **Doğrudan ve şifreli.** Cihazlar hesap olmadan birbirleriyle konuşur, aradaki hiç kimse klipleri okuyamaz. Birbirlerini
-  ağınızda bulurlar. “Her yerde”yi açarsanız, dışarıdayken [iroh](https://www.iroh.computer) projesinin sunucuları
-  buluşmalarına yardım eder; onlar da klipleri görmez.
-- **Telefonda** klipleriniz kart olarak durur, klavyesi de onları her uygulamaya koyar. Paylaş ile ya da yazı seçerek her
-  yerden kaydedin. Android panoyu yalnızca öndeki uygulamaya ve seçili klavyeye gösterir; diğer kopyalar Copyard'ı ya da
-  klavyesini açtığınızda gelir.
-- **Telefonun klavyesi** sıradaki kelimenizi tahmin eder, yazarken çevirir ve söylediklerinizi yazar. Klipleriniz bir
-  dokunuş uzaktadır, birkaçı bir forma sırayla yapıştırılır. Öğrendikleri telefonda kalır. Bir widget ve parmak izi ya da
-  yüz ile kilit de vardır.
-- **Ekran görüntüleri** kendiliğinden klip olur, açarsanız.
-- Şifreler, anahtarlar ve kopyalanan dosyalar oldukları yerde kalır. Sildikleriniz her yerden silinir.
-
 ## Gizlilik en baştan düşünüldü
 
 <p align="center">
@@ -262,8 +308,8 @@ yapabildiğini gösterir.
   </picture>
 </p>
 
-- Copyard'da hesap da telemetri de yoktur. İnternete yalnızca, isterseniz yeni sürümler için, bir de siz istediğinizde
-  kelime listesini indirmek için bağlanır.
+- Copyard'da hesap da telemetri de yoktur. İnternete, isterseniz yeni sürümler için, siz istediğinizde kelime listeleri ve
+  diller için, bir de bağladıysanız diğer cihazlarınıza ulaşmak için bağlanır.
 - Parola yöneticilerinin özel olarak işaretledikleri kaydedilmez. Parolaya benzeyen metinler listede gizlenir. İsterseniz
   son kullanımınızdan bir gün sonra silinmelerini de açabilirsiniz.
 - Ekranınızı paylaşırken paneli tek bir ayarla diğerlerinden gizleyebilirsiniz (Windows).
@@ -307,6 +353,8 @@ sistemler, onu kimin yaptığını bilmediklerini söyler.
 - **macOS:** Copyard'ı bir kez açın ve uyarıda **Bitti** düğmesine tıklayın. Ardından **Sistem Ayarları** içinde
   **Gizlilik ve Güvenlik** bölümünü açın, aşağı kaydırın ve **Yine de Aç** düğmesine tıklayın.
 - **Linux:** AppImage dosyasını, özelliklerinden ya da `chmod +x` ile çalıştırılabilir yapın.
+- **Android:** telefon sorduğunda tarayıcınızın ya da dosya yöneticinizin uygulama yüklemesine izin verin. Play Protect Copyard’ı
+  tanımazsa **Yine de yükle**’yi seçin.
 
 Bir dosyanın bu depodan geldiğinden ve yolda değiştirilmediğinden emin olmak için [GitHub CLI](https://cli.github.com)
 ile `gh attestation verify <dosya> --repo umutkocak/copyard` komutunu çalıştırın.
@@ -319,9 +367,9 @@ farkları [bu tablo](../../docs/architecture.md#what-differs-between-systems) g�
 
 ## Diğer pano yöneticileriyle karşılaştırma
 
-| | Copyard 0.2 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
+| | Copyard 0.3 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Sistemler | Windows, macOS, Linux | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
+| Sistemler | Windows, macOS, Linux, Android | Windows | Windows, macOS, Linux | macOS | Windows, macOS, Linux | Windows, macOS |
 | Klibin hangi klasöre ait olduğunu öğrenme | **Evet** | Hayır | Hayır | Hayır | Hayır | Hayır |
 | Klasör içinde klasör | **Evet** | **Evet** | **Evet** | Hayır | Hayır | Hayır |
 | Anlama göre arama, internetsiz | **Evet**, isteğe bağlı | Hayır | Hayır | Hayır | Hayır | Hayır |
@@ -393,7 +441,7 @@ monitör vardı. Süre, Copyard'ın kısayolu aldığı andan panelin içindeki 
 | Copyard'ın başlaması | 0,2 sn |
 
 Paneli kapattıktan birkaç saniye sonra Copyard belleği geri verir, bu yüzden bir aradan sonraki ilk açılış biraz daha
-uzun sürer. Beklerken RAM'de yaklaşık 2 MB yer tutar, kendine yaklaşık 50 MB ayırır ve on saniyede en çok 16 ms işlemci süresi kullanır. Kendi
+uzun sürer. Beklerken RAM'de yaklaşık 2 MB yer tutar, kendine yaklaşık 50 MB ayırır ve on saniyede en çok 16 ms, başka cihazlara bağlıyken yaklaşık 40 ms işlemci süresi kullanır. Kendi
 bilgisayarınızın değerlerini ayarlarda, “Hakkında” sayfasında görebilirsiniz.
 
 ## Sorular
@@ -410,6 +458,11 @@ tanır ve grupları oluşturur. İkincisi, spam filtresinin e-postalarınızdan 
 
 **Kliplerimi bilgisayarlar arasında eşitleyebilir mi?** Evet, Android telefonla da. Ayarlarda “Cihazlar” bölümünden
 bağlayın. Bunu yapmazsanız hiçbir şey hiçbir yere gönderilmez.
+
+**Klavye yazdıklarımı bir yere gönderiyor mu?** Hayır. Tahmin de, öğrenme de, çeviri de telefonda olur. Yalnızca GIF’lerde
+aradığınız şey KLIPY’ye, söyledikleriniz de telefonunuzun konuşma tanımasına gider.
+
+**iPhone için uygulama var mı?** Henüz yok.
 
 **Wayland ile çalışır mı?** Büyük ölçüde. Copyard orada da geçmişini gösterir, ama Wayland uygulamaların sizin yerinize
 tuşlara basmasına izin vermez. Bu yüzden seçtiğiniz klibi <kbd>Ctrl</kbd>+<kbd>V</kbd> ile kendiniz yapıştırırsınız.

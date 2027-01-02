@@ -4,8 +4,8 @@
 
 # Copyard
 
-**自带本地 AI、MCP 服务器和终端命令的剪贴板管理器与截图工具。**<br>
-免费开源，支持 Windows、macOS 和 Linux。
+**电脑和手机上的剪贴板管理器，自带本地 AI、MCP 服务器和截图工具。**<br>
+免费开源，支持 Windows、macOS、Linux 和 Android。
 
 <!-- badges -->
 [![版本](https://img.shields.io/github/v/release/umutkocak/copyard?style=for-the-badge&logo=github&label=version&color=2B5FD4)](https://github.com/umutkocak/copyard/releases/latest)
@@ -22,11 +22,13 @@
 ![Windows](https://img.shields.io/badge/Windows-0078D4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC40djEwLjRIMXpNMTIuNiAxSDIzdjEwLjRIMTIuNnpNMSAxMi42aDEwLjRWMjNIMXpNMTIuNiAxMi42SDIzVjIzSDEyLjZ6Ii8%2BPC9zdmc%2B)
 ![macOS](https://img.shields.io/badge/macOS-555555?logo=apple&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-F0B000?logo=linux&logoColor=black)
+![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=black)
 <!-- /badges -->
 
 [<img src="../../docs/images/get-windows.svg" height="48" alt="下载 Windows 版">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-windows-x64-setup.exe)
 [<img src="../../docs/images/get-macos.svg" height="48" alt="下载 macOS 版">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-macos-universal.dmg)
 [<img src="../../docs/images/get-linux.svg" height="48" alt="下载 Linux 版">](#download)
+[<img src="../../docs/images/get-android.svg" height="48" alt="下载 Android 版">](https://github.com/umutkocak/copyard/releases/latest/download/Copyard-android-arm64.apk)
 
 🌐 [网站](https://umutkocak.github.io/copyard/) · 📦 [所有下载](#download) · ✨ [更新内容](../../CHANGELOG.md) · 🔒 [隐私](../../docs/privacy.md)
 
@@ -43,9 +45,61 @@
 
 </div>
 
-Copyard 是一款免费开源的剪贴板管理器和截图工具，支持 Windows、macOS 和 Linux。它会保存你复制的所有内容，只要描述一下就能再次找到。你电脑上的小型 AI 会为新剪贴项推荐文件夹；如果你允许，Claude、Codex 和 Cursor 还能通过 MCP 搜索你的剪贴项。没有账号，也没有云端。
+Copyard 是一款免费开源的剪贴板管理器和截图工具，支持 Windows、macOS、Linux 和 Android。它会保存你复制的所有内容，只要描述一下就能再次找到。你电脑上的小型 AI 会为新剪贴项推荐文件夹；如果你允许，Claude、Codex 和 Cursor 还能通过 MCP 搜索你的剪贴项。没有账号，也没有云端。在一台设备上复制的内容，片刻之后就会出现在其他设备上。
 
 像平常一样复制。按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>（在 Mac 上是 <kbd>⌘</kbd>+<kbd>⇧</kbd>+<kbd>V</kbd>），选择一个剪贴项，Copyard 就会把它粘贴到你刚才使用的应用中。按下快捷键后，面板大约 12 毫秒就会出现，即使有 100,000 个剪贴项也是如此（[测量方法](#speed)）。Copyard 用 Rust 编写，直接用显卡绘制窗口，不使用 Web 视图。
+
+## 所有设备上的剪贴项保持一致
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/devices-dark.webp">
+    <img src="../../docs/images/devices-light.webp" width="900" alt="电脑和手机上的剪贴项并排显示，内容完全相同：一个链接、一段代码、一种绿色、一张日落图片和一条消息。">
+  </picture>
+</p>
+
+- **在一台上复制，在另一台上粘贴。** 只需连接一次电脑和 Android 手机：扫描二维码，或比较两边显示的数字。在一台设备上复制的内容，片刻后就会带着文件夹、固定状态和名称出现在其他设备上。
+- **直接且加密。** 设备之间无需账户即可通信，中间的任何人都无法读取剪贴项。它们在你的网络中互相找到。开启“随处连接”后，[iroh](https://www.iroh.computer) 项目的服务器会在你外出时帮助它们建立连接，同样看不到任何剪贴项。
+- 密码、密钥和复制的文件留在原处。删除的内容会在所有设备上删除。
+
+## Android 应用和键盘
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/cards-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/cards-dark.webp">
+    <img src="../../docs/images/cards-light.webp" width="410" alt="手机上的剪贴项，先以卡片显示，再以每行一项的列表显示。">
+  </picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/swipe-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/swipe-dark.webp">
+    <img src="../../docs/images/swipe-light.webp" width="410" alt="有人在键盘字母上滑动，写出 “Sounds great see you at eight”。">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark-still.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/images/translate-light-still.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/translate-dark.webp">
+    <img src="../../docs/images/translate-light.webp" width="410" alt="有人用英语输入 “We are at the station”，聊天中出现的是西班牙语。">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/looks-dark.webp">
+    <img src="../../docs/images/looks-light.webp" width="410" alt="键盘的四种外观，颜色各不相同。">
+  </picture>
+</p>
+
+- **剪贴项一目了然，** 可以显示为卡片或列表。在任何地方都能通过“分享”或选中文本来保存。开启后，截图也会自动成为剪贴项。
+- **键盘里就有你的剪贴项。** 轻点一下即可放入任何应用，多个剪贴项还能依次填入表单。刚刚复制的内容就在按键上方等着你。
+- **它也能打字。** 在字母上滑动、让它补全单词，或者直接说话。它认识六种语言，可同时使用两种，并会学习你常用的词。
+- **边输入边翻译，** 支持 19 种语言，无需联网。
+- **外观随你喜欢：** 壁纸的颜色、单色、渐变，或你自己的图片。高度、数字行和位置都由你决定。
+- **GIF 和贴纸** 来自 [KLIPY](https://klipy.com)，使用你自己的免费密钥。
+- **你输入的内容留在手机上。** 另外还有小部件，以及用指纹或面容解锁的应用锁。
+- Android 只允许前台应用和所选键盘读取剪贴板，因此其他复制内容会在你打开 Copyard 或它的键盘时到达。
 
 ## 描述一下，就能找到剪贴项
 
@@ -202,15 +256,6 @@ copyard copy 42
 - **融入刘海。** 在 MacBook 上，复制后会有一个小标志从刘海中展开：应用在摄像头左侧，口袋在右侧。在其他屏幕上，它从屏幕上边缘出现。
 - **Liquid Glass。** 在 macOS 26 及更高版本上，它就是系统自带的玻璃。在 Windows 上，只要在设置中开启，Copyard 会自己在面板边缘弯折光线。
 
-## 所有设备上的剪贴项保持一致
-
-- **在一台上复制，在另一台上粘贴。** 只需连接一次电脑和 Android 手机：扫描二维码，或比较两边显示的数字。在一台设备上复制的内容，片刻后就会带着文件夹、固定状态和名称出现在其他设备上。
-- **直接且加密。** 设备之间无需账户即可通信，中间的任何人都无法读取剪贴项。它们在你的网络中互相找到。开启“随处连接”后，[iroh](https://www.iroh.computer) 项目的服务器会在你外出时帮助它们建立连接，同样看不到任何剪贴项。
-- **在手机上**，剪贴项以卡片显示，还有一个键盘可把它们放进任何应用。通过“分享”或选中文字即可随处保存。Android 只允许前台应用和选用的键盘查看剪贴板，因此其他复制内容会在你打开 Copyard 或其键盘时到达。
-- **手机键盘**会预测下一个词，边输入边翻译，也能把您说的话写下来。剪贴项一点即用，多个剪贴项可依次粘贴到表单中。它学到的内容只保存在手机上。另外还有桌面小组件，以及指纹或面容锁定。
-- 开启后，手机的**屏幕截图**会自动成为剪贴项。
-- 密码、密钥和复制的文件留在原处。删除的内容会在所有设备上删除。
-
 ## 从一开始就注重隐私
 
 <p align="center">
@@ -228,7 +273,7 @@ copyard copy 42
   </picture>
 </p>
 
-- Copyard 没有账号，也没有遥测。它只在两种情况下联网：检查新版本（如果你需要），以及在你要求时获取词表。
+- Copyard 没有账号，也没有遥测。它只在这些情况下联网：检查新版本（如果你需要）、在你要求时获取词表和语言，以及在你连接其他设备后与它们通信。
 - 密码管理器标为私密的内容不会被记录。看起来像密码的文本会在列表中隐藏；如果你开启相应设置，还会在最后一次使用的一天后清除。
 - 共享屏幕时，一个开关就能让其他人看不到面板（Windows）。
 - 你可以排除某些应用，也可以暂停记录。
@@ -265,6 +310,7 @@ Copyard 尚未签名，因为证书需要花钱，而新项目没有这笔钱。
 - **Windows**：出现“Windows 已保护你的电脑”时，选择**更多信息**，然后选择**仍要运行**。
 - **macOS**：打开一次 Copyard，在警告中点击**完成**。然后打开**系统设置**中的**隐私与安全性**，向下滚动，选择**仍要打开**。
 - **Linux**：在属性中或用 `chmod +x` 将 AppImage 标记为可执行。
+- **Android：** 手机询问时，允许浏览器或文件管理器安装应用。如果 Play Protect 不认识 Copyard，请选择**仍要安装**。
 
 要确认某个文件来自此仓库，并且中途没有被改动，请使用 [GitHub CLI](https://cli.github.com) 运行 `gh attestation verify <file> --repo umutkocak/copyard`。
 
@@ -274,9 +320,9 @@ Copyard 尚未签名，因为证书需要花钱，而新项目没有这笔钱。
 
 ## 与其他剪贴板管理器的比较
 
-| | Copyard 0.2 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
+| | Copyard 0.3 | [Ditto](https://github.com/sabrogden/Ditto) 3.25 | [CopyQ](https://github.com/hluk/CopyQ) 17.0 | [Maccy](https://github.com/p0deje/Maccy) 2.8 | [EcoPaste](https://github.com/ayangweb/EcoPaste) 2.4 | [KwikPaste](https://github.com/ManSanDADADA/KwikPaste) 2.1 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 系统 | Windows、macOS、Linux | Windows | Windows、macOS、Linux | macOS | Windows、macOS、Linux | Windows、macOS |
+| 系统 | Windows、macOS、Linux、Android | Windows | Windows、macOS、Linux | macOS | Windows、macOS、Linux | Windows、macOS |
 | 学习剪贴项应该放入哪个文件夹 | **是** | 否 | 否 | 否 | 否 | 否 |
 | 文件夹中的文件夹 | **是** | **是** | **是** | 否 | 否 | 否 |
 | 离线按意思搜索 | **是**，可选 | 否 | 否 | 否 | 否 | 否 |
@@ -339,7 +385,7 @@ Copyard 是新项目，而 Ditto、CopyQ 和 Maccy 多年来一直受人信赖�
 | 同样情况，闲置一段时间后 | 19 至 20 毫秒（打开 2 次） |
 | 启动 Copyard | 0.2 秒 |
 
-关闭面板几秒后，Copyard 会释放内存，因此闲置后首次打开会稍慢一些。等待期间，它约占用 2 MB 物理内存，预留约 50 MB，每十秒最多使用 16 毫秒的处理器时间。设置的“关于”页面会显示你自己电脑上的数据。
+关闭面板几秒后，Copyard 会释放内存，因此闲置后首次打开会稍慢一些。等待期间，它约占用 2 MB 物理内存，预留约 50 MB，每十秒最多使用 16 毫秒的处理器时间，与其他设备连接时约为 40 毫秒。设置的“关于”页面会显示你自己电脑上的数据。
 
 ## 常见问题
 
@@ -350,6 +396,10 @@ Copyard 是新项目，而 Ditto、CopyQ 和 Maccy 多年来一直受人信赖�
 **用的是哪种 AI？** 三个小东西。第一个认识能说明主题的词语、网站和应用，涵盖七种语言，用来形成分组。第二个从你归类的剪贴项中学习，就像垃圾邮件过滤器从你的邮件中学习一样。第三个是一份词表，知道英语和土耳其语中哪些词意思相近。
 
 **能在电脑之间同步剪贴项吗？** 可以，也能与 Android 手机同步。在设置的“设备”中连接即可。不连接时，不会向任何地方发送内容。
+
+**键盘会发送我输入的内容吗？** 不会。猜词、学习和翻译都在手机上完成。只有你在 GIF 中搜索的内容会发给 KLIPY，你说的话会交给手机的语音识别。
+
+**有 iPhone 应用吗？** 暂时还没有。
 
 **支持 Wayland 吗？** 大部分支持。Copyard 可以在那里显示历史记录，但 Wayland 不允许应用替你按键，因此选好剪贴项后，需要你自己按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴。
 
