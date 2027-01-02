@@ -13,7 +13,8 @@ This file lists the changes that people who use Copyard will notice. The format 
   The devices talk to each other directly and encrypted, without an account. Passwords, keys and copied files stay
   where they are.
 - Copyard for Android. Your clips as cards that show at a glance what they are, a keyboard that puts them into any
-  app, and “Save to Copyard” in the menu of every selected text and in every share sheet.
+  app, and “Save to Copyard” in the menu of every selected text and in every share sheet. Whoever prefers a list to the
+  cards switches with the button at the top.
   - Paste several clips one after the other, or the lines of one, for example into a form.
   - Copy only the code, the address or the phone number out of a text, or the whole of it in another form.
   - The keyboard types as well: accents and numbers on a held letter, emojis, words and clips that fit, a swipe over
@@ -28,7 +29,7 @@ This file lists the changes that people who use Copyard will notice. The format 
   - What a password manager has for a field, or the code out of a message, stands over the letters.
   - Emojis by their names, one that fits the word you have just typed, emoticons, and GIFs and stickers from KLIPY. In
     messengers that know stickers, such as WhatsApp, a GIF can also go as a sticker that moves.
-  - Themes: light, dark and black, the colors of your wallpaper, thirteen colors, nine gradients, or a picture of your own.
+  - Themes: the colors of your wallpaper, as long as you choose nothing else, light, dark and black, thirteen colors, nine gradients, or a picture of your own.
   - It translates while you type, into 19 languages and without the internet, and it writes down what you say. Clips can
     be translated, too, in the keyboard and in the app.
   - Screenshots become clips by themselves, if you turn that on.

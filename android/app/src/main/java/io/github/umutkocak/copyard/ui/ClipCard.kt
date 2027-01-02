@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,6 +62,7 @@ import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Clip
 import io.github.umutkocak.copyard.core.Face
 import io.github.umutkocak.copyard.core.Folder
+import io.github.umutkocak.copyard.core.labelOf
 import kotlinx.coroutines.delay
 
 /** How much room a card has: in the app, or on the keyboard. */
@@ -145,6 +147,89 @@ fun ClipCard(
             ) { Words("$place", style = Type.small.copy(fontWeight = FontWeight.SemiBold), color = Color.White) }
         }
     }
+}
+
+/** A clip in a row: what it is on the left, what it says next to it, and below that where it comes from. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ClipRow(
+    clip: Clip,
+    folder: Folder?,
+    modifier: Modifier = Modifier,
+    /** Its place among the chosen ones, from 1 on. */
+    place: Int? = null,
+    copyLabel: String? = null,
+    onCopy: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val isChosen = place != null
+    val shape = RoundedCornerShape(16.dp)
+    val face = clip.face
+    Row(
+        modifier
+            .clip(shape)
+            .background(palette.sheet)
+            .border(if (isChosen) 2.dp else 0.5.dp, if (isChosen) palette.accentInk else palette.line, shape)
+            .semantics { selected = isChosen }
+            .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
+            .heightIn(min = 66.dp)
+            .padding(start = 11.dp, end = if (onCopy == null) 14.dp else 4.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        Tile(clip, folder, place)
+        Column(Modifier.weight(1f).padding(vertical = 10.dp), Arrangement.spacedBy(3.dp)) {
+            val text = when {
+                face is Face.Image -> clip.title ?: stringResource(R.string.picture)
+                // A text may say more than its first line does.
+                clip.title == null && face is Face.Text -> face.text.trim().replace(Regex("\\s*\\n\\s*"), " ")
+                else -> labelOf(clip)
+            }
+            Words(text, style = Type.body.copy(fontSize = 15.sp, lineHeight = 19.5.sp, fontFamily = if (face is Face.Code || face is Face.Diff) Mono else Type.body.fontFamily), lines = 2)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Origin(clip, palette.ink3, CardSize.Normal)
+                Words(ago(clip.usedAt), Modifier.weight(1f, fill = false), Type.small.copy(fontSize = 12.sp), palette.ink3, lines = 1)
+                Marks(clip, folder, palette.ink3, CardSize.Normal)
+            }
+        }
+        if (onCopy != null) QuietButton(R.drawable.ic_copy, copyLabel.orEmpty(), tint = palette.ink2, size = 19.dp, onClick = onCopy)
+    }
+}
+
+/** What a clip is, as large as an icon: a picture and a color show themselves. */
+@Composable
+private fun Tile(clip: Clip, folder: Folder?, place: Int?) {
+    val palette = LocalPalette.current
+    val face = clip.face
+    val tone = folder?.let { palette.folder(it.color) } ?: palette.accentInk
+    Box(Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(if (place != null) palette.accent else tone.copy(alpha = if (palette.isDark) 0.18f else 0.12f)), Alignment.Center) {
+        when {
+            place != null -> Words("$place", style = Type.label.copy(fontWeight = FontWeight.SemiBold), color = palette.onAccent)
+            face is Face.Image -> thumbnail(clip.id)?.let {
+                Image(it, null, Modifier.matchParentSize(), if (it.width < it.height) Alignment.TopCenter else Alignment.Center, ContentScale.Crop)
+            } ?: Symbol(R.drawable.ic_image, tint = tone)
+            face is Face.Color -> ColorField(face)
+            else -> Symbol(iconOf(face), tint = tone)
+        }
+    }
+}
+
+@DrawableRes
+private fun iconOf(face: Face): Int = when (face) {
+    is Face.Short, is Face.Text -> R.drawable.ic_text
+    is Face.Link -> iconOf(face.service)
+    is Face.Mail -> R.drawable.ic_mail
+    is Face.Phone -> R.drawable.ic_call
+    is Face.Secret -> if (face.isCard) R.drawable.ic_payment else R.drawable.ic_key
+    is Face.Code, is Face.Diff -> R.drawable.ic_code
+    is Face.Entries -> R.drawable.ic_braces
+    is Face.Table -> R.drawable.ic_grid
+    is Face.Tasks -> R.drawable.ic_checkbox_on
+    is Face.Files -> R.drawable.ic_document
+    is Face.Color -> R.drawable.ic_palette
+    is Face.Image -> R.drawable.ic_image
 }
 
 private fun TextStyle.scaled(size: CardSize, points: Float) =
@@ -362,17 +447,12 @@ private fun ColumnScope.Foot(
         isFull -> Color(0xFF15191B)
         else -> palette.ink3
     }
-    val icon = appIcon(clip.app)
     Row(
         Modifier.fillMaxWidth().height(if (size == CardSize.Normal) 44.dp else 27.dp),
         Arrangement.spacedBy(6.dp),
         Alignment.CenterVertically,
     ) {
-        when {
-            icon != null -> Image(icon, null, Modifier.size((17 * size.scale).dp).clip(RoundedCornerShape(4.dp)))
-            clip.device != null -> Symbol(R.drawable.ic_devices, tint = ink, size = (15 * size.scale).dp)
-            else -> Symbol(R.drawable.ic_smartphone, tint = ink, size = (15 * size.scale).dp)
-        }
+        Origin(clip, ink, size)
         Words(ago(clip.usedAt), Modifier.weight(1f), Type.small.scaled(size, 12f), ink, lines = 1)
         Marks(clip, folder, ink, size)
         if (onCopy != null) {
@@ -385,6 +465,17 @@ private fun ColumnScope.Foot(
                 onClick = onCopy,
             )
         }
+    }
+}
+
+/** The app it was copied in, or the device. */
+@Composable
+private fun Origin(clip: Clip, ink: Color, size: CardSize) {
+    val icon = appIcon(clip.app)
+    when {
+        icon != null -> Image(icon, null, Modifier.size((17 * size.scale).dp).clip(RoundedCornerShape(4.dp)))
+        clip.device != null -> Symbol(R.drawable.ic_devices, tint = ink, size = (15 * size.scale).dp)
+        else -> Symbol(R.drawable.ic_smartphone, tint = ink, size = (15 * size.scale).dp)
     }
 }
 

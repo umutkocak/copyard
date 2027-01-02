@@ -17,6 +17,8 @@
     <string name="copy">Copier</string>
     <string name="copy_plain">Copier sans mise en forme</string>
     <string name="copied">Copié</string>
+    <string name="show_rows">Afficher en liste</string>
+    <string name="show_cards">Afficher en cartes</string>
     <string name="copied_paste_it">Copié, collez-le maintenant</string>
     <string name="share">Partager</string>
     <string name="open">Ouvrir</string>

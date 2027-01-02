@@ -17,6 +17,8 @@
     <string name="copy">Kopyala</string>
     <string name="copy_plain">Biçimsiz kopyala</string>
     <string name="copied">Kopyalandı</string>
+    <string name="show_rows">Liste olarak göster</string>
+    <string name="show_cards">Kart olarak göster</string>
     <string name="copied_paste_it">Kopyalandı, şimdi yapıştırın</string>
     <string name="share">Paylaş</string>
     <string name="open">Aç</string>

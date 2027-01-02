@@ -33,9 +33,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.umutkocak.copyard.R
 import io.github.umutkocak.copyard.core.Board
@@ -201,7 +204,7 @@ fun Library(state: LibraryState, onDevices: () -> Unit, onSettings: () -> Unit, 
                 found == null -> Spacer(Modifier.weight(1f))
                 found.clips.isEmpty() -> Nothing(state, found, Modifier.weight(1f), onDevices, onKeyboard)
                 else -> LazyVerticalGrid(
-                    GridCells.Adaptive(158.dp),
+                    GridCells.Adaptive(if (Prefs.showsRows) 340.dp else 158.dp),
                     Modifier.weight(1f),
                     grid,
                     PaddingValues(
@@ -210,29 +213,31 @@ fun Library(state: LibraryState, onDevices: () -> Unit, onSettings: () -> Unit, 
                         top = 6.dp,
                         bottom = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding() + 92.dp,
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (Prefs.showsRows) 8.dp else 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (Prefs.showsRows) 8.dp else 12.dp),
                 ) {
-                    items(found.clips, { it.id }, contentType = { it.face::class }) { clip ->
+                    items(found.clips, { it.id }, contentType = { if (Prefs.showsRows) null else it.face::class }) { clip ->
                         var isMenuOpen by remember { mutableStateOf(false) }
                         Box(Modifier.animateItem()) {
-                            ClipCard(
-                                clip,
-                                state.overview.folder(clip.group),
-                                Modifier.fillMaxWidth().height(158.dp),
-                                place = (state.chosen.indexOf(clip.id) + 1).takeIf { it > 0 },
-                                copyLabel = stringResource(R.string.copy),
-                                onCopy = if (state.chosen.isEmpty() && !Prefs.tapCopies) ({ copy(clip) }) else null,
-                                onLongClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    if (state.chosen.isEmpty()) isMenuOpen = true else state.toggle(clip.id)
-                                },
-                            ) {
+                            val folder = state.overview.folder(clip.group)
+                            val place = (state.chosen.indexOf(clip.id) + 1).takeIf { it > 0 }
+                            val copyLabel = stringResource(R.string.copy)
+                            val onCopy = if (state.chosen.isEmpty() && !Prefs.tapCopies) ({ copy(clip); Unit }) else null
+                            val onHold = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (state.chosen.isEmpty()) isMenuOpen = true else state.toggle(clip.id)
+                            }
+                            val onTap = {
                                 when {
                                     state.chosen.isNotEmpty() -> state.toggle(clip.id)
                                     Prefs.tapCopies -> copy(clip)
                                     else -> state.open = clip.id
                                 }
+                            }
+                            if (Prefs.showsRows) {
+                                ClipRow(clip, folder, Modifier.fillMaxWidth(), place, copyLabel, onCopy, onHold) { onTap() }
+                            } else {
+                                ClipCard(clip, folder, Modifier.fillMaxWidth().height(158.dp), place = place, copyLabel = copyLabel, onCopy = onCopy, onLongClick = onHold) { onTap() }
                             }
                             CardMenu(
                                 clip,
@@ -315,13 +320,16 @@ private fun TopBar(onDevices: () -> Unit, onSettings: () -> Unit, onAdd: () -> U
         Alignment.CenterVertically,
     ) {
         RoundButton(R.drawable.ic_settings, stringResource(R.string.settings), onClick = onSettings)
-        Words(
+        // On a narrow phone it becomes smaller before anything is cut off.
+        BasicText(
             "copyard",
             Modifier.weight(1f).padding(start = 2.dp),
-            TextStyle(fontFamily = Wordmark, fontWeight = FontWeight.ExtraBold, fontSize = 27.sp, letterSpacing = (-0.6).sp),
-            palette.accentInk,
-            lines = 1,
+            TextStyle(palette.accentInk, fontFamily = Wordmark, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(12.sp, 27.sp, 1.sp),
         )
+        val showsRows = Prefs.showsRows
+        RoundButton(if (showsRows) R.drawable.ic_grid else R.drawable.ic_rows, stringResource(if (showsRows) R.string.show_cards else R.string.show_rows)) { Prefs.changeShowsRows(!showsRows) }
         Box {
             val state = when {
                 devices.connected > 0 -> pluralStringResource(R.plurals.connected_devices, devices.connected, devices.connected)
